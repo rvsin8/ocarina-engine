@@ -129,7 +129,7 @@ export class Player extends Actor<Play> {
     if (ev === 'on') { p.sfx(this.hostileLock ? 'lock.foe' : 'lock.friend'); if (this.hostileLock && this.canFight) this.armed = true; }
     if (ev === 'off') p.sfx('lock.off', undefined, 0.5);
     if (p.input.pressed & Btn.Target && !this.lock.target) p.camera.recentre(this.yaw);
-    if (p.input.pressed & Btn.Recenter) p.camera.recentre(this.yaw);
+    if (p.input.pressed & Btn.Recenter) { if (this.lock.target) { this.lock.release(); p.sfx('lock.off', undefined, 0.5); } p.camera.recentre(this.yaw); }
   }
   private collectOffer(p: Play): Offer | null {
     if (this.busy && this.state !== 'push') return null;
@@ -536,7 +536,10 @@ export class Player extends Actor<Play> {
     if (this.vy > 0 && !this.grounded) { const c = col.ceiling(this.pos.x, before.y + 20, this.pos.z, P.ceiling - 20 + this.vy * MOVE_SCALE); if (c) { this.pos.y = Math.min(this.pos.y, c.point.y - P.ceiling); this.vy = Math.min(this.vy, 0); } }
 
     const top = Math.max(before.y, this.pos.y) + (this.grounded ? 30 : 8);
-    const f = col.floor(this.pos.x, top, this.pos.z);
+    let f = col.floor(this.pos.x, top, this.pos.z);
+    if (this.grounded && !swim && this.speed > 0.5 && (!f || this.pos.y - f.point.y > P.snapDown)) { // Hairline seams (a lift docking, two slabs meeting) are walked over, not fallen into.
+      const a = col.floor(this.pos.x + Math.sin(this.moveYaw) * P.seam, top, this.pos.z + Math.cos(this.moveYaw) * P.seam); if (a && !a.steep && Math.abs(this.pos.y - a.point.y) < 6) f = { ...a, point: { ...a.point, x: this.pos.x, z: this.pos.z } };
+    }
     this.floor = f;
     const water = col.waterAt(this.pos.x, this.pos.z, this.pos.y);
     this.waterDepth = water ? water.y - this.pos.y : 0;
@@ -550,6 +553,7 @@ export class Player extends Actor<Play> {
       else this.leaveGround(p, before, drop);
     } else if (this.vy <= 0 && drop <= 0) { this.pos.y = f.point.y; this.grounded = true; this.vy = 0; }
     else if (drop < 0) this.pos.y = f.point.y;
+    if (this.grounded && f.steep) { const n = f.normal, h = Math.hypot(n.x, n.z) || 1, v = 5 + 6 * h; this.carry.x += (n.x / h) * v; this.carry.z += (n.z / h) * v; this.speed = Math.min(this.speed, 2); }
     if (this.grounded) {
       this.floor = f;
       if (f.surf.hazard) { if (f.surf.hazard === 'void') { this.voidOut(p); return; } if (this.safe === 0) this.damage(p, 2, offsetYaw(this.pos, this.moveYaw, 10), false); }

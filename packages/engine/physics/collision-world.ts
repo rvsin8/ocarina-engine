@@ -22,7 +22,7 @@ export const Layer = { Floor: 1, Wall: 2, Ceiling: 4, CamPass: 8, All: 7 } as co
 const MEMBER_ALL = 0xffff;
 const groups = (member: number, filter: number) => ((member << 16) | filter) >>> 0;
 
-export interface SurfaceHit { point: Vec3; normal: Vec3; surf: Surface; dist: number; mover: Mover | null }
+export interface SurfaceHit { /** Ground too steep to stand on; anything here slides downhill. */ steep?: boolean; point: Vec3; normal: Vec3; surf: Surface; dist: number; mover: Mover | null }
 export interface WaterVolume { minX: number; maxX: number; minZ: number; maxZ: number; y: number; bottom: number }
 
 /** A moving collision set (door, block, lift). Same floor/wall/ceiling split as static geometry. */
@@ -116,7 +116,10 @@ export class CollisionWorld {
   }
   /** Highest floor at or below `fromY`. */
   floor(x: number, fromY: number, z: number, depth = 4000): SurfaceHit | null {
-    return this.ray({ x, y: fromY, z }, { x, y: fromY - depth, z }, Layer.Floor);
+    const a = { x, y: fromY, z }, b = { x, y: fromY - depth, z }, f = this.ray(a, b, Layer.Floor);
+    if (f) return f;
+    // Banks and cliff faces are sorted as walls. With no floor under them they are still ground, just not footing.
+    const w = this.ray(a, b, Layer.Wall); return w && w.normal.y > 0.08 && !w.surf.invisible ? { ...w, steep: true } : null;
   }
   ceiling(x: number, fromY: number, z: number, height: number): SurfaceHit | null {
     return this.ray({ x, y: fromY, z }, { x, y: fromY + height, z }, Layer.Ceiling);

@@ -23,7 +23,7 @@ export const P = {
   hopVy: 3.5, hopSpeed: 8.5, flipVy: 5.8, flipSpeed: 6.0, leapVy: 5.0, leapSpeed: 5.0, airSlashVy: 4.5, airSlashSpeed: 3.0,
   attackDrag: 5.0, lungeSpeed: 15.0,
   // Walls and ledges
-  wallHeight: 26, wallRadius: 18, ceiling: 56, stepUp: 17, snapDown: 11,
+  wallHeight: 26, wallRadius: 18, ceiling: 56, stepUp: 17, /** Widest gap that still counts as continuous ground. */ seam: 7, snapDown: 11,
   ledgeProbe: 111, ledgeIgnore: 18, ledgeHop: 41, ledgeVault: 59, ledgeClimb: 79.4, ledgeReach: 150, hangDrop: 70, hangArms: 71,
   hopDelay: 3, climbDelay: 6,
   // Water
