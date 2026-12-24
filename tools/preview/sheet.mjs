@@ -6,5 +6,11 @@ const [out, cols, w, h, shots] = process.argv.slice(2);
 const js = (await esbuild.build({ entryPoints: [path.join(root, 'tools/preview/main.ts')], bundle: true, write: false, format: 'esm', tsconfig: path.join(root, 'tsconfig.json'), logLevel: 'error' })).outputFiles[0].text;
 const srv = createServer(async (q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') { r.setHeader('content-type', 'text/html'); return r.end('<body style="margin:0"><script type="module" src="/m.js"></script>'); } if (u === '/m.js') { r.setHeader('content-type', 'text/javascript'); return r.end(js); } try { r.end(await readFile(path.join(root, 'apps/web/public', u))); } catch { r.statusCode = 404; r.end(); } }).listen(0);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: 400, height: 300 } }); p.on('pageerror', (e) => console.error('ERR', e.message)); p.on('console', (m) => m.type() === 'error' && console.error(m.text()));
-await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction('window.ready'); const s = JSON.parse(shots); await p.evaluate(([a, c, x, y]) => window.sheet(a, c, x, y), [s, +cols, +w, +h]);
+await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction('window.ready');
+if (out === 'portraits') { // node sheet.mjs portraits [size]
+  const { readdir, mkdir, writeFile } = await import('node:fs/promises'), dir = path.join(root, 'apps/web/public/portraits'); await mkdir(dir, { recursive: true });
+  for (const f of await readdir(path.join(root, 'apps/web/public/models/cast'))) { const id = f.replace('.glb', ''), url = await p.evaluate(([i, n]) => window.portrait(i, n), [id, +(cols ?? 224)]); await writeFile(path.join(dir, id + '.webp'), Buffer.from(url.split(',')[1], 'base64')); }
+  await b.close(); srv.close(); process.exit(0);
+}
+const s = JSON.parse(shots); await p.evaluate(([a, c, x, y]) => window.sheet(a, c, x, y), [s, +cols, +w, +h]);
 await p.setViewportSize({ width: +cols * +w, height: Math.ceil(s.length / +cols) * +h }); await p.locator('canvas').screenshot({ path: out }); await b.close(); srv.close();

@@ -1,0 +1,7 @@
+import type { Session } from '@web/lib/session';
+import { useUI } from '@web/lib/store';
+export const DeadScreen = ({ session }: { session: Session }) => <div className="shade end"><h1>The light went out</h1><p>You keep everything you found.</p><div className="row"><button className="go" autoFocus onClick={() => session.retry()} data-testid="retry">Try again</button><button onClick={() => session.quit()}>Back to title</button></div></div>;
+export function VictoryScreen({ session }: { session: Session }) {
+  const s = session.game.save, m = Math.max(1, Math.round(s.ticks / 1200));
+  return <div className="victory"><h1>The ember is home</h1><p>Lantern Cove is lit again, and everyone turned up to dance.</p><p className="stat">{m} minutes, {s.coins} coins, {s.maxHealth / 4} hearts</p><button className="go" autoFocus onClick={() => { useUI.getState().set({ screen: 'play' }); session.capture(); }}>Join the festival</button></div>;
+}

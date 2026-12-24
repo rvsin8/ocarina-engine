@@ -4,7 +4,7 @@ import type { CollisionWorld, Surface, SurfaceMat, WaterVolume } from '@engine/p
 import type { Play, PlayActor } from '@gameplay/context';
 
 /** Material slots; the renderer decides what each one looks like. */
-export type Mat = 'plaster' | 'timber' | 'planks' | 'stone' | 'brick' | 'cobble' | 'roof' | 'thatch' | 'metal' | 'gold' | 'cloth' | 'glass' | 'glow' | 'paint' | 'crystal' | 'moss' | 'dark' | 'leaf' | 'bark' | 'tile' | 'ember' | 'photo';
+export type Mat = 'plaster' | 'timber' | 'planks' | 'stone' | 'brick' | 'cobble' | 'roof' | 'thatch' | 'metal' | 'gold' | 'cloth' | 'glass' | 'glow' | 'paint' | 'crystal' | 'moss' | 'dark' | 'leaf' | 'bark' | 'tile' | 'ember' | 'photo' | 'rock' | 'dirt';
 const SURF_OF: Partial<Record<Mat, SurfaceMat>> = { timber: 'wood', planks: 'wood', bark: 'wood', metal: 'metal', gold: 'metal', cloth: 'cloth', moss: 'grass', leaf: 'grass', thatch: 'wood' };
 
 export interface Batch { mat: Mat; pos: number[]; nrm: number[]; uv: number[]; col: number[]; idx: number[] }
@@ -87,6 +87,7 @@ export class SceneBuilder {
     this.at(x, y, z, o.yaw ?? 0, () => {
       const rot = this.tilt(o.pitch ?? 0, o.roll ?? 0, h / 2);
       const X = w / 2, Z = d / 2, ch = this.chamfer(X, h / 2, Z, b, o.uv ?? 72, h, o.ao ?? 0.22);
+      if (mat === 'timber' && Math.max(w, d) > h * 1.3) { const u = o.uv ?? 72, lx = w >= d; ch.v.forEach((p, i) => { const a = lx ? p.x : p.z, c = Math.abs(ch.n[i].y) > 0.6 ? (lx ? p.z : p.x) : p.y; ch.uv[i] = [c / u, a / u]; }); } // grain follows the beam
       this.poly(mat, ch.v.map((p) => rot(p, true)), ch.t, { ...o, nrm: ch.n.map((p) => rot(p, false)), uvs: ch.uv, cols: ch.c, solid: false });
       if (o.solid !== false) { const c = [-1, 1].flatMap((i) => [-1, 1].flatMap((j) => [-1, 1].map((k) => rot({ x: i * X, y: h / 2 + j * h / 2, z: k * Z }, true)))); this.solid(c, BOX_TRIS, this.surfFor(mat, o.solid)); }
     });

@@ -23,6 +23,7 @@ export class Warden extends Foe {
     super(pos, yaw, 'warden', S); this.maxHp = 14; this.radius = 42; this.height = 190; this.mass = Infinity; this.leash = 9e9; this.drops = 'none'; this.view!.animator = this.an; this.always = true; Object.assign(this.view!.ch, { open: 0, wake: 0 }); this.set('asleep'); this.play('heavyStuck', { morph: 0 });
   }
   get phase2() { return this.hp <= 7; }
+  get awake() { return this.state !== 'asleep' && !this.dead; }
   get ringsNow(): readonly Ring[] { return this.rings; }
   private play(c: string, o: Parameters<Animator['play']>[1] = {}) { this.an.play(HUMAN[c], o); }
   wake() { if (this.state === 'asleep') this.set('intro'); }

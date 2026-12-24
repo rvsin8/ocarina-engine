@@ -1,0 +1,42 @@
+import * as THREE from 'three';
+import type { Env } from '@world/scenes/builder';
+import { look } from './look';
+
+const PAL = { day: ['#2f78c9', '#8fc4e8', '#d9e9ec', '#fff6e0', '#e9f1f6', '#a9bfd4', 0], gold: ['#3f7fc0', '#a8cbdc', '#f6dfae', '#fff0c8', '#fff3dc', '#c9b6a4', 0], dusk: ['#1d2352', '#6a5a9e', '#ff9d6b', '#ffd08a', '#e79a8f', '#5a4a86', 1], cave: ['#0b0e18', '#0f1420', '#141a28', '#000000', '#000000', '#000000', 0] } as const;
+/** Sky dome, sun, ambient light, fog and the reflection probe for one scene. */
+export class Atmosphere {
+  readonly group = new THREE.Group(); readonly sun: THREE.DirectionalLight; readonly hemi: THREE.HemisphereLight; readonly fog: THREE.Fog; readonly dome: THREE.Mesh; private env: THREE.Texture | null = null; private dir = new THREE.Vector3();
+  constructor(readonly def: Env, gl: THREE.WebGLRenderer, shadow: { size: number; radius: number }) {
+    const s = def.sun, d = this.dir.set(Math.sin(s.az) * Math.cos(s.el), Math.sin(s.el), Math.cos(s.az) * Math.cos(s.el)).normalize(); look.uSunDir.value.copy(d); look.uFogSun.value.set(def.fog.sun); look.uRim.value.set(def.ambient.sky); look.uWind.value = def.wind ?? 0;
+    this.sun = new THREE.DirectionalLight(s.color, s.power); this.sun.castShadow = shadow.size > 0; this.radius = def.sky === 'cave' ? 460 : shadow.radius; const c = this.sun.shadow; c.mapSize.set(shadow.size || 1, shadow.size || 1); Object.assign(c.camera, { left: -this.radius, right: this.radius, top: this.radius, bottom: -this.radius, near: 10, far: 4200 }); c.bias = -0.0004; c.normalBias = 1.1; c.radius = 2.2; c.intensity = def.sky === 'cave' ? 0.75 : 1; this.group.add(this.sun, this.sun.target);
+    this.hemi = new THREE.HemisphereLight(def.ambient.sky, def.ambient.ground, def.ambient.power * 1.15); this.group.add(this.hemi); this.fog = new THREE.Fog(def.fog.color, def.fog.near, def.fog.far);
+    const p = PAL[def.sky], C = (x: string) => ({ value: new THREE.Color(x) }); const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { uTime: look.uTime, uSun: { value: d.clone() }, zen: C(p[0]), mid: C(p[1]), hor: C(p[2]), glow: C(p[3]), cl: C(p[4]), cs: C(p[5]), stars: { value: p[6] }, cave: { value: def.sky === 'cave' ? 1 : 0 }, fogc: C(def.fog.color), uLow: { value: 0 } },
+      vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
+      fragmentShader: `varying vec3 vD; uniform float uTime, stars, cave, uLow; uniform vec3 uSun, zen, mid, hor, glow, cl, cs, fogc;
+float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){float t=0.,a=.5;for(int i=0;i<6;i++){t+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return t;}
+void main(){ vec3 d = normalize(vD); if (cave > .5) { gl_FragColor = vec4(mix(fogc, zen, max(d.y, 0.)), 1.); return; }
+ float y = max(d.y, 0.); vec3 c = mix(hor, mid, smoothstep(0., .22, y)); c = mix(c, zen, smoothstep(.12, .85, y)); float s = max(dot(d, uSun), 0.); c += glow * (pow(s, 7.) * .20 + pow(s, 48.) * .35); 
+ if (d.y > .015) { vec2 q = d.xz / (d.y + .16) * 1.15 + uTime * .004; float w = fb(q * 1.1 + fb(q * .6) * .8); float k = smoothstep(.50, .74, w) * smoothstep(.015, .16, d.y); float lit = fb(q * 1.1 + fb(q * .6) * .8 + uSun.xz * .16); vec3 cc = mix(cs, cl, clamp((w - lit) * 3.4 + .62, 0., 1.)) + glow * pow(s, 5.) * .30; c = mix(c, cc, k * .88);
+  if (stars > .5) { vec2 g = d.xz / (d.y + .35) * 90.; float r = h(floor(g)); c += vec3(.9, .95, 1.) * smoothstep(.988, 1., r) * smoothstep(.45, .0, length(fract(g) - .5)) * (.5 + .5 * sin(uTime * 2. + r * 400.)) * smoothstep(.12, .5, y) * (1. - k); } }
+ c += glow * smoothstep(.9994, .9997, s) * 5. * (1. - uLow); c = mix(c, fogc, smoothstep(.03, -.06, d.y)); gl_FragColor = vec4(c, 1.); }` });
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mat); this.dome.frustumCulled = false; this.dome.renderOrder = -100; this.group.add(this.dome);
+    const pm = new THREE.PMREMGenerator(gl), sc = new THREE.Scene(), m2 = mat.clone(); m2.depthTest = false; (m2.uniforms.uLow as THREE.IUniform).value = 1; m2.vertexShader = 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position * 10., 1.); }'; sc.add(new THREE.Mesh(this.dome.geometry, m2)); if (def.sky === 'cave') { for (const [x, y, z, c2, k] of [[4, 2, 3, '#ffb36b', 3], [-4, 1, -2, '#7fb4ff', 2]] as const) { const q = new THREE.Mesh(new THREE.SphereGeometry(1.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(c2).multiplyScalar(k) })); q.position.set(x, y, z); sc.add(q); } } this.env = pm.fromScene(sc, 0, 0.1, 50).texture; pm.dispose(); m2.dispose();
+  }
+  private radius: number;
+  attach(scene: THREE.Scene) { scene.fog = this.fog; scene.background = null; scene.environment = this.env; scene.environmentIntensity = this.def.sky === 'cave' ? 0.35 : 0.42; scene.add(this.group); }
+  /** Keep the shadow frustum on the action, snapped to texels so edges never crawl. */
+  follow(focus: THREE.Vector3, fwd: THREE.Vector3) {
+    const t = (this.radius * 2) / this.sun.shadow.mapSize.x, at = this.sun.target.position.copy(focus).addScaledVector(fwd, this.radius * 0.45), up = new THREE.Vector3(0, 1, 0), r = new THREE.Vector3().crossVectors(up, this.dir).normalize(), u = new THREE.Vector3().crossVectors(this.dir, r); const a = Math.round(at.dot(r) / t) * t, b = Math.round(at.dot(u) / t) * t, c = at.dot(this.dir); at.set(0, 0, 0).addScaledVector(r, a).addScaledVector(u, b).addScaledVector(this.dir, c); this.sun.position.copy(at).addScaledVector(this.dir, 2100); this.sun.target.updateMatrixWorld();
+  }
+  dispose(scene: THREE.Scene) { scene.remove(this.group); this.dome.geometry.dispose(); (this.dome.material as THREE.Material).dispose(); this.env?.dispose(); this.sun.shadow.map?.dispose(); this.sun.dispose(); }
+}
+/** Small fixed pool of point lights handed to whichever authored lights are closest, faded so swaps never pop. */
+export class LightPool {
+  readonly lights: THREE.PointLight[]; private slots: { i: number; k: number }[]; readonly group = new THREE.Group();
+  constructor(private defs: { x: number; y: number; z: number; color: string; power: number; radius: number; flicker?: number }[], n: number, private boost = 1) { this.lights = Array.from({ length: Math.min(n, defs.length) }, () => { const l = new THREE.PointLight('#fff', 0, 100, 1.35); this.group.add(l); return l; }); this.slots = this.lights.map(() => ({ i: -1, k: 0 })); }
+  update(p: THREE.Vector3, dt: number, time: number) {
+    if (!this.lights.length) return; const order = this.defs.map((d, i) => ({ i, s: Math.hypot(d.x - p.x, d.y - p.y, d.z - p.z) - d.radius * 0.5 - (this.slots.some((q) => q.i === i) ? 60 : 0) })).sort((a, b) => a.s - b.s).slice(0, this.lights.length).map((x) => x.i);
+    this.slots.forEach((s, j) => { const keep = order.includes(s.i); s.k = Math.max(0, Math.min(1, s.k + (keep ? dt * 3 : -dt * 5))); if (!keep && s.k <= 0) { const n = order.find((i) => !this.slots.some((q) => q.i === i)); s.i = n ?? -1; } const l = this.lights[j], d = this.defs[s.i]; if (!d) { l.intensity = 0; return; } l.position.set(d.x, d.y, d.z); l.color.set(d.color); l.distance = d.radius; const f = d.flicker ? 1 + d.flicker * (Math.sin(time * 9 + s.i * 3) * 0.4 + Math.sin(time * 23 + s.i) * 0.25) : 1; l.intensity = d.power * 420 * s.k * f * this.boost; });
+  }
+}

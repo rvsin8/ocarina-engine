@@ -22,6 +22,11 @@ export class Rig {
     this.fix = this.def.names.map((n) => { const m = ARM.exec(n); if (!m || kind !== 'humanoid') return null; const a = (m[2] === 'L' ? -1 : 1) * armBind * D / 2; return { q: [0, 0, Math.sin(a), Math.cos(a)], inv: [0, 0, -Math.sin(a), Math.cos(a)], root: m[1] === 'arm' }; });
   }
   bone(n: string) { const i = this.def.index[n]; return i === undefined ? this.extra[n] ?? null : this.bones[i]; }
+  private sockets = new Map<string, THREE.Group>();
+  /** Attachment point in the simulation's bone frame, so gear sits where the hit volumes say it is. */
+  socket(n: string): THREE.Group {
+    let g = this.sockets.get(n); if (g) return g; g = new THREE.Group(); const i = this.def.index[n], f = i === undefined ? null : this.fix[i]; if (f) g.quaternion.set(f.inv[0], f.inv[1], f.inv[2], f.inv[3]); (this.bone(n) ?? this.root).add(g); this.sockets.set(n, g); return g;
+  }
   /** Write the blend of two simulated poses, then layer presentation-only motion on top. */
   apply(a: Pose, b: Pose, t: number, o: { lookYaw?: number; lookPitch?: number; leanPitch?: number; leanRoll?: number; blink?: number; sway?: number } = {}) {
     const hips = this.bones[0]!, k = this.legScale;

@@ -1,0 +1,45 @@
+import * as THREE from 'three';
+import type { Game } from '@gameplay/game';
+import type { GameEvent } from '@engine/core/events';
+import type { Vec3 } from '@engine/core/math';
+import { Assets } from './assets';
+import { Atmosphere, LightPool } from './environment';
+import { FoliageKit } from './foliage';
+import { Particles } from './fx';
+import { Grass } from './grass';
+import { look } from './look';
+import { Post } from './post';
+import type { Quality } from './quality';
+import { ActorViews } from './views';
+import { MaterialLib, WorldMesh } from './world-mesh';
+
+/** Presentation root. Reads the simulation, never writes to it. */
+export class WorldRenderer {
+  readonly views: ActorViews; readonly particles = new Particles(); private lib: MaterialLib; private kit: FoliageKit; private world: WorldMesh | null = null; private air: Atmosphere | null = null; private grass: Grass | null = null; private lights: LightPool | null = null; private post: Post | null = null; private overlay = new THREE.Group(); private version = -1; private actorsRoot = new THREE.Group(); private size = new THREE.Vector2();
+  /** False while a scene's models are still arriving; the app keeps the curtain down. */ ready = false; private readyAt = 0; private time = 0; private focus = new THREE.Vector3(); private fwd = new THREE.Vector3(); private frustum = new THREE.Frustum(); private pm = new THREE.Matrix4(); private emberT = 0; info = { calls: 0, triangles: 0 }; private shown: Game | null = null;
+  /** Optional camera that replaces the simulated one (menus). */ view: ((time: number) => { eye: Vec3; at: Vec3; fov: number; roll: number }) | null = null;
+  constructor(readonly gl: THREE.WebGLRenderer, readonly scene: THREE.Scene, readonly camera: THREE.PerspectiveCamera, readonly assets: Assets, public quality: Quality) {
+    this.lib = new MaterialLib(assets); this.kit = new FoliageKit(assets); this.views = new ActorViews(assets, this.lib, this.kit, this.overlay); scene.add(this.views.group, this.overlay, this.particles.mesh, this.actorsRoot); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.info.autoReset = false; camera.near = 6; camera.far = 24000;
+  }
+  setQuality(q: Quality, g: Game) { this.quality = q; this.build(g); }
+  private build(g: Game) {
+    const s = g.scene, q = this.quality; this.ready = false; this.views.clear(); if (this.world) { this.scene.remove(this.world.group); this.world.dispose(); } if (this.grass) { this.scene.remove(this.grass.group); this.grass.dispose(); this.grass = null; } if (this.lights) this.scene.remove(this.lights.group); this.air?.dispose(this.scene); this.post?.dispose(); this.post = null;
+    this.air = new Atmosphere(s.env, this.gl, { size: q.shadow, radius: q.shadowRadius }); this.air.attach(this.scene); this.world = new WorldMesh(s, this.assets, this.lib, this.kit, { far: q.plantFar }); this.scene.add(this.world.group); if (s.grass) { this.grass = new Grass(s, q.grassStep, q.grassFar); this.scene.add(this.grass.group); }
+    const day = s.env.sky === 'day' || s.env.sky === 'gold'; this.lights = new LightPool(s.lights, day ? 2 : q.lights, day ? 0.5 : 1); this.scene.add(this.lights.group); this.gl.toneMappingExposure = s.env.exposure; this.gl.toneMapping = q.post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; if (q.post) this.post = new Post(this.gl, this.scene, this.camera, q, s.indoor); this.shown = g; this.version = g.sceneVersion; this.views.hero = g.save.hero; const v = this.version;
+    void Promise.all([this.world.ready, this.views.preload(g.actors.all() as never)]).then(() => { if (v === this.version && this.shown === g) this.readyAt = 3; });
+  }
+  handle(events: GameEvent[]) { for (const e of events) if (e.t === 'fx') this.particles.emit(e.id, e.pos, e); }
+  /** Draw one frame at interpolation `alpha`. */
+  render(g: Game, alpha: number, dt: number, pending: { x: number; y: number }) {
+    if (this.shown !== g || this.version !== g.sceneVersion) this.build(g); this.time += dt; look.uTime.value = this.time; const c = this.view?.(this.time) ?? g.camera.view(alpha, pending as never, this.time), cam = this.camera; cam.position.set(c.eye.x, c.eye.y, c.eye.z); cam.up.set(Math.sin(c.roll), Math.cos(c.roll), 0); cam.lookAt(c.at.x, c.at.y, c.at.z); const fov = c.fov * (cam.aspect < 1 ? 1.35 : 1); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const p = g.player; this.focus.set(p.prevPos.x + (p.pos.x - p.prevPos.x) * alpha, p.prevPos.y + (p.pos.y - p.prevPos.y) * alpha, p.prevPos.z + (p.pos.z - p.prevPos.z) * alpha); this.fwd.set(c.at.x - c.eye.x, 0, c.at.z - c.eye.z).normalize(); const away = g.camera.inShot || !!this.view, near = away ? this.fwd.clone().multiplyScalar(260).add(cam.position) : this.focus; look.uFocus.value.copy(this.focus);
+    this.air!.follow(away ? near.setY(this.focus.y) : this.focus, this.fwd); this.lights!.update(near, dt, this.time); this.world!.update(cam.position); const left = this.grass?.update(near, this.focus, this.ready ? 1 : 12) ?? 0;
+    this.views.sync(g.actors.all() as never, { alpha, dt, time: this.time, hero: g.save.hero, particles: this.particles, eye: cam.position, frustum: this.frustum }); this.emberT += dt; if (this.emberT > 0.12) { this.emberT = 0; for (const l of g.scene.lights) if (l.flicker && l.flicker > 0.15 && Math.hypot(l.x - cam.position.x, l.z - cam.position.z) < 900 && Math.random() < 0.5) this.particles.emit('ember', { x: l.x, y: l.y - 8, z: l.z }, { color: l.color }); } this.particles.update(dt);
+    const tone = this.post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; if (this.gl.toneMapping !== tone) this.gl.toneMapping = tone; this.gl.info.reset(); if (this.post) this.post.render(dt); else this.gl.render(this.scene, cam); this.info.calls = this.gl.info.render.calls; this.info.triangles = this.gl.info.render.triangles; if (this.readyAt > 0 && left < 12 && --this.readyAt === 0) this.ready = true;
+  }
+  resize(w: number, h: number) { this.gl.getDrawingBufferSize(this.size); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.post?.setSize(w, h); }
+  /** Screen position (0–1) of a world point, or null when behind the camera. */
+  project(p: Vec3): { x: number; y: number; d: number } | null { const v = P.set(p.x, p.y, p.z).project(this.camera); if (v.z > 1) return null; return { x: v.x * 0.5 + 0.5, y: 0.5 - v.y * 0.5, d: this.camera.position.distanceTo(P.set(p.x, p.y, p.z)) }; }
+  dispose() { this.views.clear(); this.world?.dispose(); this.grass?.dispose(); this.air?.dispose(this.scene); this.post?.dispose(); }
+}
+const P = new THREE.Vector3();

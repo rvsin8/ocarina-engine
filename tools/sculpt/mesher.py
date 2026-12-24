@@ -126,6 +126,7 @@ def build(layers, bones, out, size=1024, meta=None, gutter=2, orm_size=512, ao_d
     if verbose: print(f'{out.split("/")[-1]:26s} {len(T):6d} tris {len(V):6d} verts  {(len(base)+len(norm)+len(om))//1024:4d} KB tex  {time.time()-t0:5.1f}s', flush=True)
 
 def write_glb(out, V, N, uv, T, J, Wq, bones, base, norm, om, meta):
+    if bones and len(bones) == 1: bones = None  # rigid props need no skin
     bins, views, acc = [], [], []; off = 0
     def view(b, target=None):
         nonlocal off

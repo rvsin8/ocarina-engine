@@ -1,7 +1,7 @@
 import { clamp } from '../core/math';
 
 /** Logical buttons. Devices map onto these; gameplay never sees a key code. */
-export const Btn = { Attack: 1, Guard: 2, Action: 4, Target: 8, Item: 16, NextItem: 32, Recenter: 64 } as const;
+export const Btn = { Attack: 1, Guard: 2, Action: 4, Target: 8, Item: 16, NextItem: 32, Recenter: 64, Snack: 128 } as const;
 export type BtnMask = number;
 
 /** Stick magnitude is reported on a 0–60 scale; the walk curve in the player code is defined on it. */

@@ -30,6 +30,7 @@ export interface Play {
   /** Bits that reset when leaving the scene. */
   temp: Set<string>;
   goTo(scene: string, spawn?: string): void;
+  saveQuiet?(): void;
   sfx(id: string, pos?: { x: number; y: number; z: number }, gain?: number, pitch?: number): void;
   fx(id: string, pos: { x: number; y: number; z: number }, o?: { yaw?: number; scale?: number; color?: string }): void;
 }

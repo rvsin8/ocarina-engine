@@ -1,0 +1,40 @@
+import * as THREE from 'three';
+
+/**
+ * The shared "look": one set of uniforms and one shader patch applied to every lit material, so terrain, people
+ * and props all sit in the same light and the same air. Soft light terminator, sky rim, sun-tinted height fog,
+ * hit flash and dissolve.
+ */
+export interface LookUniforms { uTime: { value: number }; uFogSun: { value: THREE.Color }; uSunDir: { value: THREE.Vector3 }; uRim: { value: THREE.Color }; uWind: { value: number }; uFocus: { value: THREE.Vector3 } }
+export const look: LookUniforms = { uTime: { value: 0 }, uFogSun: { value: new THREE.Color('#ffe3b0') }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uRim: { value: new THREE.Color('#9fc4ff') }, uWind: { value: 1 }, uFocus: { value: new THREE.Vector3() } };
+const SOFT = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );';
+let warned = false;
+export interface PatchOpt { rim?: number; wrap?: number; wind?: 'leaf' | 'grass' | 'none'; fx?: boolean; key?: string; pars?: string; vpars?: string; vertex?: string; albedo?: string; normal?: string; extra?: Record<string, THREE.IUniform>; emissive?: string }
+export interface FxUniforms { uFlash: { value: number }; uFade: { value: number }; uFlashColor: { value: THREE.Color } }
+
+export function patch<T extends THREE.MeshStandardMaterial>(m: T, o: PatchOpt = {}): T & { userData: { fx: FxUniforms } } {
+  const fx: FxUniforms = { uFlash: { value: 0 }, uFade: { value: 0 }, uFlashColor: { value: new THREE.Color('#fff3da') } }; m.userData.fx = fx; const wrap = o.wrap ?? 0.18, rim = o.rim ?? 0.12;
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, look, fx, o.extra ?? {});
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos; uniform float uTime; uniform float uWind;\n${o.vpars ?? ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.vertex ?? ''}`)
+      .replace('#include <project_vertex>', `vec4 wP = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nwP = instanceMatrix * wP;\n#endif\nwP = modelMatrix * wP;\n${o.wind === 'leaf' ? 'float wk = uv.y * .5 + .5; vec3 wq = wP.xyz * .011; wP.xyz += uWind * wk * vec3(sin(uTime * 1.3 + wq.x * 2. + wq.z) * 2.2 + sin(uTime * 3.7 + dot(wq, vec3(9.))) * .9, sin(uTime * 2.9 + dot(wq, vec3(11., 7., 5.))) * .8, cos(uTime * 1.1 + wq.z * 2.) * 1.8);' : ''}\nvWPos = wP.xyz; vec4 mvPosition = viewMatrix * wP; gl_Position = projectionMatrix * mvPosition;`);
+    let f = s.fragmentShader;
+    const ramp = THREE.ShaderChunk.lights_physical_pars_fragment; if (!(ramp.includes(SOFT) && ramp.includes('reflectedLight.directSpecular += irradiance * specularBRDF')) && !warned) { warned = true; console.warn('look: lighting chunk changed, soft terminator disabled'); }
+    f = f.replace('#include <lights_physical_pars_fragment>', ramp.replace(SOFT, `float dotNLraw = dot( geometryNormal, directLight.direction ); float dotNL = saturate( ( dotNLraw + ${wrap.toFixed(3)} ) / ${(1 + wrap).toFixed(3)} ); dotNL = mix( dotNL, dotNL * dotNL * ( 3. - 2. * dotNL ), .35 );`).replace('reflectedLight.directSpecular += irradiance * specularBRDF', 'reflectedLight.directSpecular += saturate( dotNLraw ) * directLight.color * specularBRDF'));
+    f = f.replace('#include <common>', `#include <common>\nvarying vec3 vWPos; uniform float uTime; uniform vec3 uFogSun; uniform vec3 uSunDir; uniform vec3 uRim; uniform float uFlash; uniform float uFade; uniform vec3 uFlashColor;\nfloat h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}\nfloat vn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z);}\n${o.pars ?? ''}`);
+    if (o.fx) f = f.replace('#include <map_fragment>', '#include <map_fragment>\nfloat fadeEdge = 0.; if (uFade > 0.) { float dn = vn3(vWPos * .22); if (dn < uFade * 1.05) discard; fadeEdge = smoothstep(uFade * 1.05 + .10, uFade * 1.05, dn); }');
+    if (o.albedo) f = f.replace('#include <map_fragment>', o.albedo); if (o.normal) f = f.replace('#include <normal_fragment_maps>', o.normal);
+    if (o.emissive) f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${o.emissive}`);
+    f = f.replace('#include <opaque_fragment>', `float rimK = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.2) * saturate(normal.y * .5 + .65); outgoingLight += uRim * rimK * ${rim.toFixed(3)};\n${o.fx ? 'outgoingLight = mix(outgoingLight, uFlashColor * 1.7, uFlash * .72); outgoingLight += vec3(1., .5, .12) * fadeEdge * 3.;' : ''}\n#include <opaque_fragment>`);
+    f = f.replace('#include <fog_fragment>', FOG); s.fragmentShader = f;
+  };
+  m.customProgramCacheKey = () => `look:${o.key ?? ''}:${wrap}:${rim}:${o.wind ?? ''}:${!!o.fx}:${(o.vertex ?? '').length}:${(o.albedo ?? '').length}`;
+  return m as T & { userData: { fx: FxUniforms } };
+}
+export const FOG = `#ifdef USE_FOG
+ vec3 fRay = vWPos - cameraPosition; float fD = length(fRay); fRay /= max(fD, 1.); float fA = 1. - exp(-pow(max(fD - fogNear * .35, 0.) / (fogFar - fogNear) * 1.7, 1.35));
+ fA = clamp(fA + .10 * exp(-max(vWPos.y + 20., 0.) * .012) * smoothstep(fogNear * .3, fogNear * 1.6, fD), 0., .985); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, uFogSun, pow(max(dot(fRay, uSunDir), 0.), 5.) * .8), fA);
+#endif`;
+/** Depth pass that sways with the same wind, so leaf shadows move too. */
+export function leafDepth(map: THREE.Texture) { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.45, side: THREE.DoubleSide }); return d; }

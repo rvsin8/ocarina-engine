@@ -1,0 +1,93 @@
+import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
+import type { Actor } from '@engine/core/actor';
+import { Cat } from '@engine/core/actor';
+import { AudioEngine } from '@engine/audio/audio';
+import { DeviceInput } from '@engine/input/devices';
+import { InputLatch, neutralInput } from '@engine/input/input';
+import { Assets } from '@engine/rendering/assets';
+import { QUALITY, QualityId } from '@engine/rendering/quality';
+import { WorldRenderer } from '@engine/rendering/world-renderer';
+import { Game } from '@gameplay/game';
+import { Inventory, KV, MemoryStore, SaveData, SaveStore, newSave } from '@gameplay/inventory/save';
+import { eatSnack } from '@gameplay/interactions/items';
+import { objective } from '@gameplay/quest';
+import { SCENES } from '@world/scenes';
+import { Hud, Settings, loadSettings, saveSettings, useUI } from './store';
+
+export const SLOTS = 3;
+const ui = () => useUI.getState();
+function storage(): KV { try { localStorage.setItem('ocarina-engine/probe', '1'); localStorage.removeItem('ocarina-engine/probe'); return localStorage; } catch { return new MemoryStore(); } }
+
+/** Joins simulation, renderer, sound and devices. React shows the menus; this class runs the game. */
+export class Session {
+  game!: Game; world: WorldRenderer | null = null; readonly audio = new AudioEngine(); readonly latch = new InputLatch(); input: DeviceInput | null = null; readonly store = new SaveStore(storage()); assets!: Assets;
+  /** Per-frame DOM work (reticle, labels) that would be wasteful as React state. */ readonly hooks = new Set<(s: Session) => void>(); curtain: HTMLElement | null = null;
+  /** Free camera for screenshots and debugging. */ shot: WorldRenderer['view'] = null;
+  fps = 60; frameMs = 16; worst = 16; private slow = 0; private alpha = 1; private toastId = 0; private veil = 1; private canvas: HTMLCanvasElement | null = null; private wasLocked = false; private off: (() => void)[] = []; private hudKey = ''; private sceneSeen = ''; private frames = 0;
+  readonly query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search || location.hash.slice(1));
+
+  static async create(): Promise<Session> { await RAPIER.init(); return new Session(); }
+  private constructor() { const s = loadSettings(); ui().set({ settings: s }); this.audio.vol.music = s.music; this.audio.vol.sfx = s.sfx; this.demo('corgi-dad'); }
+
+  /** A quiet copy of the village that plays behind the menus. */
+  private demo(hero: string) { this.game = new Game(SCENES, newSave(hero)); }
+  attach(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera) {
+    const q = this.pickQuality(); this.assets = new Assets(process.env.NEXT_PUBLIC_BASE ?? '.', gl.capabilities.getMaxAnisotropy()); this.world = new WorldRenderer(gl, scene, cam, this.assets, QUALITY[q]); ui().set({ quality: q }); this.canvas = gl.domElement;
+    this.input = new DeviceInput(this.latch, gl.domElement, { mouseSensitivity: 1, invertY: false, padLook: 1.4 }, () => ui().screen === 'play'); this.applySettings();
+    const on = (t: EventTarget, k: string, f: (e: Event) => void) => { t.addEventListener(k, f); this.off.push(() => t.removeEventListener(k, f)); };
+    on(document, 'pointerlockchange', () => { const l = document.pointerLockElement === this.canvas; if (this.wasLocked && !l && ui().screen === 'play') this.pause(); this.wasLocked = l; });
+    on(window, 'keydown', (e) => { const k = (e as KeyboardEvent).code; if (k === 'F3' || k === 'Backquote') { e.preventDefault(); ui().set({ debug: !ui().debug }); } if ((k === 'Escape' || k === 'KeyP' || k === 'Tab') && ['play', 'pause'].includes(ui().screen)) { e.preventDefault(); if (ui().screen === 'play') this.pause(); else if (!(e as KeyboardEvent).repeat) this.resume(); } });
+    for (const k of ['pointerdown', 'keydown']) on(window, k, () => this.audio.unlock()); on(document, 'visibilitychange', () => { this.audio.suspend(document.hidden); if (document.hidden && ui().screen === 'play') this.pause(); }); on(window, 'pagehide', () => { if (['play', 'pause'].includes(ui().screen)) this.game.saveQuiet(); });
+    const sc = this.query.get('scene'); if (sc && SCENES[sc]) { const s = newSave(this.query.get('hero') ?? 'corgi-dad'); s.scene = sc; s.spawn = this.query.get('spawn') ?? 'start'; if (this.query.has('won')) s.won = true; this.start(s, 0, false); } else ui().set({ screen: 'title' }); if (this.query.has('debug')) (window as unknown as { game: Session }).game = this;
+  }
+  private pickQuality(): QualityId { const f = this.query.get('q') as QualityId | null; if (f && f in QUALITY) return f; const s = ui().settings.quality; if (s !== 'auto') return s; return matchMedia('(pointer: coarse)').matches ? 'medium' : 'high'; }
+
+  // ------------------------------------------------------------ flow
+  slots(): (SaveData | null)[] { return Array.from({ length: SLOTS }, (_, i) => this.store.read(i)); }
+  preview(hero: string) { this.game.save.hero = hero; this.world?.views.setHero(hero); }
+  start(save: SaveData, slot: number, persist = true) { this.game = new Game(SCENES, save, persist ? this.store : null, slot); if (persist) this.game.saveQuiet(); this.veil = 1; this.applySettings(); this.latch.clear(); ui().set({ screen: 'play', slot, toasts: [], talk: null, banner: null }); this.sceneSeen = ''; }
+  pause() { if (this.game.phase !== 'play') return; this.game.paused = true; this.input?.release(); if (document.pointerLockElement) document.exitPointerLock(); this.wasLocked = false; ui().set({ screen: 'pause' }); this.audio.play('ui.ok'); }
+  resume() { this.game.paused = false; this.latch.clear(); ui().set({ screen: 'play' }); this.audio.play('ui.move'); this.capture(); }
+  capture() { try { void Promise.resolve(this.canvas?.requestPointerLock()).catch(() => {}); } catch { /* embedded page */ } }
+  save() { const ok = this.game.saveGame(); if (!ok) this.toast('Could not save', 'This browser is blocking storage'); return ok; }
+  retry() { this.game.respawn(); ui().set({ screen: 'play' }); this.capture(); }
+  quit() { if (this.game.store) this.game.saveQuiet(); this.demo('corgi-dad'); this.veil = 1; this.audio.music(null); ui().set({ screen: 'title', talk: null, toasts: [], banner: null }); }
+  useSnack() { this.game.paused = false; const ok = eatSnack(this.game); this.game.paused = true; for (const e of this.game.events.drain()) if (e.t === 'sfx') this.audio.play(e.id); this.pushHud(); return ok; }
+  equip() { Inventory.cycle(this.game.save); this.pushHud(); }
+  setSettings(p: Partial<Settings>) { const s = { ...ui().settings, ...p }; ui().set({ settings: s }); saveSettings(s); this.applySettings(); if (p.quality) this.setQuality(p.quality === 'auto' ? 'high' : p.quality); }
+  private setQuality(q: QualityId) { if (ui().quality === q) return; ui().set({ quality: q }); this.world?.setQuality(QUALITY[q], this.game); }
+  private applySettings() { const s = ui().settings; if (this.input) Object.assign(this.input.settings, { mouseSensitivity: s.sensitivity, invertY: s.invertY }); this.game.player.lock.mode = s.lockMode; this.game.camera.assist = s.assist; Object.assign(this.audio.vol, { music: s.music, sfx: s.sfx }); this.audio.apply(); }
+  toast(text: string, sub?: string, icon?: string) { const id = ++this.toastId; ui().set({ toasts: [...ui().toasts.slice(-2), { id, text, sub, icon }] }); window.setTimeout(() => ui().set({ toasts: ui().toasts.filter((t) => t.id !== id) }), 4200); }
+
+  // ------------------------------------------------------------ frame
+  frame(dt: number) {
+    const w = this.world, g = this.game; if (!w) return; const real = dt; dt = Math.min(dt, 0.25); this.frames++; this.frameMs += (real * 1000 - this.frameMs) * 0.08; this.worst = Math.max(this.worst * 0.985, real * 1000); this.fps = 1000 / this.frameMs;
+    const screen = ui().screen, live = screen === 'play', menu = screen === 'title' || screen === 'slots' || screen === 'hero'; this.input?.poll(dt); if (w.ready || !live) this.alpha = g.frame(dt, live ? () => this.latch.consume() : neutralInput); w.view = this.shot ?? (menu ? this.menuShot : null); for (const e of g.events.drain()) this.event(e as never, menu, w);
+    w.render(g, this.alpha, dt, live && w.ready ? this.latch.pendingLook : { x: 0, y: 0 }); const c = w.camera; if (live) { c.getWorldDirection(D); this.audio.listener(c.position, Math.atan2(D.x, D.z)); }
+    const want = Math.max(g.fade, w.ready ? 0 : 1); this.veil = want >= 1 ? 1 : want > this.veil ? want : Math.max(want, this.veil - dt * 2.4); if (this.curtain) { this.curtain.style.opacity = this.veil.toFixed(3); this.curtain.dataset.wait = String(!w.ready); }
+    if (live) { this.pushHud(); if (g.phase === 'dead') { this.latch.clear(); if (document.pointerLockElement) document.exitPointerLock(); this.wasLocked = false; ui().set({ screen: 'dead' }); } if (w.ready) this.adapt(real); if (this.sceneSeen !== g.sceneId && w.ready && g.phase !== 'fadeOut') { this.sceneSeen = g.sceneId; ui().set({ banner: { id: ++this.toastId, text: g.scene.name } }); } }
+    for (const h of this.hooks) h(this);
+  }
+  private event(e: { t: string; id: string; pos?: never; gain?: number; pitch?: number; text: string; sub?: string; icon?: string }, menu: boolean, w: WorldRenderer) {
+    switch (e.t) {
+      case 'fx': w.handle([e as never]); break; case 'sfx': if (!menu) this.audio.play(e.id, e.pos, e.gain, e.pitch); break;
+      case 'music': this.audio.music(menu ? 'title' : e.id); this.audio.wet = this.game.scene.env.ambience === 'cave' ? 0.42 : 0.16; this.audio.apply(); this.audio.ambience(this.game.scene.env.ambience); break;
+      case 'toast': if (!menu) this.toast(e.text, e.sub, e.icon); break; case 'saved': if (this.frames > 60 && !menu) this.toast('Progress saved', undefined, 'sun'); break; case 'victory': if (!menu) { if (document.pointerLockElement) { this.wasLocked = false; document.exitPointerLock(); } this.input?.release(); ui().set({ screen: 'victory' }); } break;
+    }
+  }
+  private menuShot = (t: number) => {
+    const p = this.game.player.pos; if (ui().screen === 'hero') { const y = this.game.player.yaw, wide = (this.world?.camera.aspect ?? 1.7) > 1.1, s = wide ? 34 : 0; const f = { x: Math.sin(y), z: Math.cos(y) }, r = { x: Math.cos(y), z: -Math.sin(y) }; return { eye: { x: p.x + f.x * 150 + r.x * (s + 14), y: p.y + (wide ? 52 : 66), z: p.z + f.z * 150 + r.z * (s + 14) }, at: { x: p.x + r.x * s, y: p.y + (wide ? 33 : 12), z: p.z + r.z * s }, fov: 34, roll: 0 }; }
+    const a = -0.55 + Math.sin(t * 0.045) * 0.55, d = 760; return { eye: { x: Math.sin(a) * -d, y: 210 + Math.sin(t * 0.06) * 24, z: -Math.cos(a) * d * 1.05 }, at: { x: 0, y: 165, z: 120 }, fov: 46, roll: 0 };
+  };
+  /** Step quality down if the machine cannot hold the frame rate. */
+  private adapt(dt: number) { if (ui().settings.quality !== 'auto' || this.query.has('q')) return; this.slow = dt > 1 / 45 ? this.slow + dt : Math.max(0, this.slow - dt * 2); if (this.slow < 3.5) return; this.slow = -4; const o: QualityId[] = ['low', 'medium', 'high', 'ultra'], i = o.indexOf(ui().quality); if (i > 0) this.setQuality(o[i - 1]); }
+  private pushHud() {
+    const g = this.game, s = g.save, p = g.player, boss = g.actors.in(Cat.Boss)[0] as (Actor<never> & { hp?: number; maxHp?: number; awake?: boolean }) | undefined;
+    const hud: Hud = { health: p.health, maxHealth: p.maxHealth, coins: s.coins, snacks: s.snacks, heartBits: s.heartBits, keys: s.keys.hollow ?? 0, bossKey: !!s.bossKey.hollow, item: s.equipped, items: s.items.join(), prompt: g.dialogue.open || g.cutscene ? '' : p.prompt, armed: p.armed, objective: objective(s), scene: g.scene.name, device: this.input?.lastDevice ?? 'kbm', boss: boss && boss.awake ? Math.max(0, (boss.hp ?? 0) / (boss.maxHp ?? 1)) : -1, cinematic: !!g.cutscene || g.camera.inShot };
+    const k = JSON.stringify(hud); if (k !== this.hudKey) { this.hudKey = k; ui().set({ hud }); }
+    const d = g.dialogue, l = d.line, t = ui().talk; if (!l) { if (t) ui().set({ talk: null }); } else { const shown = Math.floor(d.shown); if (!t || t.text !== l.text || t.shown !== shown || t.choice !== d.choice || t.done !== d.complete) ui().set({ talk: { who: l.who ?? '', text: l.text, shown, done: d.complete, choices: l.choices?.map((c) => c.label) ?? [], choice: d.choice } }); }
+  }
+  dispose() { this.off.forEach((f) => f()); this.input?.dispose(); this.audio.dispose(); this.world?.dispose(); }
+}
+const D = new THREE.Vector3();

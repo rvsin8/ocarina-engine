@@ -1,0 +1,8 @@
+// Compress sculpted GLBs in place: quantise + meshopt. Usage: node tools/pack-models.mjs [dir-or-file ...]
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions'; import { reorder, quantize } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'; import { readdirSync, statSync } from 'node:fs'; import path from 'node:path';
+await MeshoptDecoder.ready; await MeshoptEncoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+const args = process.argv.slice(2); const root = 'apps/web/public/models'; const files = (args.length ? args : [root]).flatMap(function walk(p) { return statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => walk(path.join(p, f))) : p.endsWith('.glb') ? [p] : []; });
+let a = 0, b = 0; for (const f of files) { const s0 = statSync(f).size; const d = await io.read(f); if (d.getRoot().listExtensionsUsed().some((e) => e.extensionName === 'EXT_meshopt_compression')) continue; const ex = d.getRoot().getExtras();
+  await d.transform(reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeTexcoord: 12, quantizeNormal: 8, quantizeWeight: 8 })); d.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER }); d.getRoot().setExtras(ex); await io.write(f, d); a += s0; b += statSync(f).size; }
+console.log(`${files.length} files ${(a / 1e6).toFixed(1)} → ${(b / 1e6).toFixed(1)} MB`);

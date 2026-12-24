@@ -13,7 +13,7 @@ import type { Play } from './context';
 import { Line, DialogueRunner } from './interactions/dialogue';
 import { SaveData, SaveStore, newSave } from './inventory/save';
 import { Player } from './player/player';
-import { throwItem } from './interactions/items';
+import { eatSnack, throwItem } from './interactions/items';
 
 export type SceneBuild = (save: SaveData) => SceneData;
 export type Phase = 'play' | 'fadeOut' | 'fadeIn' | 'dead' | 'won';
@@ -63,6 +63,7 @@ export class Game implements Play {
   flag(n: string) { return this.temp.has(n) || (this.save.flags[this.sceneId]?.includes(n) ?? false); }
   setFlag(n: string, on = true) { const l = (this.save.flags[this.sceneId] ??= []); const i = l.indexOf(n); if (on && i < 0) l.push(n); if (!on && i >= 0) l.splice(i, 1); }
   /** Record progress now; position is stored as the last scene entrance, as in the reference. */
+  saveQuiet() { this.save.health = this.player.health; this.store?.write(this.slot, this.save); }
   saveGame(): boolean { this.save.health = this.player.health; const ok = this.store?.write(this.slot, this.save) ?? false; if (ok) this.events.push({ t: 'saved' }); return ok; }
 
   // ---------------------------------------------------------------- output
@@ -90,6 +91,7 @@ export class Game implements Play {
     this.actors.frozen = new Set(frozen);
     const pending = this.hits; const old = { a: pending.attacks, h: pending.hurts, p: pending.pushes }; pending.clear(); void old;
     if (talking) { this.dialogue.tick(input, (id) => this.sfx(id)); }
+    if (input.pressed & Btn.Snack && !talking && !this.cutscene && this.player.state !== 'dead') eatSnack(this);
     this.actors.update(this, this.player.pos);
     if (this.cutscene && !this.cutscene.run(this, this.cutscene.ticks++)) { this.cutscene = null; this.camera.clearShot(); this.camera.cut = false; }
     this.scene.onTick?.(this);

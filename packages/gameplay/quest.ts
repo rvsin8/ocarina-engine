@@ -1,0 +1,22 @@
+import type { SaveData } from './inventory/save';
+import type { Play } from './context';
+
+/** Story bits live beside the per-scene flags under one shared key, so any scene can read them. */
+export const quest = {
+  has: (s: SaveData, f: string) => s.flags.quest?.includes(f) ?? false,
+  set: (s: SaveData, f: string) => { const l = (s.flags.quest ??= []); if (!l.includes(f)) l.push(f); },
+};
+const inScene = (s: SaveData, scene: string, f: string) => s.flags[scene]?.includes(f) ?? false;
+export function objective(s: SaveData): string {
+  if (s.won) return 'The ember is home. Enjoy the festival.';
+  if (!quest.has(s, 'started')) return 'Ask the host beside the Great Lantern what went wrong.';
+  const a = inScene(s, 'field', 'sunA'), b = inScene(s, 'field', 'sunB');
+  if (!quest.has(s, 'field')) return 'Take the north gate out to Amber Downs.';
+  if (!a || !b) return `Wake the two sun crystals on the Downs (${Number(a) + Number(b)} of 2).`;
+  if (!quest.has(s, 'hollow')) return 'The stone door in the northern cliff is open. Enter the Hollow.';
+  if (!s.items.includes('disc')) return 'Explore the Hollow. Something useful is locked away in the east.';
+  if (!s.bossKey.hollow) return 'Cross the chasm and find the Sun Key.';
+  return 'Open the sun door and face what took the ember.';
+}
+/** Award a heart fragment outside a chest. */
+export function toast(p: Play, text: string, sub?: string, icon?: string) { p.events.push({ t: 'toast', text, sub, icon }); }

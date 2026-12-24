@@ -4,11 +4,11 @@ export interface DeviceSettings { mouseSensitivity: number; invertY: boolean; pa
 
 const KEYS: Record<string, number> = {
   Space: Btn.Action, KeyE: Btn.Action, KeyJ: Btn.Attack, KeyK: Btn.Guard, KeyQ: Btn.Target, KeyL: Btn.Target,
-  KeyF: Btn.Item, KeyR: Btn.NextItem, KeyC: Btn.Recenter,
+  KeyF: Btn.Item, KeyR: Btn.NextItem, KeyC: Btn.Recenter, KeyH: Btn.Snack,
 };
 const MOUSE: Record<number, number> = { 0: Btn.Attack, 1: Btn.Target, 2: Btn.Guard };
 /** W3C "standard" gamepad layout. */
-const PAD: [number, number][] = [[0, Btn.Action], [2, Btn.Attack], [3, Btn.Item], [5, Btn.Guard], [7, Btn.Guard], [4, Btn.Target], [6, Btn.Target], [12, Btn.NextItem], [11, Btn.Recenter]];
+const PAD: [number, number][] = [[0, Btn.Action], [2, Btn.Attack], [3, Btn.Item], [5, Btn.Guard], [7, Btn.Guard], [4, Btn.Target], [6, Btn.Target], [12, Btn.NextItem], [11, Btn.Recenter], [13, Btn.Snack]];
 
 /** Keyboard + mouse + gamepad → InputLatch. Adding a touch layer only means another writer to the latch. */
 export class DeviceInput {
