@@ -1,0 +1,13 @@
+import { QUADRUPED } from '../skeleton';
+import { Clip, ClipData, compileClip } from '../clip';
+
+/** Corgi-sized companion clips: short legs, busy tail. */
+const wag = (len: number, a: number) => [0, 1, 2, 3].map((i) => [(i * len) / 4, 28, i % 2 ? a : -a, 0]) as [number, number, number, number][];
+const D: Record<string, ClipData> = {
+  dogIdle: { len: 48, loop: true, tracks: { chest: [[0, 0, 0, 0], [24, -2, 0, 0]], neck: [[0, 0, 0, 0], [24, 3, 0, 0]], head: [[0, 0, 0, 0], [16, -4, 10, 6], [32, 0, -8, -4]], tail: wag(12, 26).concat(wag(12, 26).map(([f, x, y, z]) => [f + 12, x, y, z]), wag(12, 26).map(([f, x, y, z]) => [f + 24, x, y, z]), wag(12, 26).map(([f, x, y, z]) => [f + 36, x, y, z])) } },
+  dogSit: { len: 60, loop: true, tracks: { root: [[0, 0, -0.12, 0]], hips: [[0, -34, 0, 0]], spine: [[0, -4, 0, 0]], chest: [[0, 2, 0, 0]], legBL: [[0, -56, 0, 12]], legBR: [[0, -56, 0, -12]], pawBL: [[0, 88, 0, 0]], pawBR: [[0, 88, 0, 0]], legFL: [[0, 36, 0, 0]], legFR: [[0, 36, 0, 0]], neck: [[0, 14, 0, 0]], head: [[0, 14, 0, 0], [20, 10, 14, 10], [44, 14, -10, -6]], tail: wag(20, 20).concat(wag(20, 20).map(([f, x, y, z]) => [f + 20, x, y, z]), wag(20, 20).map(([f, x, y, z]) => [f + 40, x, y, z])) } },
+  dogTrot: { len: 12, loop: true, tracks: { root: [[0, 0, 0, 0], [3, 0, 0.018, 0], [6, 0, 0, 0], [9, 0, 0.018, 0]], hips: [[0, 0, 5, 3], [6, 0, -5, -3]], chest: [[0, 0, -5, -2], [6, 0, 5, 2]], head: [[0, 2, 0, 0], [6, -2, 0, 0]], tail: wag(12, 16), legFL: [[0, -34, 0, 0], [6, 34, 0, 0]], legFR: [[0, 34, 0, 0], [6, -34, 0, 0]], legBL: [[0, 34, 0, 0], [6, -34, 0, 0]], legBR: [[0, -34, 0, 0], [6, 34, 0, 0]], pawFL: [[0, 0, 0, 0], [6, 0, 0, 0], [9, 50, 0, 0]], pawFR: [[0, 0, 0, 0], [3, 50, 0, 0], [6, 0, 0, 0]], pawBL: [[0, 0, 0, 0], [3, 50, 0, 0], [6, 0, 0, 0]], pawBR: [[0, 0, 0, 0], [6, 0, 0, 0], [9, 50, 0, 0]] } },
+  dogRun: { len: 11, loop: true, tracks: { root: [[0, 0, 0, 0], [3, 0, 0.06, 0], [6, 0, 0, 0], [8, 0, 0.035, 0]], hips: [[0, -14, 0, 0], [5.5, 14, 0, 0]], chest: [[0, 12, 0, 0], [5.5, -14, 0, 0]], neck: [[0, -8, 0, 0], [5.5, 8, 0, 0]], head: [[0, 4, 0, 0], [5.5, -4, 0, 0]], tail: wag(11, 10), legFL: [[0, 44, 0, 0], [5.5, -52, 0, 0]], legFR: [[0.8, 44, 0, 0], [6.3, -52, 0, 0]], legBL: [[0, -48, 0, 0], [5.5, 48, 0, 0]], legBR: [[0.8, -48, 0, 0], [6.3, 48, 0, 0]], pawFL: [[0, 20, 0, 0], [3, 60, 0, 0], [6, 0, 0, 0]], pawFR: [[0, 20, 0, 0], [3, 60, 0, 0], [6, 0, 0, 0]], pawBL: [[0, 0, 0, 0], [5, 0, 0, 0], [8, 60, 0, 0]], pawBR: [[0, 0, 0, 0], [5, 0, 0, 0], [8, 60, 0, 0]] } },
+};
+export const DOG: Record<string, Clip> = Object.fromEntries(Object.entries(D).map(([n, d]) => [n, compileClip(QUADRUPED, n, d)]));
+export const CLIPS = { humanoid: null, quadruped: DOG };

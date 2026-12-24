@@ -1,0 +1,27 @@
+# External technical references: never committed, never deployed (see tools/fetch-references.sh)
+references/*
+!references/.gitkeep
+!references/REFERENCES.lock
+
+node_modules/
+.next/
+out/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+.env*
+.vercel
+tools/.venv/
+tools/**/__pycache__/
+tools/sculpt/.cache/
+
+# Guard rails: ROMs and personal reference photos must never enter history
+*.z64
+*.n64
+*.v64
+*.otr
+*.o2r
+assets/characters/photos/
