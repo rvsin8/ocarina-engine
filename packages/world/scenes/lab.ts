@@ -1,7 +1,10 @@
+import { Dummy } from '@gameplay/puzzles/devices';
+import { Thornguard } from '@gameplay/enemies/thornguard';
+import type { SaveData } from '@gameplay/inventory/save';
 import { SceneBuilder, SceneData } from './builder';
 
 /** Diagnostic course: every movement rule has a dedicated, measured obstacle. */
-export function buildLab(): SceneData {
+export function buildLab(save?: SaveData): SceneData {
   const b = new SceneBuilder(3), t = (n: number) => ['#c8d4d8', '#d9c9a8', '#c9d8b6', '#d8bcb0'][n % 4];
   b.box(0, -20, 0, 6000, 20, 6000, { mat: 'tile', tint: '#aeb8bd', bevel: 0, ao: 0 });
   // Ledge row: ignored step, auto-hop, two climbs, jump-and-hang, too tall.
@@ -18,5 +21,7 @@ export function buildLab(): SceneData {
   b.water.push({ minX: 1510, maxX: 2090, minZ: -690, maxZ: -110, y: 74, bottom: 0, kind: 'lake' });
   b.stairs(1420, 0, -400, 120, 15, 18, 6, { yaw: Math.PI / 2 });
   b.spawn('start', 0, 0, 0, 0);
+  // Sparring ring, populated only when you enter by it, so the movement course stays empty.
+  b.spawn('duel', 0, 0, 2000, 0); b.cyl(0, -0.5, 2200, 330, 330, 1.2, { mat: 'dirt', seg: 40, solid: false }); if (save?.spawn === 'duel') b.actor(() => [new Thornguard({ x: 0, y: 0, z: 2330 }, 0, false, [{ x: -120, y: 0, z: 2330 }, { x: 120, y: 0, z: 2330 }]), new Dummy({ x: -260, y: 0, z: 2080 }, 0)]);
   return b.build('lab', 'Movement Lab', { sky: 'day', sun: { az: 0.7, el: 0.9, color: '#fff1d6', power: 3 }, ambient: { sky: '#bcd6ff', ground: '#8a8070', power: 1 }, fog: { color: '#cfe0ea', sun: '#ffe9c4', near: 1500, far: 9000 }, exposure: 1, music: 'village' }, false);
 }

@@ -1,0 +1,9 @@
+// Doors, pressure plates and scene changes, on foot.
+export default async (h) => {
+  const { page, open, ready } = h; await open('?debug&q=probe&scene=village&spawn=longhouse'); await ready(); let s = await h.until((q) => q.phase === 'play' && !q.busy, 'play');
+  const door = await page.evaluate(() => { const d = [...window.game.game.actors.all()].find((a) => a.type === 'door' && a.key === 'door:longhouse'); return { x: d.pos.x, z: d.pos.z }; });
+  for (let i = 0; i < 40 && (s = await h.look()).prompt !== 'Enter'; i++) await h.head(s, door.x, door.z); await h.keys([]); h.ok('the longhouse door offers to open', s.prompt === 'Enter', s.prompt); await h.shot('1-door'); await h.tap('e');
+  s = await h.until((q) => q.scene === 'longhouse' && q.phase === 'play', 'inside'); await ready(); await h.frames(3); h.ok('the door leads indoors', s.scene === 'longhouse'); await h.shot('2-inside'); await h.go(s.x, s.z + 200, 4, 60).catch(() => {}); s = await h.until((q) => q.scene === 'village' && q.phase === 'play', 'outside again'); h.ok('and back out', s.scene === 'village');
+  await open('?debug&q=probe&scene=hollow&spawn=entry'); await ready(); s = await h.until((q) => q.phase === 'play' && !q.busy, 'hollow'); const bars = () => page.evaluate(() => { const g = window.game.game; return [...g.actors.all()].find((a) => a.key === 'door:e').view.ch.open; });
+  h.ok('the bars start shut', (await bars()) < 0.05); await h.shot('3-bars-shut'); await h.go(120, 40, 22, 120); await h.until((q) => !q.busy, 'glance'); await h.frames(4); h.ok('the floor plate raises them', (await bars()) > 0.9, `open ${(await bars()).toFixed(2)}`); await h.shot('4-bars-open'); await h.go(0, 150, 40, 120); await h.go(0, 330, 40, 120); s = await h.look(); h.ok('the way is really clear', s.z > 280, `z ${s.z.toFixed(0)}`);
+};

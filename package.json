@@ -16,7 +16,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:browser": "playwright test --trace off",
+    "test:browser": "node tests/browser/run.mjs",
     "references": "bash tools/fetch-references.sh"
   },
   "devDependencies": {
@@ -29,6 +29,7 @@
     "@types/three": "^0.187.0",
     "esbuild": "^0.28.2",
     "meshoptimizer": "^1.3.0",
+    "playwright": "^1.63.0",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"

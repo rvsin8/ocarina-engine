@@ -25,3 +25,4 @@ tools/sculpt/.cache/
 *.otr
 *.o2r
 assets/characters/photos/
+tests/browser/output/
