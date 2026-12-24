@@ -1,5 +1,5 @@
 // npm run test:browser [name …]   Drives the production build (npm run build first) in headless Chromium, one browser per file.
-import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { stat } from 'node:fs/promises'; import path from 'node:path';
+import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { stat } from 'node:fs/promises'; import path from 'node:path'; import { cpus } from 'node:os';
 const here = path.dirname(fileURLToPath(import.meta.url)), ALL = ['story', 'talk', 'combat', 'duel', 'doors', 'ends', 'audio'], args = process.argv.slice(2);
 if (args[0] === '--one') {
   const { hand } = await import('./hand.mjs'), name = args[1], h = await hand(name); let bad = 0;
@@ -8,6 +8,6 @@ if (args[0] === '--one') {
 }
 await stat(path.join(here, '../../apps/web/out/index.html')).catch(() => { console.error('Build the game first: npm run build'); process.exit(1); });
 const t0 = Date.now(), queue = [...(args.length ? args : ALL)], runs = [], one = (n) => new Promise((done) => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), '--one', n], { stdio: 'inherit' }); p.on('exit', (c) => done([n, c])); });
-// Software rendering is all cores, so more than three at once only makes each of them slower.
-await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 3) }, async () => { while (queue.length) runs.push(await one(queue.shift())); }));
+// Software rendering keeps two cores busy per browser. More at once starves them all and makes the scripted hands clumsy.
+await Promise.all(Array.from({ length: Number(process.env.JOBS ?? Math.max(1, Math.floor(cpus().length / 2))) }, async () => { while (queue.length) runs.push(await one(queue.shift())); }));
 const failed = runs.filter(([, c]) => c); console.log(failed.length ? `\nFailed: ${failed.map(([n]) => n).join(', ')}` : `\nAll ${runs.length} browser runs passed`, `in ${((Date.now() - t0) / 1000).toFixed(0)}s`); process.exit(failed.length ? 1 : 0);

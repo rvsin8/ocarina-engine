@@ -10,7 +10,7 @@ export class FixedLoop {
   ticks = 0;
   /** Ticks dropped because the tab stalled (surfaced in the debug overlay). */
   dropped = 0;
-  constructor(private readonly tick: () => void, private readonly maxCatchUp = 4) {}
+  constructor(private readonly tick: () => void, /** Most ticks one frame may run. */ public maxCatchUp = 4) {}
 
   advance(dt: number): number {
     this.acc += Math.max(0, dt);

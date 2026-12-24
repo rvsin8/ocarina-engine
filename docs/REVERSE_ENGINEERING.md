@@ -59,13 +59,15 @@ methods; there is no transition graph to keep consistent.
 ## 3. Third-person camera
 
 **Original.** `z_camera.c` is a table of settings × modes × parameters (`z_camera_data.inc.c`). In the normal mode (`:1603`) the
-*focus point* chases the player, and the eye keeps its old position and is pulled along; distance is then eased into a 200–300 band.
-Yaw correction (`:1473`) passes the angle error through a response curve (`:214`) that falls to zero when the player faces the lens.
+*focus point* chases the player. The eye keeps its old position for *distance*, which is then eased into a 200–300 band, but its heading
+is taken from the last frame, so nothing drags it round. Yaw correction (`:1473`) passes the angle error through a response curve (`:214`)
+that falls to zero when the player is within about 34° of facing the lens. Its rate looks like 1/12 in the data table but is really 1/20.4: a clamp
+meant to limit an acceleration term to ±1 always yields −1, which adds 70% to the divisor.
 `:378` casts eye rays and slides the eye off walls. The conversation, battle (`:2883`) and lock-on (`:3237`) modes swing off-axis.
 
-**Why it feels good.** Running toward the camera does not spin it. Strafing drags it gently. Nothing is parented, so nothing snaps.
+**Why it feels good.** Running toward the camera does not spin it. Running sideways turns it at a steady 88° per second. Nothing is parented, so nothing snaps.
 
-**Ours.** `engine/camera/camera.ts`: a mode table, the same dragged-eye idea, `softResponse` for yaw, off-axis framing with a remembered
+**Ours.** `engine/camera/camera.ts`: a mode table, the same split between dragged distance and kept heading, `softResponse` for yaw, off-axis framing with a remembered
 shoulder side, five-ray obstacle test that pulls in at once and eases out. Free look is added at display rate (see §16).
 
 ## 4. Z-targeting

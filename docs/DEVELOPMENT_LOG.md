@@ -11,6 +11,13 @@ Newest first. Each entry says what changed, what was checked, and what was found
 - The boss slam clipped. A soft ceiling now sits after the compressor. Two clean audio runs since.
 - A browser check for "the enemy lands a blow" failed in one run of two. It waited a number of frames, not game time. The enemy was fine:
   it attacks every three to four seconds in simulation. The check now waits by game time.
+- **The camera turned twice as fast as it should.** Holding D swung the view a full circle in two seconds. Two misreadings of the original
+  caused it: its turn divisor is 20.4, not 12, because a clamp slip in its code pins one term at −1 (`z_camera.c:1690-1714`), and it drags
+  only the *distance* of the eye, never its heading. Thumbsticks now turn at the original's 88° per second. Keyboards get 60% of that, since a
+  key is always full tilt. The camera also got its first tests for ordinary running; it had none, which is how this lasted so long.
+- The scripted walker sometimes wandered off when several browsers ran at once, because the game moved many ticks between its decisions. The
+  test-only quality mode now runs at most two ticks per frame, and the helpers wait for game time instead of counting frames.
+- The deployed copy passed the walking, talking, saving and combat scripts (`SITE=<address> npm run test:browser story talk combat`).
 - Added direct tests for the side hop and backflip, and `npm run measure`.
 
 ## Browser tests and audio levels (`2245561`)

@@ -47,7 +47,7 @@ F3 shows the debug overlay: enemy states, hit volumes and frame timing.
 
 ```sh
 npm test              # simulation tests, including a bot that finishes the whole quest (about 10 s)
-npm run build && npm run test:browser   # real key presses in headless Chromium (about 1 to 3 min)
+npm run build && npm run test:browser   # real key presses in headless Chromium (about 2 to 3 min)
 npm run measure       # prints how far the hero runs, rolls, jumps and turns
 npm run typecheck
 ```

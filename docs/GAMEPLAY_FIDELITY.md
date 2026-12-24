@@ -22,6 +22,8 @@ How close the feel is to the reference, what was measured, and what differs.
 | Roll | 156 units in 11 ticks, top speed 9.0 | top speed 1.5 × 6.0 = 9.0 |
 | Running jump | 171 units long, 37 high, 20 ticks | not calculated |
 | Pushing into a wall | no drift in 40 ticks | none |
+| Holding sideways, thumbstick | view turns 88° per second, arc radius 116 units | 90° ÷ 20.4 per tick = 88° per second, radius 117 |
+| Holding sideways, keyboard | view turns 53° per second, arc radius 194 units | deliberately slower, see below |
 
 The first tick shows 0 because standing still and moving are separate states: that tick only switches between them. The original does
 the same (`Player_Action_Idle`, `z_player.c:8293`).
@@ -47,6 +49,7 @@ Shift selects a walk because keys cannot tilt.
 | Difference | Why |
 |---|---|
 | Free mouse and right-stick camera | Players on a PC expect it. The original's follow camera returns when you stop steering |
+| On a keyboard the camera's own turn is cut to 60% | A key is always full tilt, while a thumbstick player eases off. Thumbsticks keep the original rate |
 | Look input is drawn at once, not on the next tick | A 50 ms delay on a mouse is noticeable |
 | Lock-on toggles by default | Easier on a keyboard. A hold mode exists in the settings |
 | Small floor gaps up to 7 units are walked over | Hand-built levels here have hairline seams the original's do not |

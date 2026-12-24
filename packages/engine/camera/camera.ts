@@ -4,15 +4,15 @@ import { CollisionWorld, Layer } from '../physics/collision-world';
 /**
  * Third-person camera, simulated at logic rate as (focus, yaw, pitch, distance) and interpolated for display.
  *
- * Ideas taken from the reference design: the eye is *dragged* by the focus point instead of being
- * parented behind the player; automatic yaw correction fades out when the player runs at the lens;
+ * Ideas taken from the reference design: the eye is *dragged* by the focus point for distance, but keeps
+ * its heading; automatic yaw correction fades out when the player runs at the lens;
  * every mode is just a row of parameters; lock-on swings off-axis so both fighters stay readable.
  */
 export type CameraMode = 'normal' | 'parallel' | 'friend' | 'battle' | 'talk' | 'air' | 'climb' | 'swim' | 'fixed';
 
 interface ModeParams { focus: number; min: number; max: number; pitch: number; yawRate: number; fov: number; focusLerp: number; focusLerpY: number }
 const M: Record<CameraMode, ModeParams> = {
-  normal: { focus: 50, min: 165, max: 235, pitch: deg(11), yawRate: 12, fov: 58, focusLerp: 0.6, focusLerpY: 0.32 },
+  normal: { focus: 50, min: 165, max: 235, pitch: deg(11), yawRate: 20.4, fov: 58, focusLerp: 0.6, focusLerpY: 0.32 },
   parallel: { focus: 50, min: 185, max: 215, pitch: deg(10), yawRate: 3, fov: 50, focusLerp: 0.5, focusLerpY: 0.32 },
   friend: { focus: 50, min: 125, max: 160, pitch: deg(9), yawRate: 5, fov: 48, focusLerp: 0.5, focusLerpY: 0.32 },
   battle: { focus: 48, min: 165, max: 185, pitch: deg(11), yawRate: 5, fov: 54, focusLerp: 0.7, focusLerpY: 0.3 },
@@ -30,6 +30,8 @@ export interface CameraSubject {
 }
 export interface CameraView { eye: Vec3; at: Vec3; fov: number; roll: number; yaw: number; pitch: number; dist: number }
 interface State { at: Vec3; yaw: number; pitch: number; dist: number; fov: number; roll: number }
+
+export const FOLLOW_KEYS = 0.6;
 
 /** Response curve: gentle near zero, saturating at 1 once |v| exceeds `edge`. */
 export function softResponse(edge: number, v: number): number {
@@ -52,6 +54,11 @@ export class CameraController {
   roomScale = 1;
   /** 0 = never auto-follow, 1 = follow while moving, 2 = also recentre when idle. */
   assist = 1; private idle = 0;
+  /**
+   * Share of the reference's automatic turn. 1 suits a thumbstick, which players ease off. A key is always full tilt, so keyboards turn
+   * more gently: see FOLLOW_KEYS.
+   */
+  follow = 1;
   private shot: { eye: Vec3; at: Vec3; fov: number; ease: number } | null = null;
   /** True for one tick after a discontinuous move; the renderer must not interpolate across it. */
   cut = true;
@@ -101,7 +108,6 @@ export class CameraController {
 
     // --- distance: the old eye is dragged along, then eased back into the allowed band
     const drag = { x: c.at.x - eyeOld.x, z: c.at.z - eyeOld.z };
-    const dragYaw = Math.atan2(drag.x, drag.z);
     const planar = Math.hypot(drag.x, drag.z) / Math.max(0.3, Math.cos(c.pitch));
     let lo = p.min * this.roomScale * this.userZoom, hi = p.max * this.roomScale * this.userZoom;
     if (locked) { const sep = dist(s.pos, s.target!); const extra = this.mode === 'talk' ? sep * 0.35 : Math.max(0, sep - 90) * 0.36; lo += extra; hi += extra; if (this.mode === 'battle') { lo = Math.min(lo, 330); hi = Math.min(hi, 350); } }
@@ -129,10 +135,9 @@ export class CameraController {
       c.yaw = wrapAngle(c.yaw + easeTo(0, angleDelta(c.yaw, s.yaw), 0.3, deg(20)));
     } else if (this.freeTicks === 0) {
       if (this.assist > 0) {
-        const swung = Math.abs(planar) > 1 ? angleDelta(c.yaw, dragYaw) : 0;
-        c.yaw = wrapAngle(c.yaw + clamp(swung, -deg(8), deg(8)) * 0.8);
         const d = angleDelta(c.yaw, s.yaw), facing = 1 - Math.abs(d) / Math.PI; // 0 = running at the lens
-        c.yaw = wrapAngle(c.yaw + (d * softResponse(0.35, facing) * softResponse(0.5, s.speedRatio)) / p.yawRate);
+        const keen = Math.max(0, 2 * softResponse(0.35, facing) - 1); // no turn at all within about 34° of the lens
+        c.yaw = wrapAngle(c.yaw + (d * keen * softResponse(0.5, s.speedRatio) * this.follow) / p.yawRate);
       }
       this.idle = s.speedRatio < 0.02 ? this.idle + 1 : 0;
       if (this.assist > 1 && this.idle > 20) c.yaw = wrapAngle(c.yaw + easeTo(0, angleDelta(c.yaw, s.yaw), 0.08, deg(4)));
