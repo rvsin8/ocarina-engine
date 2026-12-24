@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FOG, look } from './look';
+import { FOG_FLAT, look } from './look';
 
 const MAX = 900;
 interface P { x: number; y: number; z: number; vx: number; vy: number; vz: number; g: number; drag: number; t: number; life: number; s0: number; s1: number; r: number; g2: number; b: number; a: number; kind: number; rot: number; vr: number }
@@ -22,7 +22,7 @@ export class Particles {
     const g = (this.g = new THREE.InstancedBufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [n, d] of [['iA', this.a], ['iB', this.b], ['iC', this.c]] as const) g.setAttribute(n, new THREE.InstancedBufferAttribute(d, 4).setUsage(THREE.DynamicDrawUsage)); g.instanceCount = 0;
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), vertexShader: 'attribute vec4 iA, iB, iC; varying vec2 vQ; varying vec4 vC; varying float vK; varying vec3 vWPos; void main(){ vQ = position.xy; vC = iC; vK = iB.x; float s = sin(iB.y), c = cos(iB.y); vec2 q = mat2(c, s, -s, c) * position.xy * iA.w; vec4 v = viewMatrix * vec4(iA.xyz, 1.); if (iB.z > .5) v = viewMatrix * vec4(iA.xyz + vec3(q.x, 0., q.y), 1.); else v.xy += q; vWPos = iA.xyz; gl_Position = projectionMatrix * v; }',
       fragmentShader: `varying vec2 vQ; varying vec4 vC; varying float vK; varying vec3 vWPos; uniform float fogNear, fogFar; uniform vec3 fogColor, uFogSun, uSunDir; void main(){ float r = length(vQ), a = 0., add = 0.; vec3 c = vC.rgb; if (vK < .5) { a = smoothstep(1., .15, r); a *= a; c *= .72 + .3 * vQ.y; } else if (vK < 1.5) { float k = max(0., 1. - r); a = pow(k, 2.) + max(0., 1. - abs(vQ.x) * 9.) * k + max(0., 1. - abs(vQ.y) * 9.) * k; a = min(a, 1.); c *= 2.; add = 1.; } else if (vK < 2.5) { a = step(abs(vQ.x) * 1.4 + abs(vQ.y) * .8, .8); c *= .8 + .4 * step(0., vQ.x); } else if (vK < 3.5) { a = step(abs(vQ.x), .42 * (1. - vQ.y * vQ.y)); c *= .8 + .3 * step(0., vQ.x); } else if (vK < 4.5) { vec2 p = vQ * vec2(1.1, 1.1) + vec2(0., .15); float x = abs(p.x); float y = p.y - sqrt(x) * .55; a = 1. - smoothstep(.62, .68, length(vec2(x, y))); c *= 1.35; } else { a = smoothstep(.10, .0, abs(r - .86)) + smoothstep(.45, .0, abs(r - .8)) * .25; c *= 1.7; add = 1.; }
- a *= vC.a; if (a < .004) discard; gl_FragColor = vec4(c, 1.); ${FOG.replace('#ifdef USE_FOG', '').replace('#endif', '')} gl_FragColor = vec4(gl_FragColor.rgb * a, a * (1. - add)); }` }); Object.assign(m.uniforms, { uFogSun: look.uFogSun, uSunDir: look.uSunDir });
+ a *= vC.a; if (a < .004) discard; gl_FragColor = vec4(c, 1.); ${FOG_FLAT} gl_FragColor = vec4(gl_FragColor.rgb * a, a * (1. - add)); }` }); Object.assign(m.uniforms, { uFogSun: look.uFogSun, uSunDir: look.uSunDir });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 20;
   }
   emit(id: string, p: { x: number; y: number; z: number }, o: { scale?: number; color?: string } = {}) {

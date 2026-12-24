@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Batch, Instance, Mat, SceneData, TerrainDef } from '@world/scenes/builder';
 import type { Assets } from './assets';
 import { FOLIAGE, FoliageKit } from './foliage';
-import { FOG, look, patch } from './look';
+import { FOG_FLAT, GRADE, look, patch } from './look';
 
 interface MatDef { tex?: string; color?: string; metal?: number; rough?: number; glow?: string; glowK?: number; normal?: number; env?: number; opacity?: number; side?: THREE.Side }
 const MATS: Record<Mat, MatDef> = {
@@ -45,11 +45,11 @@ export function waterMesh(s: SceneData, w: SceneData['water'][number], sky: { ho
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('depth', new THREE.Float32BufferAttribute(d, 1)); g.setIndex(ix); g.computeBoundingSphere(); const C = (x: string) => ({ value: new THREE.Color(x) });
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { hor: C(sky.hor), deep: C(sky.deep), shal: C(sky.shallow), sunC: C(s.env.sun.color), sunP: { value: s.env.sun.power } }]),
     vertexShader: 'attribute float depth; varying float vDp; varying vec3 vWPos; uniform float uTime; void main(){ vDp = depth; vec4 w = modelMatrix * vec4(position, 1.); w.y += sin(uTime * .9 + w.x * .012 + w.z * .009) * 1.2; vWPos = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `varying float vDp; varying vec3 vWPos; uniform float uTime, sunP, fogNear, fogFar; uniform vec3 hor, deep, shal, sunC, fogColor, uFogSun, uSunDir;
+    fragmentShader: `varying float vDp; varying vec3 vWPos; uniform float uTime, sunP, fogNear, fogFar; uniform vec3 hor, deep, shal, sunC, fogColor, uFogSun, uSunDir; ${GRADE}
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} float f3(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+9.)*.15;}
 void main(){ if (vDp < -7.) discard; vec2 q = vWPos.xz * .018; float t = uTime * .35; vec2 e = vec2(.09, 0.); float a = f3(q + vec2(t, t * .6)) + f3(q * 1.7 - vec2(t * .7, t)); float b = f3(q + e.xy + vec2(t, t * .6)) + f3((q + e.xy) * 1.7 - vec2(t * .7, t)); float c = f3(q + e.yx + vec2(t, t * .6)) + f3((q + e.yx) * 1.7 - vec2(t * .7, t)); vec3 V = cameraPosition - vWPos; float D = length(V); V /= D; float cal = 1. / (1. + D * .0011); vec3 N = normalize(vec3((a - b) * 1.5 * cal, 1., (a - c) * 1.5 * cal));
  float fr = .03 + .97 * pow(1. - max(dot(N, V), 0.), 5.); float dp = smoothstep(0., 95., vDp + (a - 1.) * 14.); vec3 col = mix(shal, deep, dp); col += shal * .35 * smoothstep(1.15, 1.5, a) * (1. - dp * .7); vec3 R = reflect(-V, N); vec3 sky = mix(hor, deep * 1.4 + hor * .35, smoothstep(.0, .6, R.y)); col = mix(col, sky, fr * .9); vec3 H = normalize(V + uSunDir); col += sunC * sunP * (pow(max(dot(N, H), 0.), 340.) * 2.4 + pow(max(dot(N, H), 0.), 60.) * .10);
- float ed = vDp + sin(uTime * .8 + vWPos.x * .02) * 2.5 + (a - 1.) * 16.; float fo = smoothstep(11., 2., ed) * smoothstep(.75, 1.15, f3(vWPos.xz * .09 + t) + .45) + smoothstep(3., 0., abs(ed - 18.)) * .28; col = mix(col, vec3(.96, .98, 1.) * (.45 + sunP * .16), clamp(fo, 0., 1.) * .85); float al = mix(.62, .96, dp) * smoothstep(-7., 3., vDp + 2.); gl_FragColor = vec4(col, clamp(al + fo * .4 + fr * .3, 0., 1.)); ${FOG.replace('#ifdef USE_FOG', '').replace('#endif', '')} }` });
+ float ed = vDp + sin(uTime * .8 + vWPos.x * .02) * 2.5 + (a - 1.) * 16.; float fo = smoothstep(11., 2., ed) * smoothstep(.75, 1.15, f3(vWPos.xz * .09 + t) + .45) + smoothstep(3., 0., abs(ed - 18.)) * .28; col = mix(col, vec3(.96, .98, 1.) * (.45 + sunP * .16), clamp(fo, 0., 1.) * .85); float al = mix(.62, .96, dp) * smoothstep(-7., 3., vDp + 2.); gl_FragColor = vec4(col, clamp(al + fo * .4 + fr * .3, 0., 1.)); ${FOG_FLAT} if (uHdr > .5) gl_FragColor.rgb = dIn(gl_FragColor.rgb); }` });
   Object.assign(m.uniforms, look); const q = new THREE.Mesh(g, m); q.renderOrder = 2; q.frustumCulled = false; return q;
 }
 /** Layered ridges that sit beyond the walls of the map. */
