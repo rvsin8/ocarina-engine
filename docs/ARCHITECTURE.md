@@ -95,5 +95,5 @@ The 60 FPS target is therefore unconfirmed. F3 shows the frame time on your mach
 
 ## Debug addresses
 
-`?debug` exposes `window.game`. `?scene=lab` opens the diagnostic room, `?scene=lab&spawn=duel` a sparring ring. Also `spawn=`, `hero=`,
+`?debug` exposes `window.game`. `?scene=lab` opens the diagnostic room, `?scene=lab&spawn=duel` a sparring ring. Also `spawn=`,
 `q=low|medium|high|ultra` and `won`. `q=probe` is the bare mode the browser tests use. Starting with `?scene=` turns saving off so tests cannot touch a real save.

@@ -22,7 +22,7 @@ export default function GameApp() {
       <div className="curtain" ref={(e) => { session.curtain = e; }}><span>Loading</span></div>
       {(screen === 'play' || screen === 'pause') && <Hud session={session} />}
       {screen === 'play' && <DialogueBox session={session} />}
-      {(screen === 'title' || screen === 'slots' || screen === 'hero') && <Title session={session} />}
+      {(screen === 'title' || screen === 'slots') && <Title session={session} />}
       {screen === 'pause' && <PauseMenu session={session} />}
       {screen === 'dead' && <DeadScreen session={session} />}
       {screen === 'victory' && <VictoryScreen session={session} />}

@@ -11,7 +11,9 @@ export interface SaveData {
   flags: Record<string, string[]>;
   met: string[]; ticks: number; won: boolean;
 }
-export const newSave = (hero = 'corgi-dad'): SaveData => ({ v: 3, hero, scene: 'village', spawn: 'start', health: 16, maxHealth: 16, coins: 0, heartBits: 0, items: [], equipped: null, snacks: 1, keys: {}, bossKey: {}, flags: {}, met: [], ticks: 0, won: false });
+/** The one person you play as. */
+export const HERO = 'orange-turban-elder';
+export const newSave = (): SaveData => ({ v: 3, hero: HERO, scene: 'village', spawn: 'start', health: 16, maxHealth: 16, coins: 0, heartBits: 0, items: [], equipped: null, snacks: 1, keys: {}, bossKey: {}, flags: {}, met: [], ticks: 0, won: false });
 
 export interface KV { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 export class MemoryStore implements KV { m = new Map<string, string>(); getItem(k: string) { return this.m.get(k) ?? null; } setItem(k: string, v: string) { this.m.set(k, v); } removeItem(k: string) { this.m.delete(k); } }
@@ -29,7 +31,7 @@ export class SaveStore {
     for (const c of ['a', 'b'] as const) {
       let rec: string | null = null; try { rec = this.kv.getItem(KEY(slot, c)); } catch { return null; }
       if (!rec || rec.length < 10 || checksum(rec.slice(8)) !== rec.slice(0, 8)) continue;
-      try { const d = JSON.parse(rec.slice(8)) as SaveData; if (d.v !== 3) continue; if (c === 'b') this.write(slot, d); return { ...newSave(), ...d }; } catch { /* try the backup */ }
+      try { const d = JSON.parse(rec.slice(8)) as SaveData; if (d.v !== 3) continue; if (c === 'b') this.write(slot, d); return { ...newSave(), ...d, hero: HERO }; } catch { /* try the backup */ }
     }
     return null;
   }

@@ -19,7 +19,7 @@ interface Visual { root: THREE.Object3D; update(a: AnyActor, c: ViewCtx): void; 
 
 /** Turns actor view descriptions into meshes. Knows nothing about rules; reads only pose, channels and tags. */
 export class ActorViews {
-  readonly group = new THREE.Group(); private live = new Map<number, { v: Visual | null; seen: number }>(); private stamp = 0; private geo = new Map<string, THREE.Mesh[]>(); hero = 'corgi-dad';
+  readonly group = new THREE.Group(); private live = new Map<number, { v: Visual | null; seen: number }>(); private stamp = 0; private geo = new Map<string, THREE.Mesh[]>();
   constructor(private a: Assets, private lib: MaterialLib, private kit: FoliageKit, private overlay: THREE.Group) {}
   /** Compose a small prop with the scene builder; geometry is cached by key. */
   piece(key: string, make: (b: SceneBuilder) => void): THREE.Group { let l = this.geo.get(key); if (!l) { const b = new SceneBuilder(4); make(b); l = batchMeshes(b.build('p', '', null as never, false).batches, this.lib); this.geo.set(key, l); } const g = new THREE.Group(); for (const m of l) g.add(m.clone()); return g; }
@@ -28,11 +28,10 @@ export class ActorViews {
     for (const [id, e] of this.live) if (e.seen !== this.stamp) { if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } this.live.delete(id); }
   }
   /** Swap who the player looks like; the next frame rebuilds that one view. */
-  setHero(id: string) { this.hero = id; this.reset.add('player'); }
   private reset = new Set<string>();
   clear() { for (const e of this.live.values()) if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } this.live.clear(); }
   /** Models a scene's actors will need, so loading can finish behind the curtain. */
-  preload(actors: Iterable<AnyActor>): Promise<unknown> { const ids = new Set<string>(['cast/' + this.hero, 'prop/sword', 'prop/shield', 'prop/disc']); for (const a of actors) { const m = a.view?.model; if (!m) continue; if (m.startsWith('cast/') || m.startsWith('creature/')) ids.add(m); else if (['thornguard', 'thornguard-elite', 'warden', 'burr'].includes(m)) { ids.add('creature/' + m); ids.add('creature/burr'); for (const t of Object.values(a.view!.tag ?? {})) if (t.includes('-')) ids.add('prop/' + t); } else if (m === 'pot' || m === 'dummy') ids.add('prop/' + m); } return Promise.allSettled([...ids].map((i) => this.a.model(i))); }
+  preload(actors: Iterable<AnyActor>, hero: string): Promise<unknown> { const ids = new Set<string>(['cast/' + hero, 'prop/sword', 'prop/shield', 'prop/disc']); for (const a of actors) { const m = a.view?.model; if (!m) continue; if (m.startsWith('cast/') || m.startsWith('creature/')) ids.add(m); else if (['thornguard', 'thornguard-elite', 'warden', 'burr'].includes(m)) { ids.add('creature/' + m); ids.add('creature/burr'); for (const t of Object.values(a.view!.tag ?? {})) if (t.includes('-')) ids.add('prop/' + t); } else if (m === 'pot' || m === 'dummy') ids.add('prop/' + m); } return Promise.allSettled([...ids].map((i) => this.a.model(i))); }
   private value(a: AnyActor, k: string, t: number) { const v = a.view!; return lerp(v.prevCh[k] ?? v.ch[k] ?? 0, v.ch[k] ?? 0, t); }
   private prop(id: string, scale = U): THREE.Group { const g = new THREE.Group(); void this.a.model('prop/' + id).then((m) => { const i = this.a.instance(m, 0.1); i.root.scale.multiplyScalar(scale); g.add(i.root); }); return g; }
 

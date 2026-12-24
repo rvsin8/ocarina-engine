@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { QualityId } from '@engine/rendering/quality';
 
-export type Screen = 'boot' | 'title' | 'slots' | 'hero' | 'play' | 'pause' | 'dead' | 'victory' | 'error';
+export type Screen = 'boot' | 'title' | 'slots' | 'play' | 'pause' | 'dead' | 'victory' | 'error';
 export interface Settings { quality: QualityId | 'auto'; sensitivity: number; invertY: boolean; lockMode: 'switch' | 'hold'; music: number; sfx: number; assist: 0 | 1 | 2 }
 export const DEFAULTS: Settings = { quality: 'auto', sensitivity: 1, invertY: false, lockMode: 'switch', music: 0.55, sfx: 0.8, assist: 1 };
 export interface Hud {

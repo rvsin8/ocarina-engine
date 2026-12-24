@@ -12,13 +12,14 @@ The photographs are private. They are not in this repository, and nothing here i
 - **Names are invented.** They are common names from Africa, South America and Asia, dealt out in list order. They are not the names of
   the people in the photos and say nothing about where anyone is from. This repository is public, so do not commit real names. To merge
   duplicates, delete an entry in `packages/world/npcs/cast.ts`.
-- **Children are never fighters.** The two small children are friendly villagers and cannot be picked as heroes.
+- **There is one hero.** Everybody plays as Illari, the elder in the orange turban (`HERO` in `save.ts`). Everyone else is a villager.
+- **Children are never fighters.** The two small children are friendly villagers.
 
 ## How they are made
 
 Blender was not available, so `tools/sculpt/` builds characters in Python: a parametric body, face, hair and clothing as signed-distance
 shapes, turned into a mesh, decimated, unwrapped, baked to textures, and skinned to one shared 27-joint skeleton. Output is GLB, typically
-15 to 20 thousand triangles and 350 to 500 KB. All of them share one library of original animations.
+15 to 20 thousand triangles and 350 to 500 KB; the hero has a finer face and beard, 32 thousand and 600 KB. All of them share one library of original animations.
 
 ```sh
 python -m venv tools/.venv && tools/.venv/bin/pip install numpy numba xatlas fast-simplification scikit-image pillow
@@ -36,7 +37,7 @@ Skin, hair and fabric colours were matched to the photo by eye unless noted.
 |---|---|---|
 | Limousine | `coral-gown` | Coral lace mermaid gown with open back, dark shoulder-length curls, sparkly headband |
 | | `black-tux` | Black tuxedo, coral bow tie and vest, red boutonnière |
-| Waterfront bench | `corgi-dad` (default hero) | Shaved head, full dark beard, chunky cream pullover, grey sweatpants |
+| Waterfront bench | `corgi-dad` | Shaved head, full dark beard, chunky cream pullover, grey sweatpants |
 | | the two corgis | One red and white, one black tricolour. They follow the hero |
 | Wooden blocks | `kid-blocks` (child) | Dark fringe, white sweatshirt with a red and yellow print over a navy turtleneck |
 | | `teal-salwar` | Teal salwar, white cardigan, grey-blue scarf, tied-back hair |
@@ -48,7 +49,7 @@ Skin, hair and fabric colours were matched to the photo by eye unless noted.
 | First birthday | `graphic-tee` | Tan graphic tee, light trousers, gold earrings |
 | | `party-hat` | Party hat, moustache, multi-stripe shirt |
 | | `birthday-baby` (child) | Blue and white overalls |
-| Morning selfie | `orange-turban-elder` | Bright orange turban, grey-white beard, brown check shirt |
+| Morning selfie | `orange-turban-elder` (**the hero**) | Soft orange turban wrapped close, full grey-white beard and moustache, bushy brows, brown plaid shirt. **Only his head and collar are visible, so the trousers and sandals are invented** |
 | | `selfie-brows` | Shaved head, strong brows. **Only the top of the head is visible, so the face below and the outfit are invented** |
 | Framed portrait | `ivory-headscarf`, `ivory-turban` | Headscarf and patterned outfit; light turban, dark beard, white kurta. **The photo is black and white, so every colour is a choice** |
 | Evening toast | `toast-friend` | Long dark brown hair, taupe dress with a rhinestone strap, drop earrings |

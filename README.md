@@ -1,7 +1,8 @@
 # Ember of Lantern Cove
 
 A third-person 3D adventure that runs in the browser. Someone has stolen the ember from the Great Lantern on the night of a
-reunion festival. Pick a hero, cross Amber Downs, get into the Hollow, and bring it home.
+reunion festival. You are Illari, the village elder, who has told the old story of the Hollow every winter. Cross Amber Downs, get
+inside it, and bring the ember home.
 
 The movement, camera, lock-on and sword fighting follow the engineering of *Ocarina of Time*, studied through the public
 decompilation and written again from scratch. All art, music, maps, text and characters are original.
@@ -11,7 +12,7 @@ decompilation and written again from scratch. All art, music, maps, text and cha
 | | |
 |---|---|
 | ![Amber Downs](docs/images/field.jpg) | ![The Hollow Warden](docs/images/boss.jpg) |
-| ![Choosing a hero](docs/images/pick.jpg) | ![The festival after the ending](docs/images/dusk.jpg) |
+| ![Illari, the hero](docs/images/hero.jpg) | ![The festival after the ending](docs/images/dusk.jpg) |
 
 ## Run it
 

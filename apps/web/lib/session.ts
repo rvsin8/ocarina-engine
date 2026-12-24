@@ -29,10 +29,10 @@ export class Session {
   readonly query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search || location.hash.slice(1));
 
   static async create(): Promise<Session> { await RAPIER.init(); return new Session(); }
-  private constructor() { const s = loadSettings(); ui().set({ settings: s }); this.audio.vol.music = s.music; this.audio.vol.sfx = s.sfx; this.demo('corgi-dad'); }
+  private constructor() { const s = loadSettings(); ui().set({ settings: s }); this.audio.vol.music = s.music; this.audio.vol.sfx = s.sfx; this.demo(); }
 
   /** A quiet copy of the village that plays behind the menus. */
-  private demo(hero: string) { this.game = new Game(SCENES, newSave(hero)); }
+  private demo() { this.game = new Game(SCENES, newSave()); }
   attach(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera) {
     const q = this.pickQuality(); this.assets = new Assets(process.env.NEXT_PUBLIC_BASE ?? '.', gl.capabilities.getMaxAnisotropy()); this.world = new WorldRenderer(gl, scene, cam, this.assets, QUALITY[q]); ui().set({ quality: q }); this.canvas = gl.domElement;
     this.input = new DeviceInput(this.latch, gl.domElement, { mouseSensitivity: 1, invertY: false, padLook: 1.4 }, () => ui().screen === 'play'); this.applySettings();
@@ -40,20 +40,21 @@ export class Session {
     on(document, 'pointerlockchange', () => { const l = document.pointerLockElement === this.canvas; if (this.wasLocked && !l && ui().screen === 'play') this.pause(); this.wasLocked = l; });
     on(window, 'keydown', (e) => { const k = (e as KeyboardEvent).code; if (k === 'F3' || k === 'Backquote') { e.preventDefault(); ui().set({ debug: !ui().debug }); } if ((k === 'Escape' || k === 'KeyP' || k === 'Tab') && ['play', 'pause'].includes(ui().screen)) { e.preventDefault(); if (ui().screen === 'play') this.pause(); else if (!(e as KeyboardEvent).repeat) this.resume(); } });
     for (const k of ['pointerdown', 'keydown']) on(window, k, () => this.audio.unlock()); on(document, 'visibilitychange', () => { this.audio.suspend(document.hidden); if (document.hidden && ui().screen === 'play') this.pause(); }); on(window, 'pagehide', () => { if (['play', 'pause'].includes(ui().screen)) this.game.saveQuiet(); });
-    const sc = this.query.get('scene'); if (sc && SCENES[sc]) { const s = newSave(this.query.get('hero') ?? 'corgi-dad'); s.scene = sc; s.spawn = this.query.get('spawn') ?? 'start'; if (this.query.has('won')) s.won = true; this.start(s, 0, false); } else ui().set({ screen: 'title' }); if (this.query.has('debug')) (window as unknown as { game: Session }).game = this;
+    const sc = this.query.get('scene'); if (sc && SCENES[sc]) { const s = newSave(); s.scene = sc; s.spawn = this.query.get('spawn') ?? 'start'; if (this.query.has('won')) s.won = true; this.start(s, 0, false); } else ui().set({ screen: 'title' }); if (this.query.has('debug')) (window as unknown as { game: Session }).game = this;
   }
   private pickQuality(): QualityId { const f = this.query.get('q') as QualityId | null; if (f && f in QUALITY) return f; const s = ui().settings.quality; if (s !== 'auto') return s; return matchMedia('(pointer: coarse)').matches ? 'medium' : 'high'; }
 
   // ------------------------------------------------------------ flow
   slots(): (SaveData | null)[] { return Array.from({ length: SLOTS }, (_, i) => this.store.read(i)); }
-  preview(hero: string) { const p = this.game.player, at = { x: 150, y: 0, z: -330 }; if (Math.hypot(p.pos.x - at.x, p.pos.z - at.z) > 5) p.teleport({ ...at, y: this.game.scene.height(at.x, at.z) + 2 }, Math.PI * 0.94); this.game.save.hero = hero; this.world?.views.setHero(hero); }
+  /** Stand the hero in the square, where the journeys menu looks. */
+  pose() { const p = this.game.player, at = { x: 150, y: 0, z: -330 }; if (Math.hypot(p.pos.x - at.x, p.pos.z - at.z) > 5) p.teleport({ ...at, y: this.game.scene.height(at.x, at.z) + 2 }, Math.PI * 0.94); }
   start(save: SaveData, slot: number, persist = true) { this.game = new Game(SCENES, save, persist ? this.store : null, slot); if (persist) this.game.saveQuiet(); this.veil = 1; this.applySettings(); this.latch.clear(); ui().set({ screen: 'play', slot, toasts: [], talk: null, banner: null }); this.sceneSeen = ''; }
   pause() { if (this.game.phase !== 'play') return; this.game.paused = true; this.input?.release(); if (document.pointerLockElement) document.exitPointerLock(); this.wasLocked = false; ui().set({ screen: 'pause' }); this.audio.play('ui.ok'); }
   resume() { this.game.paused = false; this.latch.clear(); ui().set({ screen: 'play' }); this.audio.play('ui.move'); this.capture(); }
   capture() { try { void Promise.resolve(this.canvas?.requestPointerLock()).catch(() => {}); } catch { /* embedded page */ } }
   save() { const ok = this.game.saveGame(); if (!ok) this.toast('Could not save', 'This browser is blocking storage'); return ok; }
   retry() { this.game.respawn(); ui().set({ screen: 'play' }); this.capture(); }
-  quit() { if (this.game.store) this.game.saveQuiet(); this.demo('corgi-dad'); this.veil = 1; this.audio.music(null); ui().set({ screen: 'title', talk: null, toasts: [], banner: null }); }
+  quit() { if (this.game.store) this.game.saveQuiet(); this.demo(); this.veil = 1; this.audio.music(null); ui().set({ screen: 'title', talk: null, toasts: [], banner: null }); }
   useSnack() { this.game.paused = false; const ok = eatSnack(this.game); this.game.paused = true; for (const e of this.game.events.drain()) if (e.t === 'sfx') this.audio.play(e.id); this.pushHud(); return ok; }
   equip() { Inventory.cycle(this.game.save); this.pushHud(); }
   setSettings(p: Partial<Settings>) { const s = { ...ui().settings, ...p }; ui().set({ settings: s }); saveSettings(s); this.applySettings(); if (p.quality) this.setQuality(p.quality === 'auto' ? 'high' : p.quality); }
@@ -64,7 +65,7 @@ export class Session {
   // ------------------------------------------------------------ frame
   frame(dt: number) {
     const w = this.world, g = this.game; if (!w) return; const real = dt; dt = Math.min(dt, 0.25); this.frames++; this.frameMs += (real * 1000 - this.frameMs) * 0.08; this.worst = Math.max(this.worst * 0.985, real * 1000); this.fps = 1000 / this.frameMs;
-    const screen = ui().screen, live = screen === 'play', menu = screen === 'title' || screen === 'slots' || screen === 'hero'; this.input?.poll(dt); g.camera.follow = this.input?.lastDevice === 'pad' ? 1 : FOLLOW_KEYS; if (w.ready || !live) this.alpha = g.frame(dt, live ? () => this.latch.consume() : neutralInput); w.view = this.shot ?? (menu ? this.menuShot : null); for (const e of g.events.drain()) this.event(e as never, menu, w);
+    const screen = ui().screen, live = screen === 'play', menu = screen === 'title' || screen === 'slots'; this.input?.poll(dt); g.camera.follow = this.input?.lastDevice === 'pad' ? 1 : FOLLOW_KEYS; if (w.ready || !live) this.alpha = g.frame(dt, live ? () => this.latch.consume() : neutralInput); w.view = this.shot ?? (menu ? this.menuShot : null); for (const e of g.events.drain()) this.event(e as never, menu, w);
     w.render(g, this.alpha, dt, live && w.ready ? this.latch.pendingLook : { x: 0, y: 0 }); const c = w.camera; if (live) { c.getWorldDirection(D); this.audio.listener(c.position, Math.atan2(D.x, D.z)); }
     const want = Math.max(g.fade, w.ready ? 0 : 1); this.veil = want >= 1 ? 1 : want > this.veil ? want : Math.max(want, this.veil - dt * 2.4); if (this.curtain) { this.curtain.style.opacity = this.veil.toFixed(3); this.curtain.dataset.wait = String(!w.ready); }
     if (live) { this.pushHud(); if (g.phase === 'dead') { this.latch.clear(); if (document.pointerLockElement) document.exitPointerLock(); this.wasLocked = false; ui().set({ screen: 'dead' }); } if (w.ready) this.adapt(real); if (this.sceneSeen !== g.sceneId && w.ready && g.phase !== 'fadeOut') { this.sceneSeen = g.sceneId; ui().set({ banner: { id: ++this.toastId, text: g.scene.name } }); } }
@@ -78,7 +79,7 @@ export class Session {
     }
   }
   private menuShot = (t: number) => {
-    const p = this.game.player.pos; if (ui().screen === 'hero') { const y = this.game.player.yaw, wide = (this.world?.camera.aspect ?? 1.7) > 1.1, s = wide ? -36 : 0; const f = { x: Math.sin(y), z: Math.cos(y) }, r = { x: Math.cos(y), z: -Math.sin(y) }; return { eye: { x: p.x + f.x * 150 + r.x * (s - 14), y: p.y + (wide ? 52 : 66), z: p.z + f.z * 150 + r.z * (s - 14) }, at: { x: p.x + r.x * s, y: p.y + (wide ? 33 : 12), z: p.z + r.z * s }, fov: 34, roll: 0 }; }
+    const p = this.game.player.pos; if (ui().screen === 'slots') { const y = this.game.player.yaw, wide = (this.world?.camera.aspect ?? 1.7) > 1.1, s = wide ? -36 : 0; const f = { x: Math.sin(y), z: Math.cos(y) }, r = { x: Math.cos(y), z: -Math.sin(y) }; return { eye: { x: p.x + f.x * 150 + r.x * (s - 14), y: p.y + (wide ? 52 : 66), z: p.z + f.z * 150 + r.z * (s - 14) }, at: { x: p.x + r.x * s, y: p.y + (wide ? 33 : 12), z: p.z + r.z * s }, fov: 34, roll: 0 }; }
     const a = -0.55 + Math.sin(t * 0.045) * 0.55, d = 760; return { eye: { x: Math.sin(a) * -d, y: 210 + Math.sin(t * 0.06) * 24, z: -Math.cos(a) * d * 1.05 }, at: { x: 0, y: 165, z: 120 }, fov: 46, roll: 0 };
   };
   /** Step quality down if the machine cannot hold the frame rate. */

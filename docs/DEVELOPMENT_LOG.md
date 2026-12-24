@@ -11,9 +11,12 @@ Newest first. Each entry says what changed, what was checked, and what was found
 - The boss slam clipped. A soft ceiling now sits after the compressor. Two clean audio runs since.
 - A browser check for "the enemy lands a blow" failed in one run of two. It waited a number of frames, not game time. The enemy was fine:
   it attacks every three to four seconds in simulation. The check now waits by game time.
-- **One hero could not start the quest.** Whoever you play as is taken out of the village, and the festival host is the only person who opens the
-  north gate, so playing as the host left the gate shut for good. The snack seller and trainer vanished the same way. A neighbour now covers
-  each of those jobs (`COVER` in `cast.ts`), and a test checks all three posts for all 39 heroes. The quest bot had only ever played the default.
+- **One hero could not start the quest.** Whoever you played as was taken out of the village, and the festival host is the only person who opens
+  the north gate, so playing as the host left the gate shut for good. This went away for good when the game settled on a single hero, Illari.
+- **The hero's clothes tore.** Being on screen all the time showed flaws nobody sees on a villager. His shirt was a fraction too short to count
+  as long, so its hem ignored his thighs; his loose trouser legs merged into one mesh and ripped when he stepped wide; and his ankles swung
+  through the cloth. Beards also stopped dead at the jaw, because the code that opens the mouth erased everything behind it. All four are
+  fixed for him. The beard fix is not applied to the other bearded villagers yet.
 - **The camera turned twice as fast as it should.** Holding D swung the view a full circle in two seconds. Two misreadings of the original
   caused it: its turn divisor is 20.4, not 12, because a clamp slip in its code pins one term at −1 (`z_camera.c:1690-1714`), and it drags
   only the *distance* of the eye, never its heading. Thumbsticks now turn at the original's 88° per second. Keyboards get 60% of that, since a

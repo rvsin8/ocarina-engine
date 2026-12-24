@@ -6,23 +6,23 @@ import { objective, quest } from '@gameplay/quest';
  * Everyone in the game, one entry per person per reference photo. Names are invented: common names from Africa, South America and
  * Asia, dealt out in list order rather than matched to anybody. Keep them unique, because the dialogue box finds its portrait by name.
  */
-export interface CastMember { name: string; hero: boolean; hi: string[]; after: string[]; scale?: number }
-const c = (name: string, hi: string[], after: string[], o: Partial<CastMember> = {}): CastMember => ({ name, hero: true, hi, after, ...o });
+export interface CastMember { name: string; hi: string[]; after: string[]; scale?: number }
+const c = (name: string, hi: string[], after: string[], o: Partial<CastMember> = {}): CastMember => ({ name, hi, after, ...o });
 export const CAST: Record<string, CastMember> = {
-  'corgi-dad': c('Ayo', ['Best seat on the boardwalk. The skyline does all the talking and I just hold the leashes.', 'If a corgi runs ahead of you and barks at nothing, it is never nothing.'], ['They have not stopped wagging since the lantern came back on.']),
+  'corgi-dad': c('Ayo', ['Best seat on the boardwalk. The dogs would rather walk with you today, and I cannot blame them.', 'If a corgi runs ahead of you and barks at nothing, it is never nothing.'], ['They have not stopped wagging since the lantern came back on.']),
   'coral-gown': c('Inti', ['We rehearsed the entrance for a month. The limo, the dress, the big light coming up behind us.', 'So you can see why I would like the big light back.'], ['That was worth every rehearsal. Come on, one more dance!']),
   'black-tux': c('Ren', ['Tie matches the dress. That part was not optional.', 'Tip from someone in stiff shoes: hold your shield up and let the other fellow get tired first.'], ['I can finally take these shoes off.']),
-  'kid-blocks': c('Tendai', ['I made a tower. Then I made it fall down. That is the best part!', 'Knights made of sticks are the same. They fall down best right after they miss you.'], ['The big light is the same colour as my blue one! No. The yellow one!'], { hero: false }),
+  'kid-blocks': c('Tendai', ['I made a tower. Then I made it fall down. That is the best part!', 'Knights made of sticks are the same. They fall down best right after they miss you.'], ['The big light is the same colour as my blue one! No. The yellow one!']),
   'teal-salwar': c('Wayra', ['Someone has built the same tower eleven times since breakfast.', 'If you are heading out, eat first. A snack puts two hearts back on you.'], ['Look at everyone. Nobody wants to go home, and neither do I.']),
   'peach-turban': c('Min', [], ['You brought it home. Tonight the whole cove gets to say so.']),
   'cream-windbreaker': c('Thando', ['I parked here for five minutes and somehow it became the car park.', 'The north road is lovely this time of day. Mind the round things in the long grass, they bite.'], ['I am not driving anywhere tonight.']),
   'striped-dress': c('Sami', ['Front row, camera ready, tissues ready.', 'They said a few words would be said. I was not told how few.'], ['I got the photo. Everybody in it, everybody lit.']),
   graduate: c('Jun', ['Four years of studying and today I learned that this hat does not survive wind.', 'Here is a lesson for free: press attack three times and the third cut lands twice as hard.'], ['Best commencement speaker ever: a lantern.']),
-  'blue-shirt-elder': c('Neo', ['I walked a long way to see somebody walk across a stage.', 'You look like a person about to do the same thing, only with more running.'], ['Now that was worth the walk.'], { hero: true }),
+  'blue-shirt-elder': c('Neo', ['I walked a long way to see somebody walk across a stage.', 'You look like a person about to do the same thing, only with more running.'], ['Now that was worth the walk.']),
   'graphic-tee': c('Amaru', ['The cake is guarded. By me. Until the candle is lit.', 'And the candle is waiting for the lantern, so no pressure.'], ['Candle lit, cake cut. We saved you a corner piece.']),
   'party-hat': c('Tenzin', [], ['Second slice? The hat says yes.']),
-  'birthday-baby': c('Ife', ['Ba!', '...Ba?'], ['BAAA!'], { hero: false }),
-  'orange-turban-elder': c('Illari', ['The Hollow was here before the houses were. People carved it to keep the sun in for the winter.', 'Two crystals on the Downs hold its door: one on the oak hill, one on the lake island. Strike them and they remember their work.', 'Stone does not bleed, so do not waste your arm on it. Look for the ember.'], ['The old stories end with the light coming home. I am glad you read to the end.']),
+  'birthday-baby': c('Ife', ['Ba!', '...Ba?'], ['BAAA!']),
+  'orange-turban-elder': c('Illari', [], []), // the hero, so never met as a villager
   'selfie-brows': c('Sora', ['Hold still. No, the other still. Perfect.', 'I got the whole ruin tower in one shot this morning. There are vines up the back of it. Something was glinting on top.'], ['Everyone squeeze in! More! MORE!']),
   'ivory-headscarf': c('Farai', ['That portrait on the wall is older than the wall. We had the house built around it.', 'Sit as long as you like. The door has never been locked.'], ['We heard it before we saw it. The whole street went quiet, then loud.']),
   'ivory-turban': c('Kusi', ['A long journey is only a short one, repeated.', 'When you jump a gap out there, run at it. Your feet know when to leave the ground.'], ['Come, sit. Tell us all of it from the beginning.']),
@@ -51,10 +51,6 @@ export const CAST: Record<string, CastMember> = {
   'black-hoodie-hightops': c('Tshepo', ['If I step in that puddle, it is over.', 'You can climb those vines, you know. Grey wall, green vines, up you go.'], ['Still clean.']),
   'navy-hoodie-shy': c('Jae', ['No photos.', '...The dogs can stay.'], ['...Okay. One photo.']),
 };
-export const HEROES = Object.keys(CAST).filter((k) => CAST[k].hero);
-
-/** Whoever you play as leaves the village, so for the three people with a job a neighbour covers: host, snack seller, trainer. */
-export const COVER: Record<string, string> = { 'peach-turban': 'white-shirt-host', 'party-hat': 'graphic-tee', 'navy-tee-cap': 'track-pants' };
 
 const say = (t: string[]): Line[] => t.map((text) => ({ text }));
 /** Default conversation: what they say before the ending, and after it. */
@@ -66,9 +62,9 @@ export function hostTalk(p: Play): Line[] {
   const go = () => { quest.set(p.save, 'started'); p.temp.add('gate-look'); };
   const plan: Line[] = [{ text: 'Out the north gate and across Amber Downs. The old ruin is cut into the far cliff, and its door is held shut by two sun crystals.' }, { text: 'Find both, strike them awake, and the way in should open. I will have the gate raised for you.', do: go }];
   return [
-    { text: 'You are here! Good. Everybody is here, in fact. Everybody except the light.' },
+    { text: 'Illari! Good, you are here. Everybody is here, in fact. Everybody except the light.' },
     { text: 'The ember that burns in the Great Lantern was taken last night. Something made of stone walked in, picked it up, and walked out north.' },
-    { text: 'No ember, no lantern. No lantern, no festival. Will you go after it?', choices: [{ label: 'I will bring it back.', to: plan }, { label: 'Something made of stone?', to: [{ text: 'Taller than a house, hollow in the chest. Illari, our elder, calls it the Warden. Illari also says it has one soft spot, and that is where it put our ember.' }, ...plan] }] },
+    { text: 'No ember, no lantern. No lantern, no festival. Nobody knows the old ruin the way you do. Will you go after it?', choices: [{ label: 'I will bring it back.', to: plan }, { label: 'Something made of stone?', to: [{ text: 'Taller than a house, hollow in the chest. The Warden, from the story you tell every winter. You always said it has one soft spot, and that is where it put our ember.' }, ...plan] }] },
   ];
 }
 export function snackTalk(p: Play): Line[] {

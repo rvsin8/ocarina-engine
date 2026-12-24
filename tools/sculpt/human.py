@@ -95,11 +95,11 @@ class Person:
             o = o*(1-.24*gauss(q, (.031, .083, .085), (.021, .010, .03)))[:, None]; o = o*(1-.10*ss(.0, -.05, Q[:, 1]))[:, None]
             my = .0385-.0042*s.smile*(1-np.minimum(q[:, 0]/.024, 1.15)**2); lm = ss(1.25, .85, np.sqrt((q[:, 0]/.0255)**2+((q[:, 1]-my+.0006)/(.0098*s.lip))**2))*(Q[:, 2] > .07); o = mix(o, lipc[None], lm*(.85 if s.lipcol else .6)); o = o*(1-.75*np.exp(-((q[:, 1]-my)/.0012)**2)*(q[:, 0] < .0235)*(Q[:, 2] > .078))[:, None]
             if s.brow: # painted under-colour for the sculpted brow
-                by = s.browline(q[:, 0]); o = mix(o, srgb(s.browcol())[None], .75*np.exp(-((q[:, 1]-by)/(.0042*s.brow))**2)*ss(.008, .013, q[:, 0])*ss(.060, .050, q[:, 0])*(Q[:, 2] > .03))
+                by = s.browline(q[:, 0]); o = mix(o, srgb(s.browcol())[None], .75*np.exp(-((q[:, 1]-by)/((.0026 if s.__dict__.get('hd') else .0042)*s.brow))**2)*ss(.008, .013, q[:, 0])*ss(.060, .050, q[:, 0])*(Q[:, 2] > .03))
             hc = srgb(s.hair)
             if s.hairstyle in ('shaved', 'bald'): sh = ss(-.002, .006, Q[:, 1]-s.hairline(Q))*(Q[:, 1] > .02); o = mix(o, (hc*.6+base*.4)[None], sh*(.42 if s.hairstyle == 'shaved' else .10))
             elif s.hairstyle != 'none': o = mix(o, hc[None], .8*ss(.0, .008, Q[:, 1]-s.hairline(Q)))
-            if s.beard: o = mix(o, srgb(s.beardcol or s.hair)[None], (.55 if s.beard == 'stubble' else .85)*ss(.005, -.004, s.beardzone(Q)))
+            if s.beard: o = mix(o, srgb(s.beardcol or s.hair)[None], (.55 if s.beard == 'stubble' else .85)*ss(.005, -.004, s.beardzone(Q))*(ss(-.022, .0, Q[:, 1])*ss(.080, .072, np.abs(Q[:, 0])) if s.beard == 'elder' else 1))
             return o
         return c
     def browcol(s): return s.beardcol if s.age > .7 and s.beardcol else s.hair
@@ -110,16 +110,16 @@ class Person:
     def beardzone(s, Q):
         """<0 inside the beard area."""
         x = np.abs(Q[:, 0]); top = interp(x, [0, .022, .030, .044, .054, .062, .070, .08], [.0555, .0545, .049, .046, .054, .074, .100, .11]); full = s.beard in ('full', 'long', 'elder')
-        d = np.maximum(Q[:, 1]-top, -.030-Q[:, 1]-(.0 if not full else .012)); d = np.maximum(d, .004-Q[:, 2]-(.0 if not full else .004)); mouth = (np.sqrt((x/.0235)**2+((Q[:, 1]-.0385)/.0100)**2)-1)*.008; d = np.maximum(d, -mouth*(Q[:, 2] > .05))
+        d = np.maximum(Q[:, 1]-top, -.030-Q[:, 1]-(.0 if not full else .012)); d = np.maximum(d, .004-Q[:, 2]-(.0 if not full else .004)); mouth = (np.sqrt((x/.0235)**2+((Q[:, 1]-.0385)/.0100)**2)-1)*.008; d = np.maximum(d, np.where(Q[:, 2] > .05, -mouth, -1.) if s.beard == 'elder' else -mouth*(Q[:, 2] > .05))
         if s.beard == 'moustache': d = np.maximum(d, np.maximum(.0445-Q[:, 1]-np.maximum(x-.02, 0)*.6, x-.036))
         if s.beard == 'goatee': d = np.maximum(d, x-.036)
         return d
     def make_head(s):
-        hs = s.hs; Q, hp = s.Q, s.hp; sc = s.skinc(); R = lambda P, N: .52+.16*(1-gauss(sym(Q(P)), (0, .07, .10), (.03, .05, .04)))
-        L = Layer('head', .0030*hs, 3400, hp+np.array([-.105, -.17, -.12])*hs, hp+np.array([.105, .235, .135])*hs); s.L.append(L)
+        hs = s.hs; Q, hp = s.Q, s.hp; hd = s.__dict__.get('hd', 0); sc = s.skinc(); R = lambda P, N: .52+.16*(1-gauss(sym(Q(P)), (0, .07, .10), (.03, .05, .04)))
+        L = Layer('head', (.0022 if hd else .0030)*hs, 7000 if hd else 3400, hp+np.array([-.105, -.17, -.12])*hs, hp+np.array([.105, .235, .135])*hs); s.L.append(L)
         L.add(lambda P: smin(s.face(Q(P)), s.neck(Q(P)), .03)*hs/(1+.24*s.young), sc, s.bNeck, rough=R)
         # eyes; the lower lid is fused into the face so it reads as one surface
-        er = .0168*s.eye; ec = (.0315*s.fw, .0935, .0735); E = Layer('eyes', .0021*hs, 420, hp+np.array([-.06, .06, .04])*hs, hp+np.array([.06, .125, .105])*hs, ao=.5); s.L.append(E)
+        er = .0168*s.eye; ec = (.0315*s.fw, .0935, .0735); E = Layer('eyes', (.0014 if hd else .0021)*hs, 900 if hd else 420, hp+np.array([-.06, .06, .04])*hs, hp+np.array([.06, .125, .105])*hs, ao=.5); s.L.append(E)
         def eyec(P, N):
             q = sym(Q(P)); dx, dy = q[:, 0]-ec[0]+.0006, q[:, 1]-ec[1]+.0002; r = np.sqrt(dx**2+dy**2)/s.eye*.80; o = np.repeat(srgb('#e4dcd3')[None], len(P), 0); o = o*(1-.45*ss(.007, .015, np.abs(dx)))[:, None]; ir = srgb(s.iris); an = np.arctan2(dy, dx)
             o = mix(o, (ir*.35)[None], ss(.0091, .0083, r)); o = mix(o, ir[None]*(1.15+.5*np.sin(an*23)[:, None]*.4+1.3*ss(.002, -.006, dy)[:, None]), ss(.0080, .0070, r)); o = mix(o, srgb('#060404')[None], ss(.0042, .0036, r)); g = np.exp(-(((Q(P)[:, 0]-np.sign(Q(P)[:, 0])*ec[0]-.0030)/.0017)**2+((q[:, 1]-ec[1]-.0034)/.0019)**2)); return mix(o, np.ones((1, 3), F)*1.0, g)
@@ -131,7 +131,7 @@ class Person:
         lashc = srgb('#0c0807')
         def lidc(P, N):
             q = sym(Q(P)); e = q[:, 1]-edge(q, False); o = sc(P, N)*.90; return mix(o, lashc[None], ss(.0024*(.6+s.lash), .0008, e)*min(1, .45+.6*s.lash))
-        D = Layer('lids', .0021*hs, 500, hp+np.array([-.062, .06, .04])*hs, hp+np.array([.062, .13, .106])*hs, ao=.6); s.L.append(D); D.add(lambda P: lid(P, False), lidc, 'lids', rough=.6); pass
+        D = Layer('lids', (.0013 if hd else .0021)*hs, 1300 if hd else 500, hp+np.array([-.062, .06, .04])*hs, hp+np.array([.062, .13, .106])*hs, ao=.6); s.L.append(D); D.add(lambda P: lid(P, False), lidc, 'lids', rough=.6); pass
 
     def make_hair(s):
         hs, Q, hp, st = s.hs, s.Q, s.hp, s.hairstyle; hc = srgb(s.hair); bc = srgb(s.beardcol or s.hair); parts = []
@@ -139,7 +139,7 @@ class Person:
             def c(P, N): q = Q(P); n = fbm(q, f, 3); o = np.repeat(col[None], len(P), 0)*(1+amt*n[:, None]*1.6)+.012*np.clip(n, 0, 1)[:, None]; return mix(o, np.array([[.55, .53, .5]], F), np.clip(grey*(.5+noise(q, (260, 30, 260), 5)), 0, 1)) if grey else o
             return c
         def cut(q, d, t, soft=.003): t = t*(.12+.88*ss(-.002, .030, q[:, 1]-s.hairline(q))); return smax(d-t, (s.hairline(q)-q[:, 1])*.72, soft)
-        top = lambda q, a, b: ss(a, b, q[:, 1]); covered = s.headgear in ('turban', 'turban_round', 'scarf', 'hood')
+        top = lambda q, a, b: ss(a, b, q[:, 1]); covered = s.headgear in ('turban', 'turban_round', 'turban_soft', 'scarf', 'hood')
         if st in ('buzz', 'short', 'fade', 'curlyshort', 'slick', 'tied', 'quiff', 'curly', 'long', 'wavy', 'mantied', 'receding', 'bob', 'crop') and not covered:
             def hair(P):
                 q = Q(P); d = s.skull(q); d = smin(d, s.face(q, False), .01)
@@ -165,17 +165,26 @@ class Person:
                 return d*hs
             parts.append((hair, strand(hc, grey=.5 if st == 'receding' and s.age else 0), s.bHair if st in ('long', 'wavy', 'mantied') else 'head', .72 if st in ('slick', 'long', 'tied') else .88))
         if s.brow: # brows
-            def brow(P): q = sym(Q(P)); x = np.linspace(.0115, .0555, 7); r = np.array([.0030, .0040, .0042, .0040, .0034, .0026, .0014])*s.brow; y = s.browline(x); z = .0875-(x-.01)**2*9.5+(.001 if s.fem else .0035); return (chain(q, np.stack([x*s.fw, y, z-.002], 1), r)+.0006*noise(q, (420, 120, 200)))*hs
+            def brow(P): q = sym(Q(P)); x = np.linspace(.0115, .0555, 7); r = np.array([.0030, .0040, .0042, .0040, .0034, .0026, .0014])*s.brow; y = s.browline(x); z = .0875-(x-.01)**2*9.5+(.001 if s.fem else .0035); return (chain(q, np.stack([x*s.fw, y, z-.002], 1), r)+.0006*noise(q, (420, 120, 200))+(.0016*s.age*ridge(q+q[:, 1:2]*np.array([[.9, 0, 0]], F), (300, 60, 120)) if s.age > .8 else 0))*hs
             parts.append((brow, strand(srgb(s.browcol())), 'head', .8))
         if s.beard and s.beard != 'stubble':
             def beard(P):
                 q = Q(P); n = .0016*ridge(q, (190, 30, 190)); T = {'short': .0042, 'goatee': .0055, 'moustache': .0060, 'full': .0125, 'long': .013, 'elder': .015}[s.beard]; low = ss(.07, .01, q[:, 1]); t = .0016+T*(.06+.94*low); d = smax(s.face(q, False)-t-n, s.beardzone(q)*.75, .004)
                 if s.beard == 'full': d = smin(d, smax(ell(q, (0, .000-s.chin, .060), (.038*s.jaw, .030, .032))+n*1.6, s.beardzone(q)*.75, .004), .010)
-                if s.beard in ('long', 'elder'): ln = .065 if s.beard == 'long' else .040; d = smin(d, chain(sym(q), [(.012, .012, .060), (.012, -ln*.5, .066), (.004, -ln, .058)], [.034, .028, .010], .01)+.004*ridge(q, (100, 16, 100)), .012); d = smax(d, -((np.sqrt((q[:, 0]/.020)**2+((q[:, 1]-.0385)/.0082)**2)-1)*.008)-(q[:, 2] < .05), .003)
+                if s.beard == 'long': d = smin(d, chain(sym(q), [(.012, .012, .060), (.012, -.0325, .066), (.004, -.065, .058)], [.034, .028, .010], .01)+.004*ridge(q, (100, 16, 100)), .012); d = smax(d, -((np.sqrt((q[:, 0]/.020)**2+((q[:, 1]-.0385)/.0082)**2)-1)*.008)-(q[:, 2] < .05), .003)
+                if s.beard == 'elder':
+                    w = q+np.stack([.0022*noise(q, (60, 30, 60), 3), 0*q[:, 0], .0022*noise(q, (60, 30, 60), 5)], 1).astype(F); d = smin(d, chain(sym(w), [(.020, .012, .052), (.014, -.018, .062), (.003, -.038, .060)], [.030, .027, .017], .014)+.0034*ridge(w, (120, 13, 120))+.0016*ridge(w, (260, 22, 260)), .014)
+                    d = smax(d, .0-q[:, 2]+.25*(q[:, 1]-.05)*(q[:, 1] > .05), .004); d = smax(d, -((np.sqrt((q[:, 0]/.0215)**2+((q[:, 1]-.0372)/.0062)**2)-1)*.0062)-(q[:, 2] < .05), .0016)
+                if s.beard == 'elder': x = np.abs(q[:, 0]); mid = interp(x, [0, .012, .026, .036, .044], [.0510, .0500, .0445, .034, .022]); m = smax(s.face(q, False)-.0078-n*1.2-.0012*ridge(q, (260, 60, 260)), np.maximum(np.abs(q[:, 1]-mid)-interp(x, [0, .010, .030, .046], [.0062, .0070, .0070, .0030]), np.maximum(x-.044, .05-q[:, 2]))*.8, .004); d = smin(d, m, .004)
                 return d*hs
-            parts.append((beard, strand(bc, (170, 30, 170), .4), 'head', .92))
+            def aged(P, N): q = Q(P); o = strand(bc, (170, 30, 170), .4)(P, N); x = np.abs(q[:, 0]); k = np.clip(.10+.75*gauss(np.stack([x, q[:, 1], q[:, 2]], 1), (.0, .020, .085), (.040, .030, .05))+.35*gauss(np.stack([x, q[:, 1], q[:, 2]], 1), (.02, .05, .085), (.03, .012, .05)), 0, 1)*np.clip(.5+1.3*noise(q, (230, 26, 230), 11), 0, 1); return mix(o, srgb('#6d6762')[None], .75*k)
+            if s.beard == 'elder':
+                my = lambda q: .0372-.0030*s.smile*(1-np.minimum(np.abs(q[:, 0])/.020, 1.15)**2); lipc = srgb(s.lipcol or s.skin)*np.array([.86, .60, .56], F)
+                def lips(P): q = Q(P); dy = q[:, 1]-my(q); return smax(s.face(q, False)-.0088-.0024*np.exp(-((dy+.0036)/.0030)**2)+.0016*np.exp(-(dy/.0012)**2), np.maximum((np.sqrt((q[:, 0]/.0225)**2+((dy+.0008)/.0088)**2)-1)*.007, .05-q[:, 2]), .002)*hs
+                parts.append((lips, lambda P, N: np.repeat(lipc[None], len(P), 0)*(1-.8*np.exp(-((Q(P)[:, 1]-my(Q(P)))/.0011)**2))[:, None], 'head', .6))
+            parts.append((beard, aged if s.beard == 'elder' else strand(bc, (170, 30, 170), .4), 'head', .92))
         if parts:
-            lo, hi = np.array([-.135, -.33 if st in ('long', 'wavy') else -.11, -.175])*hs, np.array([.135, .245, .125])*hs; L = Layer('hair', .0037*hs, 4400 if st in ('long', 'wavy') else 3400, hp+lo, hp+hi); s.L.append(L)
+            lo, hi = np.array([-.135, -.33 if st in ('long', 'wavy') else -.11, -.175])*hs, np.array([.135, .245, .125])*hs; el = s.beard == 'elder' and covered; L = Layer('hair', (.0025 if el else .0037)*hs, 8200 if el else 4400 if st in ('long', 'wavy') else 3400, hp+lo, hp+(np.array([.135, .15, .150])*hs if el else hi)); s.L.append(L)
             for f, c, b, r in parts: L.add(f, c, b, rough=r)
 
     # ------------------------------------------------------------- headwear and jewellery
@@ -190,6 +199,14 @@ class Person:
             def tc(P, N): q = Q(P); f = u(q); fr = f-np.floor(f); return np.repeat(base[None], len(P), 0)*((.80+.26*(1-fr)**.7)*(1+.05*noise(q, (300, 300, 300))))[:, None]*(1-.55*np.exp(-((fr-.985)/.035)**2)[:, None])
             A_.add(tb, tc, 'head', rough=.9); s.L.append(A_)
             uc = s.__dict__.get('undercol', '#0d0c10'); A_.add(lambda P: smax(s.skull(Q(P))-.006, np.maximum(.1415+np.abs(Q(P)[:, 0])*.05-Q(P)[:, 1], np.abs(Q(P)[:, 0])-.060), .003)*hs, uc, 'head', rough=.9)
+        elif h == 'turban_soft':
+            base = srgb(gc); lo_ = lambda q: rim(q, [.1475, .143, .118, .090, .062, .048])+.05*q[:, 0]
+            def wrap(q): return (q[:, 1]+q[:, 0]*.42+.16*q[:, 2]+.008*fbm(q, 13, 2))/.0158
+            def tb(P):
+                q = Q(P); d = ell(q, (0, .166, -.012), (.099, .092, .114)); d = smin(d, ell(q, (-.020, .236, -.030), (.052, .030, .060), rot(0, 0, 14)), .035); f = wrap(q); fr = f-np.floor(f); amp = .55+.6*np.clip(noise(q, 22, 7), -.6, .8)
+                d = d-.0034*amp*np.sin(np.pi*np.clip(fr, 0, 1))**.7-.0012*ridge(q+q[:, :1]*np.array([[0, .4, 0]], F), (18, 260, 18)); return smax(d, (lo_(q)-q[:, 1])*.85, .012)*hs
+            def tc(P, N): q = Q(P); f = wrap(q); fr = f-np.floor(f); return np.repeat(base[None], len(P), 0)*(.86+.20*np.sin(np.pi*fr)**.6+.05*noise(q, (300, 300, 300)))[:, None]*(1-.30*np.exp(-(np.minimum(fr, 1-fr)/.05)**2)[:, None])
+            A_.add(tb, tc, 'head', rough=.95); s.L.append(A_)
         elif h in ('cap', 'capback'):
             z = 1 if h == 'cap' else -1; base = srgb(gc); bc = srgb(s.__dict__.get('brimcol', gc)); lc = s.__dict__.get('logocol')
             def dome(P): q = Q(P); d = ell(q, (0, .142, -.006), (.087, .092, .104)); an = np.arctan2(q[:, 0], q[:, 2]+.006); d = d+.0010*np.exp(-(np.abs(np.sin(an*3))/.06)**2); d = smin(d, sph(q, (0, .236, -.006), .007), .003); d = smax(d, .135-.018*(z*q[:, 2]/.1)*(-1)-q[:, 1] if z < 0 else .142-.012*(q[:, 2] < 0)-q[:, 1], .003); return d*hs
@@ -292,6 +309,8 @@ class Person:
             if kind == 'stripes': p = o.get('p', .030); w = o.get('w', .5); q = mix(q, c2[None], (ss(.06, -.06, np.abs(((y+.012*np.abs(x))/p) % 1-.5)-w/2)))
             elif kind == 'vstripes': q = mix(q, c2[None], .7*(np.sin(a*46) > .35)); q = mix(q, srgb(o.get('c3', '#6b4a3a'))[None], .7*(np.sin(a*46+2.2) > .75))
             elif kind == 'check': p = o.get('p', .016); sx = (np.sin((x+z)*2*np.pi/p) > .25); sy = np.sin(y*2*np.pi/p) > .25; q = mix(q, c2[None], .42*sx+.42*sy)
+            elif kind == 'plaid': # fine pale lines over a two-tone ground
+                p = o.get('p', .026); u, v = (np.where(np.abs(N[:, 0]) > .8, z, x)/p) % 1, (y/p) % 1; g = lambda w, c0, hw: ss(hw+.05, hw-.02, np.abs(w-c0)); q = q*(1-.20*(u < .5)-.20*(v < .5))[:, None]; q = mix(q, c2[None], np.clip(.60*g(u, .25, .05)+.60*g(v, .25, .05)+.26*g(u, .75, .03)+.26*g(v, .75, .03), 0, .85))
             elif kind == 'lace': u = np.sin(x*260+3*np.sin(y*120))*np.sin(y*240+3*np.sin(x*120))+.5*np.sin((x+z)*420)*np.sin((y-z)*420); q = q*(1+.22*np.clip(u, -1, 1))[:, None]
             elif kind == 'camo': u = fbm(P, (17, 24, 17), 3, 4); q = mix(q, c2[None], ss(.10, .14, u)); q = mix(q, srgb(o.get('c3', '#8b8f96'))[None], ss(-.24, -.28, fbm(P, (15, 22, 15), 3, 9)))
             elif kind == 'embroid':
@@ -346,7 +365,7 @@ class Person:
             L.add(up, uc, bf, rough=.6 if not dr else .16)
         else: # bare foot in sandal / heel
             y0 = lambda q: (.018 if st == 'sandal' else .018+.052*ss(.10, -.03, q[:, 2])); sc = s.skinc()
-            def foot(P): q = T(P); q2 = np.stack([q[:, 0], q[:, 1]-y0(q)+.004, q[:, 2]], 1).astype(F); d = smin(ell(q2, (0, .016, .120), (.036, .017, .055)), ell(q2, (0, .030, .045), (.030, .034, .070)), .03); d = smin(d, ell(q2, (0, .028, -.022), (.026, .032, .030)), .02); d = smin(d, chain(q, [(0, .05+(.03 if st != 'sandal' else 0), -.01), (0, .16, -.008)], [.030, .034]), .025); t = np.minimum.reduce([ell(q2, (x, .010, z), (r, .009, .016)) for x, z, r in ((.020, .172, .011), (.005, .176, .008), (-.008, .172, .0075), (-.019, .164, .007), (-.028, .153, .007))]); return smin(d, t, .008)*k
+            def foot(P): q = T(P); q2 = np.stack([q[:, 0], q[:, 1]-y0(q)+.004, q[:, 2]], 1).astype(F); d = smin(ell(q2, (0, .016, .120), (.036, .017, .055)), ell(q2, (0, .030, .045), (.030, .034, .070)), .03); d = smin(d, ell(q2, (0, .028, -.022), (.026, .032, .030)), .02); d = smin(d, chain(q, [(0, .05+(.03 if st != 'sandal' else 0), -.01), (0, .112 if s.__dict__.get('hd') else .16, -.008)], [.030, .034 if not s.__dict__.get('hd') else .028]), .025); t = np.minimum.reduce([ell(q2, (x, .010, z), (r, .009, .016)) for x, z, r in ((.020, .172, .011), (.005, .176, .008), (-.008, .172, .0075), (-.019, .164, .007), (-.028, .153, .007))]); return smin(d, t, .008)*k
             L.add(foot, sc, bf, rough=.6)
             def base(P):
                 q = T(P); yy = y0(q); d = np.maximum(outline(q, -.006), np.abs(q[:, 1]-yy+.010)-(.009 if st == 'sandal' else .004)); d = np.minimum(d, chain(q, [(.0, .030, .150), (.030, .044, .085), (.034, .020, .045)], .0045)); d = np.minimum(d, chain(q, [(.0, .030, .150), (-.030, .044, .085), (-.032, .020, .045)], .0045))
