@@ -13,8 +13,10 @@ export type GameEvent =
   | { t: 'victory' };
 
 export class EventQueue {
-  private q: GameEvent[] = [];
-  push(e: GameEvent) { if (this.q.length < 512) this.q.push(e); }
-  drain(): GameEvent[] { const q = this.q; this.q = []; return q; }
+  private q: GameEvent[] = []; private read = 0;
+  push(e: GameEvent) { if (this.q.length >= 512) { this.q.splice(0, 256); this.read = Math.max(0, this.read - 256); } this.q.push(e); }
+  drain(): GameEvent[] { const q = this.q; this.q = []; this.read = 0; return q; }
+  /** Events pushed since the last call: lets the simulation react exactly once however rarely frames are drawn. */
+  fresh(): readonly GameEvent[] { const f = this.q.slice(this.read); this.read = this.q.length; return f; }
   peek(): readonly GameEvent[] { return this.q; }
 }

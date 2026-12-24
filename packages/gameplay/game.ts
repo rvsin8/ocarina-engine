@@ -93,7 +93,7 @@ export class Game implements Play {
     this.actors.update(this, this.player.pos);
     if (this.cutscene && !this.cutscene.run(this, this.cutscene.ticks++)) { this.cutscene = null; this.camera.clearShot(); this.camera.cut = false; }
     this.scene.onTick?.(this);
-    for (const e of this.events.peek()) if (e.t === 'hitstop') this.stop = Math.max(this.stop, e.ticks); else if (e.t === 'shake') this.camera.shake(e.power, e.ticks);
+    for (const e of this.events.fresh()) if (e.t === 'hitstop') this.stop = Math.max(this.stop, e.ticks); else if (e.t === 'shake') this.camera.shake(e.power, e.ticks);
     this.camera.tick(this.subject(), this.col, input.lookX, input.lookY);
     if (this.player.state === 'dead' && this.phase === 'play' && this.player.stateTicks > 45) this.phase = 'dead';
   }

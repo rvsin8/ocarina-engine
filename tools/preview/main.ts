@@ -1,0 +1,28 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { Rig } from '@engine/rendering/rig';
+import { HUMAN } from '@engine/animation/library/humanoid';
+import { DOG } from '@engine/animation/library/quadruped';
+import { sampleClip } from '@engine/animation/clip';
+import { newPose } from '@engine/animation/pose';
+/** Contact-sheet renderer: window.sheet([{id, clip, f, yaw, zoom}], cols, w, h) → PNG data URL. */
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.appendChild(R.domElement);
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+const L = new GLTFLoader(); const cache = new Map<string, Promise<any>>();
+const load = (u: string) => { if (!cache.has(u)) cache.set(u, L.loadAsync(u)); return cache.get(u)!; };
+type Shot = { id: string; clip?: string; f?: number; yaw?: number; zoom?: 'body' | 'face' | 'bust'; bg?: string; kind?: string; h?: number };
+(window as any).sheet = async (shots: Shot[], cols: number, w: number, h: number) => {
+  const rows = Math.ceil(shots.length / cols); R.setSize(w * cols, h * rows); R.setScissorTest(true);
+  for (let i = 0; i < shots.length; i++) {
+    const s = shots[i], g = await load(`/models/${s.id.includes('/') ? s.id : 'cast/' + s.id}.glb`), sc = new THREE.Scene(); sc.background = new THREE.Color(s.bg ?? '#8fa9b8');
+    const root = g.scene; root.traverse((o: any) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } }); sc.add(root); root.rotation.y = s.yaw ?? 0;
+    const dog = s.kind === 'dog', prop = s.kind === 'prop'; let H = s.h ?? 1.76;
+    if (!prop) { const rig = (root.userData.rig ??= new Rig(root, dog ? 'quadruped' : 'humanoid')); const c = (dog ? DOG : HUMAN)[s.clip ?? (dog ? 'dogIdle' : 'idle')]; const p = sampleClip(c, s.f ?? 0, newPose(c.skel)); rig.apply(p, p, 0); H = s.h ?? g.parser.json.extras?.height ?? 1.76; }
+    sc.add(new THREE.HemisphereLight('#dfeaff', '#8b7a66', 1.5)); const d = new THREE.DirectionalLight('#fff0d8', 3.2); d.position.set(1.6, 3.2, 2.6); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); Object.assign(d.shadow.camera, { left: -1.4, right: 1.4, top: 2.2, bottom: -.4 }); d.shadow.normalBias = .01; sc.add(d); const rl = new THREE.DirectionalLight('#bcd4ff', 1.6); rl.position.set(-2, 2, -2.5); sc.add(rl);
+    const fl = new THREE.Mesh(new THREE.CircleGeometry(1.4, 40), new THREE.MeshStandardMaterial({ color: '#b9b3a6' })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; sc.add(fl);
+    const cam = new THREE.PerspectiveCamera(28, w / h, .05, 60), z = s.zoom ?? 'body', cy = z === 'body' ? H * .53 : z === 'face' ? H * .92 : H * .74, dist = z === 'body' ? H * 2.5 : z === 'face' ? .86 * (H / 1.76) ** .4 : H * 1.15;
+    cam.position.set(dist * .12, cy + dist * .06, dist); cam.lookAt(0, cy, 0); const x = (i % cols) * w, y = (rows - 1 - Math.floor(i / cols)) * h; R.setViewport(x, y, w, h); R.setScissor(x, y, w, h); R.render(sc, cam);
+  }
+  return true;
+};
+(window as any).ready = true;
