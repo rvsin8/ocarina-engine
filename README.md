@@ -1,3 +1,73 @@
-# Ember of Lantern Cove (ocarina-engine)
+# Ember of Lantern Cove
 
-A third-person 3D adventure that runs in the browser. Work in progress on this branch; full documentation lands with the first playable milestone.
+A third-person 3D adventure that runs in the browser. Someone has stolen the ember from the Great Lantern on the night of a
+reunion festival. Pick a hero, cross Amber Downs, get into the Hollow, and bring it home.
+
+The movement, camera, lock-on and sword fighting follow the engineering of *Ocarina of Time*, studied through the public
+decompilation and written again from scratch. All art, music, maps, text and characters are original.
+
+![Lantern Cove by day](docs/images/village.jpg)
+
+| | |
+|---|---|
+| ![Amber Downs](docs/images/field.jpg) | ![The Hollow Warden](docs/images/boss.jpg) |
+| ![Choosing a hero](docs/images/pick.jpg) | ![The festival after the ending](docs/images/dusk.jpg) |
+
+## Run it
+
+Needs Node 20.9 or newer.
+
+```sh
+npm install
+npm run dev      # development server at http://localhost:3000
+npm run build    # static site in apps/web/out
+```
+
+The build is plain static files. Any web host can serve `apps/web/out`.
+
+## Controls
+
+| Action | Keyboard and mouse | Gamepad (standard layout) |
+|---|---|---|
+| Move (hold Shift to walk) | WASD or arrows | Left stick |
+| Look | Mouse | Right stick |
+| Lock on | Q, L or middle click | LB / LT |
+| Attack, hold for a spin | Left click or J | X |
+| Shield | Right click or K | RB / RT |
+| Action: talk, open, climb, roll | Space or E | A |
+| Use item / next item | F / R | Y / D-pad up |
+| Eat a snack | H | D-pad down |
+| Camera behind you | C | Right stick click |
+| Pause and save | Esc | Start |
+
+While locked on, Action plus a direction hops sideways or flips back. There are no touch controls yet.
+F3 shows the debug overlay: enemy states, hit volumes and frame timing.
+
+## Tests
+
+```sh
+npm test              # simulation tests, including a bot that finishes the whole quest (about 10 s)
+npm run build && npm run test:browser   # real key presses in headless Chromium (about 1 to 3 min)
+npm run measure       # prints how far the hero runs, rolls, jumps and turns
+npm run typecheck
+```
+
+`npm run test:browser` needs a browser once: `npx playwright install chromium`.
+
+## Deploy to Vercel
+
+Import the repository, set **Root Directory** to `apps/web`, and leave everything else alone. No environment variables are needed.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md): how the pieces fit together, and how to add to them
+- [Reverse engineering notes](docs/REVERSE_ENGINEERING.md): what the original does and what we built instead
+- [Gameplay fidelity](docs/GAMEPLAY_FIDELITY.md): measured movement, and known differences
+- [Character references](docs/CHARACTER_REFERENCES.md): who is in the game and how they were made
+- [Roadmap](docs/ROADMAP.md) and [development log](docs/DEVELOPMENT_LOG.md)
+
+## Content rules
+
+- No Nintendo code, art, music, maps or text is in this repository. `npm run references` clones the two technical references into
+  a git-ignored folder for study only.
+- The photographs behind the characters are private and must never be committed. `.gitignore` blocks the obvious paths.

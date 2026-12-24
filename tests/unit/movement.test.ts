@@ -45,6 +45,11 @@ describe('roll', () => {
   });
   it('bonks off walls', () => { const g = lab({ x: 0, z: -760 }, Math.PI); hold(g, 0, 1, 5, 0, undefined, Math.PI); tap(g, Btn.Action, 0, 1, 0, Math.PI); let bonk = false; hold(g, 0, 1, 14, 0, () => { bonk ||= g.player.state === 'bonk'; }, Math.PI); expect(bonk).toBe(true); expect(g.player.pos.z).toBeGreaterThan(-880); });
 });
+describe('evasion while holding the lock button', () => {
+  const evade = (x: number, y: number) => { const g = lab(); tap(g, Btn.Target, 0, 0, Btn.Target); hold(g, 0, 0, 3, Btn.Target); const p = { ...g.player.pos }, yaw = g.player.yaw; tap(g, Btn.Action, x, y, Btn.Target); const state = g.player.state, safe = g.player.safe; let peak = 0, n = 0; while (!g.player.grounded && n < 40) { hold(g, 0, 0, 1, Btn.Target); peak = Math.max(peak, g.player.pos.y); n++; } return { state, safe, peak, n, yaw: angleDelta(yaw, g.player.yaw), dx: g.player.pos.x - p.x, dz: g.player.pos.z - p.z }; };
+  it('hops sideways without turning away', () => { const l = evade(-1, 0), r = evade(1, 0); for (const e of [l, r]) { expect(e.state).toBe('hop'); expect(e.safe).toBeGreaterThan(0); expect(Math.abs(e.yaw)).toBeLessThan(0.05); expect(Math.abs(e.dx)).toBeGreaterThan(50); expect(Math.abs(e.dz)).toBeLessThan(5); } expect(Math.sign(l.dx)).toBe(-Math.sign(r.dx)); });
+  it('flips backwards, higher than a side hop', () => { const b = evade(0, -1); expect(b.state).toBe('flip'); expect(b.dz).toBeLessThan(-60); expect(b.peak).toBeGreaterThan(evade(1, 0).peak); });
+});
 describe('air and ledges', () => {
   it('auto-jumps from an edge at speed and clears a gap', () => {
     const g = lab({ x: -900, y: 60, z: -100 }); let peak = 0, jumped = false; hold(g, 0, 1, 60, 0, () => { jumped ||= g.player.state === 'jump'; if (g.player.pos.z > 150 && g.player.pos.z < 350) peak = Math.max(peak, g.player.pos.y); if (g.player.pos.z > 420) return; });

@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:browser": "node tests/browser/run.mjs",
+    "measure": "tsx tools/measure.ts",
     "references": "bash tools/fetch-references.sh"
   },
   "devDependencies": {

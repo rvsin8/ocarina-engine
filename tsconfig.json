@@ -5,6 +5,6 @@
     "jsx": "react-jsx", "types": ["node"],
     "paths": { "@engine/*": ["./packages/engine/*"], "@gameplay/*": ["./packages/gameplay/*"], "@world/*": ["./packages/world/*"], "@web/*": ["./apps/web/*"] }
   },
-  "include": ["packages/**/*.ts", "packages/**/*.tsx", "tests/**/*.ts", "apps/web/**/*.ts", "apps/web/**/*.tsx"],
+  "include": ["packages/**/*.ts", "packages/**/*.tsx", "tests/**/*.ts", "tools/*.ts", "apps/web/**/*.ts", "apps/web/**/*.tsx"],
   "exclude": ["node_modules", "references", "apps/web/.next", "apps/web/out"]
 }
