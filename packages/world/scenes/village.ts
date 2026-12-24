@@ -6,7 +6,7 @@ import { quest } from '@gameplay/quest';
 import { Corgi, Npc, NpcOpt } from '@gameplay/npcs/npc';
 import { Pickup } from '@gameplay/interactions/pickups';
 import { Breakable, Chest, Door, Dummy, Sign, Zone, glance } from '@gameplay/puzzles/devices';
-import { CAST, hostTalk, snackTalk, talk } from '../npcs/cast';
+import { CAST, COVER, hostTalk, snackTalk, talk } from '../npcs/cast';
 import { Env, SceneBuilder, SceneData } from './builder';
 import { bench, brazier, cup, curvePath, exitPad, fbm2, garland, house, lamp, mix, railing, rock, scatter, smooth, table, toPath, tree, wall } from './kit';
 
@@ -94,7 +94,8 @@ export function buildVillage(save: SaveData): SceneData {
   b.grass = { density: 1, bounds: [-1560, SHORE + 40, 1560, 1700], mask: (x, z) => (Math.hypot(x, z) < 380 || z < SHORE + 90 || HOUSES.some(([a, c, r], i) => i < 10 && Math.hypot(x - a, z - c) < r * 0.62) ? 0 : smooth(30, 70, roadAt(x, z)) * (0.45 + 0.75 * smooth(0.35, 0.65, fbm2(x / 150, z / 150)))), tint: ['#6f9a35', '#b9cf62'] };
 
   // --- people --------------------------------------------------------------------------------------
-  const put = (id: string, x: number, z: number, yaw: number, o: NpcOpt = {}, y = H(x, z)) => { if (save.hero !== id) b.actor(() => new Npc(id, { x, y, z }, yaw, { name: CAST[id].name, talk: talk(id), ...o })); };
+  const cover = won ? undefined : COVER[save.hero];
+  const put = (id: string, x: number, z: number, yaw: number, o: NpcOpt = {}, y = H(x, z)) => { const who = id === save.hero ? cover : id === cover ? undefined : id; if (who) b.actor(() => new Npc(who, { x, y, z }, yaw, { name: CAST[who].name, talk: talk(who), ...o })); };
   if (won) {
     const dance = Object.keys(CAST).filter((k) => !['birthday-baby', 'kid-blocks', 'teal-salwar', 'peach-turban', 'corgi-dad', 'blue-shirt-elder', 'orange-turban-elder', 'ivory-headscarf', 'ivory-turban', 'graphic-tee', 'party-hat', 'toast-friend', 'black-sweater-khakis', 'black-shirt-shades', 'navy-hoodie-shy', 'blue-polo-elder'].includes(k)), near = dance.slice(0, 11), far = dance.slice(11);
     near.forEach((id, i) => { const a = (i / near.length) * 6.2832 + 0.2; put(id, Math.sin(a) * 205, Math.cos(a) * 205, a + Math.PI, { clip: i % 3 === 2 ? 'clap' : 'dance' }, 5); }); far.forEach((id, i) => { const a = (i / far.length) * 5.4 + 0.75; put(id, Math.sin(a) * 300, Math.cos(a) * 300, a + Math.PI, { clip: ['dance', 'cheer', 'dance', 'clap'][i % 4] }, 2); });
