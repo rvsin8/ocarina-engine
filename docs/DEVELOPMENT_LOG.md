@@ -12,7 +12,7 @@ Newest first. Each entry says what changed, what was checked, and what was found
 - A browser check for "the enemy lands a blow" failed in one run of two. It waited a number of frames, not game time. The enemy was fine:
   it attacks every three to four seconds in simulation. The check now waits by game time.
 - **One hero could not start the quest.** Whoever you played as was taken out of the village, and the festival host is the only person who opens
-  the north gate, so playing as the host left the gate shut for good. This went away for good when the game settled on a single hero, Illari.
+  the north gate, so playing as the host left the gate shut for good. This went away for good when the game settled on a single hero, Papa.
 - **The hero's clothes tore.** Being on screen all the time showed flaws nobody sees on a villager. His shirt was a fraction too short to count
   as long, so its hem ignored his thighs; his loose trouser legs merged into one mesh and ripped when he stepped wide; and his ankles swung
   through the cloth. Beards also stopped dead at the jaw, because the code that opens the mouth erased everything behind it. All four are

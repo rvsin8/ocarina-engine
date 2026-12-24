@@ -4,7 +4,7 @@ import { objective, quest } from '@gameplay/quest';
 
 /**
  * Everyone in the game, one entry per person per reference photo. Names are invented: common names from Africa, South America and
- * Asia, dealt out in list order rather than matched to anybody. Keep them unique, because the dialogue box finds its portrait by name.
+ * Asia, dealt out in list order rather than matched to anybody. The hero is simply Papa. Keep them unique, because the dialogue box finds its portrait by name.
  */
 export interface CastMember { name: string; hi: string[]; after: string[]; scale?: number }
 const c = (name: string, hi: string[], after: string[], o: Partial<CastMember> = {}): CastMember => ({ name, hi, after, ...o });
@@ -22,7 +22,7 @@ export const CAST: Record<string, CastMember> = {
   'graphic-tee': c('Amaru', ['The cake is guarded. By me. Until the candle is lit.', 'And the candle is waiting for the lantern, so no pressure.'], ['Candle lit, cake cut. We saved you a corner piece.']),
   'party-hat': c('Tenzin', [], ['Second slice? The hat says yes.']),
   'birthday-baby': c('Ife', ['Ba!', '...Ba?'], ['BAAA!']),
-  'orange-turban-elder': c('Illari', [], []), // the hero, so never met as a villager
+  'orange-turban-elder': c('Papa', [], []), // the hero, so never met as a villager
   'selfie-brows': c('Sora', ['Hold still. No, the other still. Perfect.', 'I got the whole ruin tower in one shot this morning. There are vines up the back of it. Something was glinting on top.'], ['Everyone squeeze in! More! MORE!']),
   'ivory-headscarf': c('Farai', ['That portrait on the wall is older than the wall. We had the house built around it.', 'Sit as long as you like. The door has never been locked.'], ['We heard it before we saw it. The whole street went quiet, then loud.']),
   'ivory-turban': c('Kusi', ['A long journey is only a short one, repeated.', 'When you jump a gap out there, run at it. Your feet know when to leave the ground.'], ['Come, sit. Tell us all of it from the beginning.']),
@@ -62,7 +62,7 @@ export function hostTalk(p: Play): Line[] {
   const go = () => { quest.set(p.save, 'started'); p.temp.add('gate-look'); };
   const plan: Line[] = [{ text: 'Out the north gate and across Amber Downs. The old ruin is cut into the far cliff, and its door is held shut by two sun crystals.' }, { text: 'Find both, strike them awake, and the way in should open. I will have the gate raised for you.', do: go }];
   return [
-    { text: 'Illari! Good, you are here. Everybody is here, in fact. Everybody except the light.' },
+    { text: 'Papa! Good, you are here. Everybody is here, in fact. Everybody except the light.' },
     { text: 'The ember that burns in the Great Lantern was taken last night. Something made of stone walked in, picked it up, and walked out north.' },
     { text: 'No ember, no lantern. No lantern, no festival. Nobody knows the old ruin the way you do. Will you go after it?', choices: [{ label: 'I will bring it back.', to: plan }, { label: 'Something made of stone?', to: [{ text: 'Taller than a house, hollow in the chest. The Warden, from the story you tell every winter. You always said it has one soft spot, and that is where it put our ember.' }, ...plan] }] },
   ];

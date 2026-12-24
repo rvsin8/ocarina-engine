@@ -9,10 +9,10 @@ The photographs are private. They are not in this repository, and nothing here i
 - **These are stylised sculpts, not likenesses.** They keep build, hair, facial hair, clothing and accessories. They do not reproduce a
   face, and none of them should be described as matching a photo.
 - **One entry per person per photo.** The same person may appear twice under different clothes. Nobody was matched across photos by face.
-- **Names are invented.** They are common names from Africa, South America and Asia, dealt out in list order. They are not the names of
+- **Names are invented.** They are common names from Africa, South America and Asia, dealt out in list order. The hero is simply Papa. They are not the names of
   the people in the photos and say nothing about where anyone is from. This repository is public, so do not commit real names. To merge
   duplicates, delete an entry in `packages/world/npcs/cast.ts`.
-- **There is one hero.** Everybody plays as Illari, the elder in the orange turban (`HERO` in `save.ts`). Everyone else is a villager.
+- **There is one hero.** Everybody plays as Papa, the elder in the orange turban (`HERO` in `save.ts`). Everyone else is a villager.
 - **Children are never fighters.** The two small children are friendly villagers.
 
 ## How they are made
