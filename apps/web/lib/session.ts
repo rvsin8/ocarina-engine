@@ -45,7 +45,7 @@ export class Session {
 
   // ------------------------------------------------------------ flow
   slots(): (SaveData | null)[] { return Array.from({ length: SLOTS }, (_, i) => this.store.read(i)); }
-  preview(hero: string) { this.game.save.hero = hero; this.world?.views.setHero(hero); }
+  preview(hero: string) { const p = this.game.player, at = { x: 150, y: 0, z: -330 }; if (Math.hypot(p.pos.x - at.x, p.pos.z - at.z) > 5) p.teleport({ ...at, y: this.game.scene.height(at.x, at.z) + 2 }, Math.PI * 0.94); this.game.save.hero = hero; this.world?.views.setHero(hero); }
   start(save: SaveData, slot: number, persist = true) { this.game = new Game(SCENES, save, persist ? this.store : null, slot); if (persist) this.game.saveQuiet(); this.veil = 1; this.applySettings(); this.latch.clear(); ui().set({ screen: 'play', slot, toasts: [], talk: null, banner: null }); this.sceneSeen = ''; }
   pause() { if (this.game.phase !== 'play') return; this.game.paused = true; this.input?.release(); if (document.pointerLockElement) document.exitPointerLock(); this.wasLocked = false; ui().set({ screen: 'pause' }); this.audio.play('ui.ok'); }
   resume() { this.game.paused = false; this.latch.clear(); ui().set({ screen: 'play' }); this.audio.play('ui.move'); this.capture(); }
@@ -77,7 +77,7 @@ export class Session {
     }
   }
   private menuShot = (t: number) => {
-    const p = this.game.player.pos; if (ui().screen === 'hero') { const y = this.game.player.yaw, wide = (this.world?.camera.aspect ?? 1.7) > 1.1, s = wide ? 34 : 0; const f = { x: Math.sin(y), z: Math.cos(y) }, r = { x: Math.cos(y), z: -Math.sin(y) }; return { eye: { x: p.x + f.x * 150 + r.x * (s + 14), y: p.y + (wide ? 52 : 66), z: p.z + f.z * 150 + r.z * (s + 14) }, at: { x: p.x + r.x * s, y: p.y + (wide ? 33 : 12), z: p.z + r.z * s }, fov: 34, roll: 0 }; }
+    const p = this.game.player.pos; if (ui().screen === 'hero') { const y = this.game.player.yaw, wide = (this.world?.camera.aspect ?? 1.7) > 1.1, s = wide ? -36 : 0; const f = { x: Math.sin(y), z: Math.cos(y) }, r = { x: Math.cos(y), z: -Math.sin(y) }; return { eye: { x: p.x + f.x * 150 + r.x * (s - 14), y: p.y + (wide ? 52 : 66), z: p.z + f.z * 150 + r.z * (s - 14) }, at: { x: p.x + r.x * s, y: p.y + (wide ? 33 : 12), z: p.z + r.z * s }, fov: 34, roll: 0 }; }
     const a = -0.55 + Math.sin(t * 0.045) * 0.55, d = 760; return { eye: { x: Math.sin(a) * -d, y: 210 + Math.sin(t * 0.06) * 24, z: -Math.cos(a) * d * 1.05 }, at: { x: 0, y: 165, z: 120 }, fov: 46, roll: 0 };
   };
   /** Step quality down if the machine cannot hold the frame rate. */

@@ -12,12 +12,14 @@ const ARM = /^(arm|fore|hand|fing)([LR])$/;
 export class Rig {
   readonly def: SkeletonDef; readonly bones: (THREE.Bone | null)[]; readonly extra: Record<string, THREE.Bone> = {};
   private hipRest = new THREE.Vector3(); private legScale: number; private fix: ({ q: number[]; inv: number[]; root: boolean } | null)[];
+  /** Below 1, legs swing less: floor-length gowns would otherwise be kicked through. */ stride = 1; private legs: Set<number>;
   private q = [0, 0, 0, 1]; private r = [0, 0, 0, 1];
   constructor(readonly root: THREE.Object3D, kind: 'humanoid' | 'quadruped' = 'humanoid', armBind = 42) {
     this.def = kind === 'humanoid' ? HUMANOID : QUADRUPED;
     const by = new Map<string, THREE.Bone>(); root.traverse((o) => { if ((o as THREE.Bone).isBone) by.set(o.name, o as THREE.Bone); });
     this.bones = this.def.names.map((n) => by.get(n) ?? null);
     for (const n of ['lids', 'hairB', 'skirtF', 'skirtB', 'skirtL', 'skirtR', 'jaw', 'cape']) { const b = by.get(n); if (b) this.extra[n] = b; }
+    this.legs = new Set(this.def.names.flatMap((n, i) => (/^(leg|shin)[LR]$/.test(n) ? [i] : [])));
     const hips = this.bones[0]!; this.hipRest.copy(hips.position); this.legScale = hips.position.y / this.def.offset[0].y;
     this.fix = this.def.names.map((n) => { const m = ARM.exec(n); if (!m || kind !== 'humanoid') return null; const a = (m[2] === 'L' ? -1 : 1) * armBind * D / 2; return { q: [0, 0, Math.sin(a), Math.cos(a)], inv: [0, 0, -Math.sin(a), Math.cos(a)], root: m[1] === 'arm' }; });
   }
@@ -36,6 +38,7 @@ export class Rig {
       const bone = this.bones[i]; if (!bone) continue;
       const j = 3 + i * 4, s = a[j] * b[j] + a[j + 1] * b[j + 1] + a[j + 2] * b[j + 2] + a[j + 3] * b[j + 3] < 0 ? -t : t, u = 1 - t;
       let x = a[j] * u + b[j] * s, y = a[j + 1] * u + b[j + 1] * s, z = a[j + 2] * u + b[j + 2] * s, w = a[j + 3] * u + b[j + 3] * s; const l = 1 / (Math.hypot(x, y, z, w) || 1); x *= l; y *= l; z *= l; w *= l;
+      if (this.stride < 1 && this.legs.has(i)) { const g = w < 0 ? -this.stride : this.stride; x *= g; y *= g; z *= g; w = Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z)); }
       const f = this.fix[i];
       if (f) { q[0] = x; q[1] = y; q[2] = z; q[3] = w; mulQuat(q, 0, f.q, 0, r, 0); if (!f.root) { const c = r.slice(); mulQuat(f.inv, 0, c, 0, r, 0); } bone.quaternion.set(r[0], r[1], r[2], r[3]); } else bone.quaternion.set(x, y, z, w);
     }
