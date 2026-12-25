@@ -8,6 +8,7 @@ import { Pickup } from '@gameplay/interactions/pickups';
 import { Breakable, Chest, Door, Dummy, Sign, Zone, glance } from '@gameplay/puzzles/devices';
 import { CAST, hostTalk, snackTalk, talk } from '../npcs/cast';
 import { Env, SceneBuilder, SceneData } from './builder';
+import { charpai, courtyardVessels, festivalInlay, wovenPanel } from './karwal';
 import { bench, brazier, cup, curvePath, exitPad, fbm2, garland, house, lamp, mix, railing, rock, scatter, smooth, table, toPath, tree, wall } from './kit';
 
 export const DAY: Env = { sky: 'day', sun: { az: 0.75, el: 0.80, color: '#ffe9c2', power: 3.6 }, ambient: { sky: '#a9cdf5', ground: '#8f8a5c', power: 1.05 }, fog: { color: '#b9d6e6', sun: '#ffe3b0', near: 900, far: 6200 }, exposure: 1, music: 'village', ambience: 'shore', wind: 1 };
@@ -39,10 +40,10 @@ export function buildVillage(save: SaveData): SceneData {
 
   // --- homes ----------------------------------------------------------------------------------
   const face = (x: number, z: number) => yawTo({ x, y: 0, z }, { x: 0, y: 0, z: 0 });
-  house(b, 470, -330, face(470, -330), { w: 250, d: 190, roof: '#3f7f8c', wall: '#fff4dc', door: '#e9a13b', shutters: '#e9a13b', ivy: true }); const hy = face(470, -330); b.spawn('start', 470 + Math.sin(hy) * 158, 0, -330 + Math.cos(hy) * 158, hy);
-  const ly = face(-500, 250); house(b, -500, 250, ly, { w: 330, d: 220, h: 142, roof: '#b5533c', wall: '#f7ead2', door: null, shutters: '#547c5a' }, 0);
+  house(b, 470, -330, face(470, -330), { w: 250, d: 190, roof: '#3f7f8c', wall: '#f5e2bc', vernacular: true, door: '#c48a48', shutters: '#e9a13b', ivy: true }); const hy = face(470, -330); b.spawn('start', 470 + Math.sin(hy) * 158, 0, -330 + Math.cos(hy) * 158, hy);
+  const ly = face(-500, 250); house(b, -500, 250, ly, { w: 330, d: 220, h: 142, roof: '#9b593d', wall: '#efdfbf', vernacular: true, door: null, shutters: '#547c5a' }, 0);
   b.at(-500, 0, 250, ly, () => { b.box(0, 4, 110.5, 84, 108, 8, { mat: 'timber', solid: false }); b.box(0, -8, 134, 130, 13, 54, { mat: 'stone', bevel: 3 }); b.box(0, 120, 134, 130, 6, 58, { mat: 'roof', pitch: 0.3, tint: '#b5533c', solid: false, uv: 60 }); for (const s of [-1, 1]) { b.cyl(s * 56, 4, 152, 4, 4, 112, { mat: 'timber', seg: 8 }); b.put('lantern', s * 40, 88, 122, 0, 0.8); } const w = b.world(0, 5, 114); b.actor(() => new Door(w, ly, 'wood', { id: 'longhouse', w: 66, h: 102, to: ['longhouse', 'door'] })); b.spawn('longhouse', 0, 5, 168, 0); });
-  house(b, 330, 460, face(330, 460), { w: 230, d: 180, roof: '#d08a3e', wall: '#f3e3cf', door: '#5c8f86', shutters: '#5c8f86' }); house(b, -330, 540, face(-330, 540), { w: 250, d: 180, roof: '#5f7d53', wall: '#fbf2e2', door: '#b5533c', shutters: '#b5533c', ivy: true }); house(b, 640, 90, face(640, 90) + 0.2, { w: 260, d: 200, h: 136, roof: '#8c5a7a', wall: '#fdf1e6', door: '#f2c14e', shutters: '#8c5a7a' }); house(b, -470, -250, face(-470, -250), { w: 240, d: 190, roof: '#c9683e', wall: '#f0e6d6', door: '#3f7f8c', shutters: '#3f7f8c' });
+  house(b, 330, 460, face(330, 460), { w: 230, d: 180, roof: '#c08348', wall: '#f1d9b4', vernacular: true, door: '#5c8f86', shutters: '#5c8f86' }); house(b, -330, 540, face(-330, 540), { w: 250, d: 180, roof: '#5f7d53', wall: '#f2e5c7', vernacular: true, door: '#b5533c', shutters: '#b5533c', ivy: true }); house(b, 640, 90, face(640, 90) + 0.2, { w: 260, d: 200, h: 136, roof: '#785f50', wall: '#e8cfaa', vernacular: true, door: '#f2c14e', shutters: '#8c5a7a' }); house(b, -470, -250, face(-470, -250), { w: 240, d: 190, roof: '#ad6c46', wall: '#eeddbb', vernacular: true, door: '#3f7f8c', shutters: '#3f7f8c' });
   // patio
   b.box(478, -10, 200, 150, 13, 130, { mat: 'tile', tint: '#f0d9bf' }); table(b, 480, 200, 0.4, 56, 40, '#f4f1de', 3, () => { cup(b, -12, 4, 0, '#7fb7c9'); cup(b, 14, -6, 0, '#7fb7c9'); });
 
@@ -111,6 +112,16 @@ export function buildVillage(save: SaveData): SceneData {
   b.actor((p) => corgis(p, () => [{ pos: { x: 1120, y: gy, z: 540 }, done: p.flag('chest:grove') }, { pos: { x: -110, y: 2, z: SHORE - 500 }, done: p.flag('chest:pier') }]));
   b.actor(() => new Zone({ x: 330, y: 0, z: -200 }, 400, (p) => { if (won) return; const from = { x: 250, y: 190, z: -460 }; glance(p, { x: 0, y: 230, z: 0 }, from, undefined, 60); }, { flag: 'seen' }));
   if (won) b.actor(() => new Zone({ x: 0, y: 0, z: 0 }, 9000, (p) => { p.events.push({ t: 'victory' }); }, { flag: 'party', h: 2000 }));
+  // Punjab-inspired textiles and domestic objects belong to the reunion, not the quest logic.
+  // These are placed last, so their authoring never advances the original placement RNG.
+  festivalInlay(b);
+  b.at(-330, sy, 830, Math.PI / 2 - 0.35, () => {
+    wovenPanel(b, -78, 44, -65.4, 0, 66, 76, 'rust');
+    wovenPanel(b, 0, 44, -65.4, 0, 66, 76, 'indigo');
+    wovenPanel(b, 78, 44, -65.4, 0, 66, 76, 'rust');
+  });
+  charpai(b, 604, -152, -0.68, H(604, -152));
+  courtyardVessels(b, 649, -125, -0.68, H(649, -125));
   return b.build('village', 'Lantern Cove', won ? DUSK : DAY, false, { far: { kind: 'mountains' } });
 }
 const BOX = [[0, 1, 3], [0, 3, 2], [4, 7, 5], [4, 6, 7], [0, 5, 1], [0, 4, 5], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]];
@@ -126,5 +137,8 @@ export function buildLonghouse(save: SaveData): SceneData {
   for (const s of [-1, 1]) b.at(s * 150, 62, D / 2 - 9, Math.PI, () => { b.box(0, 0, 0, 74, 62, 5, { mat: 'timber', solid: false }); b.box(0, 5, 2, 64, 52, 3, { mat: 'glow', tint: '#fff6dc', solid: false }); b.box(0, 5, 3.5, 4, 52, 3, { mat: 'timber', solid: false }); });
   exitPad(b, 0, D / 2 + 30, 110, 46, 'village:longhouse', 0); b.box(0, -20, D / 2 + 40, 160, 20, 80, { mat: 'stone', bevel: 0 }); b.box(0, 0, D / 2 + 66, 160, 120, 6, { mat: 'glow', tint: '#fff2cf' }); b.spawn('door', 0, 0, D / 2 - 60, Math.PI); b.actor(() => new Chest({ x: -190, y: 0, z: 130 }, Math.PI * 0.75, { pick: 'snack' }, { id: 'pantry' })); for (const [x, z] of [[210, 140], [186, 156], [214, 112]]) b.actor(() => new Breakable({ x, y: 0, z }, 'pot'));
   if (!save.won) { b.actor(() => new Npc('ivory-headscarf', { x: 40, y: 0, z: -120 }, 0.1, { name: CAST['ivory-headscarf'].name, talk: talk('ivory-headscarf') })); b.actor(() => new Npc('ivory-turban', { x: -34, y: 0, z: -122 }, -0.1, { name: CAST['ivory-turban'].name, talk: talk('ivory-turban'), clip: 'idleLook' })); }
+  // Warm woven keepsakes frame the existing family portrait; no new image data.
+  wovenPanel(b, -104, 60, -D / 2 + 9.4, 0, 78, 88, 'rust');
+  wovenPanel(b, 104, 60, -D / 2 + 9.4, 0, 78, 88, 'indigo');
   return b.build('longhouse', 'The Long House', { sky: 'cave', sun: { az: 0.4, el: 1.1, color: '#ffdfb0', power: 1.1 }, ambient: { sky: '#ffe9c9', ground: '#7a5a3c', power: 0.95 }, fog: { color: '#5a4632', sun: '#5a4632', near: 700, far: 3000 }, exposure: 1.05, music: 'village', ambience: 'hearth' }, true);
 }

@@ -20,22 +20,58 @@ const ROCK = { a: [27, 18, 23], b: [17, 28, 16], c: [18, 9, 16] } as const;
 export function rock(b: SceneBuilder, k: 'a' | 'b' | 'c', x: number, z: number, s = 1, yaw = b.rng.range(0, 6.28), y = b.heightAt(x, z)) { b.place('rock-' + k, x, y - 2, z, yaw, s); const [rx, h, rz] = ROCK[k]; b.at(x, y, z, yaw, () => { const g = ring(1, 0.62, h * s, 10); b.solid(g.v.map((p) => ({ x: p.x * rx * s, y: p.y, z: p.z * rz * s })), g.t, { mat: 'stone', noLedge: h * s < 40 }); }); }
 export function scatter(b: SceneBuilder, n: number, box: [number, number, number, number], ok: (x: number, z: number) => boolean, put: (x: number, z: number, i: number) => void, gap = 0) { const used: [number, number][] = []; for (let i = 0, k = 0; i < n && k < n * 12; k++) { const x = b.rng.range(box[0], box[2]), z = b.rng.range(box[1], box[3]); if (!ok(x, z) || (gap && used.some(([a, c]) => Math.hypot(a - x, c - z) < gap))) continue; used.push([x, z]); put(x, z, i++); } }
 
-interface HouseOpt { w: number; d: number; h?: number; roof?: string; wall?: string; base?: Mat; chimney?: boolean; door?: string | null; porch?: boolean; shutters?: string; roofH?: number; ivy?: boolean }
-/** Timber-framed house. Front (door) faces local +Z. */
+interface HouseOpt { w: number; d: number; h?: number; roof?: string; wall?: string; base?: Mat; chimney?: boolean; door?: string | null; porch?: boolean; shutters?: string; roofH?: number; ivy?: boolean; vernacular?: boolean }
+/** Original fantasy homes. The vernacular option replaces the gabled shell with
+ * flat roofs, shallow brick relief and painted trim inspired by Punjabi courtyard
+ * architecture, while preserving the ground footprint and door placement. */
 export function house(b: SceneBuilder, x: number, z: number, yaw: number, o: HouseOpt, y = b.heightAt(x, z)) {
   const { w, d } = o, h = o.h ?? 128, rh = o.roofH ?? d * 0.46, X = w / 2, Z = d / 2, dk = '#d9b48c';
   b.at(x, y, z, yaw, () => {
     b.box(0, -40, 0, w + 10, 62, d + 10, { mat: 'stone', bevel: 3 }); b.box(0, 22, 0, w, h - 22, d, { mat: o.base ?? 'plaster', tint: o.wall, bevel: 1, ao: 0.32 });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(sx * (X - 2), 20, sz * (Z - 2), 11, h - 20, 11, { mat: 'timber', solid: false });
     for (const s of [-1, 1]) { b.box(0, h - 9, s * (Z + 0.5), w + 4, 10, 7, { mat: 'timber', solid: false }); b.box(0, 22, s * (Z + 0.5), w, 7, 6, { mat: 'timber', solid: false }); b.box(s * (X + 0.5), h - 9, 0, 7, 10, d, { mat: 'timber', solid: false }); b.box(s * (X + 0.5), 22, 0, 6, 7, d, { mat: 'timber', solid: false }); }
+    if (o.vernacular) {
+      // Terracotta roof slab and low parapet: the player's ground footprint remains fixed.
+      b.box(0, h - 1, 0, w + 18, 11, d + 18, { mat: 'tile', tint: '#d3b582', bevel: 1.4, solid: { noLedge: true }, uv: 50 });
+      for (const side of [-1, 1]) {
+        b.box(0, h + 9, side * (Z + 4), w + 14, 23, 9, { mat: 'brick', tint: '#c48057', solid: false, bevel: .7, uv: 42 });
+        b.box(side * (X + 4), h + 9, 0, 9, 23, d + 14, { mat: 'brick', tint: '#c48057', solid: false, bevel: .7, uv: 42 });
+        b.box(0, h + 31, side * (Z + 4), w + 22, 4, 13, { mat: 'tile', tint: '#e0c692', solid: false, bevel: 1, uv: 42 });
+        b.box(side * (X + 4), h + 31, 0, 13, 4, d + 22, { mat: 'tile', tint: '#e0c692', solid: false, bevel: 1, uv: 42 });
+        // Painted cornice and a repeating stepped-brick relief below the roof.
+        for (const [y0, h0, tint] of [[29, 4, '#c39167'], [h - 15, 4, o.roof ?? '#4b807a'], [h - 5, 5, '#dba66a']] as [number, number, string][]) {
+          b.box(0, y0, side * (Z + 4.1), w - 8, h0, 1.4, { mat: 'paint', tint, solid: false, bevel: .15, uv: 70 });
+          b.box(side * (X + 4.1), y0, 0, 1.4, h0, d - 8, { mat: 'paint', tint, solid: false, bevel: .15, uv: 70 });
+        }
+        for (let i = -Math.floor((w - 20) / 26); i < Math.floor((w - 20) / 26); i++) {
+          const px = i * 13 + 6;
+          b.box(px, h + 13, side * (Z + 8.8), 8, 9, .8, { mat: 'tile', tint: i % 2 ? '#e8c58c' : '#bd804d', solid: false, bevel: .15, uv: 20 });
+        }
+        for (const sz of [-1, 1]) {
+          b.box(side * (X + 4), h + 8, sz * (Z + 4), 17, 32, 17, { mat: 'plaster', tint: '#debb8c', solid: false, bevel: 1.5 });
+          b.box(side * (X + 4), h + 39, sz * (Z + 4), 22, 5, 22, { mat: 'tile', tint: '#a76144', solid: false, bevel: 1.1 });
+        }
+      }
+    } else {
     // gable ends
     for (const s of [-1, 1]) { b.poly(o.base ?? 'plaster', [{ x: s * (X - 0.5), y: h, z: -Z }, { x: s * (X - 0.5), y: h, z: Z }, { x: s * (X - 0.5), y: h + rh, z: 0 }], s > 0 ? [[0, 2, 1]] : [[0, 1, 2]], { tint: o.wall, solid: false }); b.box(s * (X + 0.5), h, 0, 6, rh - 8, 8, { mat: 'timber', solid: false }); b.box(s * (X + 3), h + rh * 0.36, 0, 5, 25, 25, { mat: 'timber', solid: false, tint: dk }); b.box(s * (X + 4.5), h + rh * 0.36 + 4, 0, 5, 17, 17, { mat: 'glow', solid: false, bevel: 0.5 }); }
     b.gable(0, h - 13, 0, w + 44, d + 48, rh + 24, 9, { tint: o.roof ?? '#b5533c' }); b.box(0, h + rh + 4, 0, w + 48, 9, 13, { mat: 'timber', solid: false });
+    }
     // windows: frame, warm pane, shutters, flower box
-    const win = (wx: number, face: number, side = false) => b.at(side ? face * X : wx, 58, side ? wx : face * Z, side ? face * Math.PI / 2 : face > 0 ? 0 : Math.PI, () => { b.box(0, 0, 1.5, 46, 44, 5, { mat: 'timber', solid: false, tint: dk }); b.box(0, 4, 3, 38, 36, 4, { mat: 'glow', solid: false, bevel: 0.4 }); b.box(0, 4, 4.5, 3, 36, 3, { mat: 'timber', solid: false }); b.box(0, 21, 4.5, 38, 3, 3, { mat: 'timber', solid: false }); for (const s of [-1, 1]) b.box(s * 33, 1, 2.5, 18, 42, 3.4, { mat: 'planks', solid: false, tint: o.shutters ?? '#6f9aa0', uv: 40 }); b.box(0, -9, 8, 52, 9, 12, { mat: 'planks', solid: false, uv: 40 }); for (let i = 0; i < 4; i++) b.put('flower', -18 + i * 12, -1, 8, i * 1.7, 0.42, { tint: b.rng.next() }); });
-    const dx = o.door === null ? 0 : w > 230 ? -w * 0.14 : 0; if (o.door !== null) { b.box(dx, 4, Z + 0.5, 74, 100, 7, { mat: 'timber', solid: false, tint: dk }); b.box(dx, 4, Z + 2, 58, 92, 7, { mat: 'planks', solid: false, tint: o.door ?? '#7fae9e', uv: 46 }); b.box(dx + 20, 46, Z + 6.5, 5, 5, 5, { mat: 'gold', solid: false }); b.box(dx, -8, Z + 22, 92, 13, 44, { mat: 'stone', bevel: 3 }); b.box(dx, 114, Z + 20, 104, 5, 46, { mat: 'roof', pitch: 0.32, tint: o.roof ?? '#b5533c', solid: false, uv: 60 }); for (const s of [-1, 1]) b.box(dx + s * 46, 88, Z + 14, 5, 28, 5, { mat: 'timber', pitch: 0.7, solid: false }); b.put('lantern', dx + 48, 76, Z + 12, 0, 0.8); b.light(dx + 48, 84, Z + 18, '#ffb765', 1, 170); }
+    const win = (wx: number, face: number, side = false) => b.at(side ? face * X : wx, 58, side ? wx : face * Z, side ? face * Math.PI / 2 : face > 0 ? 0 : Math.PI, () => { b.box(0, 0, 1.5, 46, 44, 5, { mat: 'timber', solid: false, tint: dk }); b.box(0, 4, 3, 38, 36, 4, { mat: 'glow', solid: false, bevel: 0.4 }); b.box(0, 4, 4.5, 3, 36, 3, { mat: 'timber', solid: false }); b.box(0, 21, 4.5, 38, 3, 3, { mat: 'timber', solid: false }); for (const s of [-1, 1]) b.box(s * 33, 1, 2.5, 18, 42, 3.4, { mat: 'planks', solid: false, tint: o.shutters ?? '#6f9aa0', uv: 40 }); if (o.vernacular) {
+      // A shallow semicircular coloured arch over each window; decorative, not a new opening.
+      const center = 41, rx = 27, ry = 18, zf = 5.8;
+      const at = (a: number, inner: boolean) => ({ x: Math.cos(a) * (rx - (inner ? 5 : 0)), y: center + Math.sin(a) * (ry - (inner ? 4 : 0)), z: zf });
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 12, q = (i + 1) * Math.PI / 12;
+        b.poly('paint', [at(a, false), at(q, false), at(q, true), at(a, true)], [[0, 1, 2], [0, 2, 3]], { tint: i % 2 ? '#bb7046' : '#e2bc84', solid: false, uv: 30 });
+      }
+      for (const side of [-1, 1]) for (let j = 0; j < 3; j++) b.box(side * 33, 5 + j * 12, 4.4, 12, 1.8, .9, { mat: 'paint', tint: '#d2b07b', solid: false, bevel: 0 });
+    }
+    b.box(0, -9, 8, 52, 9, 12, { mat: 'planks', solid: false, uv: 40 }); for (let i = 0; i < 4; i++) b.put('flower', -18 + i * 12, -1, 8, i * 1.7, 0.42, { tint: b.rng.next() }); });
+    const dx = o.door === null ? 0 : w > 230 ? -w * 0.14 : 0; if (o.door !== null) { b.box(dx, 4, Z + 0.5, 74, 100, 7, { mat: 'timber', solid: false, tint: dk }); b.box(dx, 4, Z + 2, 58, 92, 7, { mat: 'planks', solid: false, tint: o.door ?? '#7fae9e', uv: 46 }); b.box(dx + 20, 46, Z + 6.5, 5, 5, 5, { mat: 'gold', solid: false }); b.box(dx, -8, Z + 22, 92, 13, 44, { mat: 'stone', bevel: 3 }); b.box(dx, 114, Z + 20, 104, 5, 46, { mat: 'roof', pitch: o.vernacular ? 0.08 : 0.32, tint: o.roof ?? '#b5533c', solid: false, uv: 60 }); for (const s of [-1, 1]) b.box(dx + s * 46, 88, Z + 14, 5, 28, 5, { mat: 'timber', pitch: 0.7, solid: false }); b.put('lantern', dx + 48, 76, Z + 12, 0, 0.8); b.light(dx + 48, 84, Z + 18, '#ffb765', 1, 170); }
     if (w > 230) { win(w * 0.24, 1); win(-w * 0.24, -1); win(w * 0.24, -1); } win(0, 1, true); win(0, -1, true);
-    if (o.chimney !== false) { b.box(X * 0.55, h, -Z * 0.42, 34, rh + 34, 34, { mat: 'brick', solid: false }); b.box(X * 0.55, h + rh + 32, -Z * 0.42, 42, 8, 42, { mat: 'stone', solid: false }); }
+    if (!o.vernacular && o.chimney !== false) { b.box(X * 0.55, h, -Z * 0.42, 34, rh + 34, 34, { mat: 'brick', solid: false }); b.box(X * 0.55, h + rh + 32, -Z * 0.42, 42, 8, 42, { mat: 'stone', solid: false }); }
     if (o.ivy) for (let i = 0; i < 46; i++) { const a = b.rng.next(); b.put('ivy', X * (0.98 - a * a * 0.9) , b.rng.range(6, h * (1 - a * 0.6)), Z + 5, b.rng.range(-0.3, 0.3), b.rng.range(0.9, 1.5)); }
   });
 }
