@@ -1,0 +1,68 @@
+{
+  "baseline": {
+    "baseline-fields.jpg": {
+      "sha256": "5a1b8375e825c66617fed214ce9e06d70d0dcbd69007fd1c8927fe713d2f0b4a",
+      "bytes": 40761
+    },
+    "baseline-home.jpg": {
+      "sha256": "289a2865cc3ead46478c9d99b3fb48234098d4c58ae6592755c8e94208534206",
+      "bytes": 119127
+    },
+    "baseline-plaza.jpg": {
+      "sha256": "db901137c7a14fb4a8c851ca35f020a662ca20b3466e06a93458569d8c6da8e5",
+      "bytes": 99874
+    },
+    "baseline-stage.jpg": {
+      "sha256": "ebe14a3bf6938edea742fe50cf88dcd85eeeded451ad48a9bec864c9ed9106fe",
+      "bytes": 75771
+    },
+    "baseline-village.json": {
+      "sha256": "45004f83ae65fcd0c80136db30b481befa00e85a68248b4cd99ec88dae571036",
+      "bytes": 17637704
+    },
+    "baseline-field.json": {
+      "sha256": "1e4753ee27c9248dac8b175172d684ccc16c85f22b43dcc0447959f9a3a847be",
+      "bytes": 3640268
+    }
+  },
+  "after": {
+    "after-fields.jpg": {
+      "sha256": "3a61ffa82392f25d5f1ca8144d5c359cbf412e56ac29c656dfb73d36d0211c38",
+      "bytes": 59669
+    },
+    "after-home.jpg": {
+      "sha256": "48e644ecd2207314c274bc8af2cd74a630bef9069ad7ab80320ba02198cfa268",
+      "bytes": 123221
+    },
+    "after-plaza.jpg": {
+      "sha256": "ca79d5ecd6ea3d4b400a3562bd988fe3e44523dfd43271842f446f2477e67805",
+      "bytes": 110721
+    },
+    "after-stage.jpg": {
+      "sha256": "4e837a4522a66590d85a51cf912ae4685c4a79961392f6501d5d8acb7704614d",
+      "bytes": 79758
+    },
+    "after-village.json": {
+      "sha256": "4cb7a9fe2c91e3465739996f503f89611f728511e42cbce33aec9278293ce514",
+      "bytes": 25878725
+    },
+    "after-field.json": {
+      "sha256": "6473af36a928afc3bf7cfe88419d9fcf34bc2f1a70c80c27c0ee4818aaac34d3",
+      "bytes": 3724870
+    }
+  },
+  "polish": {
+    "polish-fields.jpg": {
+      "sha256": "b2b997d593860af14448ae77f8816e71a1072ebe850e49d13f68bdb06948448c",
+      "bytes": 62479
+    },
+    "polish-village.json": {
+      "sha256": "4cb7a9fe2c91e3465739996f503f89611f728511e42cbce33aec9278293ce514",
+      "bytes": 25878725
+    },
+    "polish-field.json": {
+      "sha256": "0bcc700091361aaa7b42b7ef85c24d6901229c2bf7424149442fe21e6bd2f86e",
+      "bytes": 3724914
+    }
+  }
+}
