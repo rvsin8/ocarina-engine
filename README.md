@@ -67,6 +67,7 @@ Import the repository, set **Root Directory** to `apps/web`, and leave everythin
 - [Gameplay fidelity](docs/GAMEPLAY_FIDELITY.md): measured movement, and known differences
 - [Character references](docs/CHARACTER_REFERENCES.md): who is in the game and how they were made
 - [Roadmap](docs/ROADMAP.md) and [development log](docs/DEVELOPMENT_LOG.md)
+- [Karwal-inspired art direction](docs/KARWAL_VISUALS.md): original courtyard, reunion textiles and agricultural field design
 
 ## Content rules
 

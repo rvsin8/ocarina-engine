@@ -33,6 +33,9 @@ kbd { font: 700 .78rem/1 var(--body); display: inline-block; min-width: 1.7em; t
 
 /* ---- menus ---- */
 .title { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2rem; padding: 0 0 4vh clamp(1.4rem, 7vw, 7rem); background: linear-gradient(90deg, rgb(21 19 42 / .78), rgb(21 19 42 / .28) 46%, transparent 70%); }
+.title-identity { display: grid; gap: .85rem; justify-items: start; }
+.title-stitch { color: #eac17e; max-width: 42vw; filter: drop-shadow(0 2px 5px rgb(18 13 10 / .45)); }
+.title-caption { font: 500 clamp(1rem, 2.2vw, 1.22rem)/1.4 var(--body); color: #ffedcf; max-width: 24ch; text-shadow: 0 2px 8px rgb(17 11 7 / .78); }
 .title h1 { font-size: clamp(2.6rem, 6.2vw, 5.4rem); line-height: 1.02; max-width: 9em; text-shadow: 0 2px 26px rgb(10 8 26 / .6); } .title h1 em { font-style: normal; color: var(--amber); display: block; }
 .menu { display: grid; gap: .7rem; width: 15rem; } .menu button { padding: .8rem 1.2rem; font-size: 1.08rem; text-align: left; background: var(--pane); } .menu button.go { background: var(--amber); }
 .card { background: var(--pane); border: 1px solid var(--line); border-radius: 18px; padding: 1.3rem; width: min(30rem, 88vw); display: grid; gap: .8rem; } .card h2 { font-size: 1.5rem; }
@@ -45,4 +48,5 @@ kbd { font: 700 .78rem/1 var(--body); display: inline-block; min-width: 1.7em; t
 .victory { position: absolute; inset: auto 0 0; z-index: 6; padding: 16vh 2rem 7vh; text-align: center; display: grid; justify-items: center; gap: .7rem; background: linear-gradient(transparent, rgb(21 19 42 / .9) 58%); } .victory h1 { font-size: clamp(2.6rem, 6vw, 4.6rem); color: var(--amber); } .victory p { font-size: 1.15rem; } .stat { color: var(--mute); margin-bottom: .8rem; }
 .debug { position: absolute; z-index: 8; right: 1rem; top: 6.5rem; background: rgb(8 8 18 / .8); padding: .7rem .9rem; border-radius: 8px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; color: #c9f5d0; pointer-events: none; min-width: 19rem; } .tags { position: absolute; inset: 0; z-index: 7; pointer-events: none; } .tags span { position: absolute; left: 0; top: 0; font: 700 12px ui-monospace, Menlo, Consolas, monospace; background: rgb(8 8 18 / .82); color: #ffd28a; padding: 2px 7px; border-radius: 5px; white-space: nowrap; }
 @media (max-width: 760px) { .pause { grid-template-columns: 1fr; height: 94vh; } .pause nav { flex-flow: row wrap; } .pause nav span { display: none; } .goal { max-width: 60vw; font-size: .85rem; } .talk img { width: 72px; height: 72px; } }
+@media (max-height: 500px) { .title { gap: 1rem; } .title-identity { gap: .35rem; } .title-stitch { height: 18px; } .title-caption { font-size: .95rem; } }
 @media (prefers-reduced-motion: reduce) { .hint svg, .hearts.low svg:first-child, .reticle i { animation: none; } }
