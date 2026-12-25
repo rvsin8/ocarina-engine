@@ -57,6 +57,28 @@ describe('Karwal-inspired original environment art', () => {
     g.dispose();
   });
 
+  it('keeps mustard blossoms readable from a low camera without adding mesh topology', () => {
+    const g = mustardGeometry(), p = g.getAttribute('position'), c = g.getAttribute('color'), index = g.getIndex()!;
+    const petal = (i: number) => c.getX(i) > .7 && c.getY(i) > .3 && c.getZ(i) < .15;
+    let count = 0, xy = 0, yz = 0;
+    for (let i = 0; i < index.count; i += 3) {
+      const a = index.getX(i), b = index.getX(i + 1), d = index.getX(i + 2);
+      if (![a, b, d].every(petal)) continue;
+      const ux = p.getX(b) - p.getX(a), uy = p.getY(b) - p.getY(a), uz = p.getZ(b) - p.getZ(a);
+      const vx = p.getX(d) - p.getX(a), vy = p.getY(d) - p.getY(a), vz = p.getZ(d) - p.getZ(a);
+      xy += Math.abs(ux * vy - uy * vx) / 2;
+      yz += Math.abs(uy * vz - uz * vy) / 2;
+      count++;
+    }
+    // Former nearly-horizontal petals projected only 7.02 and 6.31 square units.
+    // Require area for a low side view from either major axis, not just above.
+    expect(p.count).toBe(222);
+    expect(count).toBe(80);
+    expect(xy).toBeGreaterThan(30);
+    expect(yz).toBeGreaterThan(30);
+    g.dispose();
+  });
+
   it('clamps crop rows to named plots, honours clearance and retains seeded layout', () => {
     const b = new SceneBuilder(15), c = new SceneBuilder(15);
     const clear = (x: number) => x > 200;

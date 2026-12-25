@@ -60,16 +60,16 @@ export function mustardGeometry(): THREE.BufferGeometry {
     }
     for (let j = 0; j < 4; j++) {
       const t = .22 + j * .15, angle = j * 2.37 + sx * .4, base = V(sx + bend * t, h * t, sz + t * 1.8), d = V(Math.cos(angle), .30, Math.sin(angle)), side = V(-Math.sin(angle), 0, Math.cos(angle));
-      const len = 9.5 * (1 - t * .46), width = 2.3 * (1 - t * .35), mid = base.clone().addScaledVector(d, len * .50);
+      const len = 9.5 * (1 - t * .46), width = 3.3 * (1 - t * .35), mid = base.clone().addScaledVector(d, len * .50);
       face([base, mid.clone().addScaledVector(side, width), base.clone().addScaledVector(d, len), mid.clone().addScaledVector(side, -width)], [deep, green, green, deep]);
     }
     // Five tapered inflorescence florets at distinct heights/angles.
     for (let j = 0; j < 5; j++) {
       const a = j * 2.39996, r = (j < 3 ? 2.8 : 1.1), cy = h - 6 + j * 1.55, center = V(sx + bend * (cy / h) + Math.cos(a) * r, cy, sz + 1.8 + Math.sin(a) * r);
       for (let k = 0; k < 4; k++) {
-        const u = a + k * Math.PI / 2, d = V(Math.cos(u), .10 + .14 * (k % 2), Math.sin(u)), side = V(-Math.sin(u), 0, Math.cos(u));
-        const root = center.clone().addScaledVector(d, .3), mid = center.clone().addScaledVector(d, 1.4), tip = center.clone().addScaledVector(d, 2.25);
-        face([root, mid.clone().addScaledVector(side, .83), tip, mid.clone().addScaledVector(side, -.83)], [yellow, bright, bright, yellow]);
+        const u = a + k * Math.PI / 2, d = V(Math.cos(u), .28 + .22 * (k % 2), Math.sin(u)).normalize(), side = V(-Math.sin(u), 0, Math.cos(u));
+        const root = center.clone().addScaledVector(d, .3), mid = center.clone().addScaledVector(d, 2.05), tip = center.clone().addScaledVector(d, 3.25);
+        face([root, mid.clone().addScaledVector(side, 1.55), tip, mid.clone().addScaledVector(side, -1.55)], [yellow, bright, bright, yellow]);
       }
     }
   }
