@@ -29,3 +29,19 @@ Independent pure-geometry preflight passed in Node 24.24.0 during development: f
 The existing complete quest bot body was also compiled and run independently against both the pinned baseline (`03757092`) and this art pass using Rapier's executable CJS package, with strict assertions for the original test. Both completed and the milestone trace was byte-identical. This establishes one matched headless route regression, not complete browser or physical-device validation. The Chromium wrapper in the current runner has no browser binary; a real render capture remains pending.
 
 The game is intended to preserve the existing hero and companions, narrative, controls, saves and original maps. This pass does not claim literal Zelda graphics, historical accuracy, native-device performance, or commercial quality. Next steps: inspect before/after captures, fix any clipping or shader defects, and then improve focused route vistas rather than adding arbitrary map area.
+
+### Matched scene state audit
+
+Across **nine** before/after scene-and-entrance cases, every spawn remained grounded within 30 units, player health stayed 16, and exact hashes agreed for all actor placements/counts, spawn positions, terrain heights, existing instances (except the added crop type), lights and water. Collision geometry was unchanged in every non-village scene. The village roof and charpai collision changes are intentional. Field splat differences were visual-only: its entire collision geometry hash matched.
+
+| Scene | Authored static triangles before | After |
+|---|---:|---:|
+| Village (day and festival) | 56,508 | 77,408 |
+| Long House | 5,654 | 6,478 |
+| Amber Downs | 10,960 | 10,960, plus 293 instanced plants |
+| The Hollow | 17,870 | 17,870 |
+| Lab | 2,478 | 2,478 |
+
+Counts cover builder material batches, not actor, grass, terrain, or final GPU triangles. The independently bundled audit used the original game constructor and Rapier, not a visual mock. Raw comparison: [scene-compare.json](evidence/karwal/scene-compare.json). To rerun in two checkouts, copy `tools/visual-scene-audit.ts` to the pinned baseline (audit-only, no gameplay changes), run `npm exec -- tsx tools/visual-scene-audit.ts > before.json` there and the same command to `after.json` on this branch, then run `node tools/compare-visual-scenes.mjs before.json after.json`.
+
+The current runner also tried the official Playwright headless-shell installation after discovering its missing system browser. The official download returned HTTP 403, so browser captures remain blocked, not passed.
