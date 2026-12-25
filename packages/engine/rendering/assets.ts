@@ -19,7 +19,9 @@ export class Assets {
     p = this.gltf.loadAsync(this.resolve(`models/${id}.glb`)).then((g) => {
       const people = id.startsWith('cast/'); g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const s = m.material as THREE.MeshStandardMaterial; for (const t of [s.map, s.normalMap, s.roughnessMap]) if (t) t.anisotropy = this.aniso; s.envMapIntensity = people ? 0.55 : 0.9; m.castShadow = m.receiveShadow = true; });
       const e = (g.parser.json.extras ?? g.parser.json.asset?.extras ?? {}) as Record<string, unknown>, out = { scene: g.scene, height: (e.height as number) ?? 1.7, extras: e }; this.loaded++; this.done.set(id, out); return out;
-    }); p.catch(() => { this.loaded++; this.failed.push(id); }); this.models.set(id, p); return p;
+    }).catch((cause: unknown) => {
+      this.loaded++; this.failed.push(id); throw new Error(`Model ${id}: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
+    }); this.models.set(id, p); return p;
   }
   ready(id: string) { return this.done.get(id) ?? null; }
   /** Independent copy with its own skeleton and its own effect uniforms. */

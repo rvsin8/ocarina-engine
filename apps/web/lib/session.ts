@@ -7,7 +7,7 @@ import { AudioEngine } from '@engine/audio/audio';
 import { DeviceInput } from '@engine/input/devices';
 import { InputLatch, neutralInput } from '@engine/input/input';
 import { Assets } from '@engine/rendering/assets';
-import { QUALITY, QualityId } from '@engine/rendering/quality';
+import { AutoQuality, QUALITY, QualityId } from '@engine/rendering/quality';
 import { WorldRenderer } from '@engine/rendering/world-renderer';
 import { Game } from '@gameplay/game';
 import { Inventory, KV, MemoryStore, SaveData, SaveStore, newSave } from '@gameplay/inventory/save';
@@ -25,7 +25,7 @@ export class Session {
   game!: Game; world: WorldRenderer | null = null; readonly audio = new AudioEngine(); readonly latch = new InputLatch(); input: DeviceInput | null = null; readonly store = new SaveStore(storage()); assets!: Assets;
   /** Per-frame DOM work (reticle, labels) that would be wasteful as React state. */ readonly hooks = new Set<(s: Session) => void>(); curtain: HTMLElement | null = null;
   /** Free camera for screenshots and debugging. */ shot: WorldRenderer['view'] = null;
-  fps = 60; frameMs = 16; worst = 16; private slow = 0; private alpha = 1; private toastId = 0; private veil = 1; private canvas: HTMLCanvasElement | null = null; private wasLocked = false; private off: (() => void)[] = []; private hudKey = ''; private sceneSeen = ''; private frames = 0;
+  fps = 60; frameMs = 16; worst = 16; private autoQuality = new AutoQuality(); private alpha = 1; private toastId = 0; private veil = 1; private canvas: HTMLCanvasElement | null = null; private wasLocked = false; private off: (() => void)[] = []; private hudKey = ''; private sceneSeen = ''; private frames = 0;
   readonly query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search || location.hash.slice(1));
 
   static async create(): Promise<Session> { await RAPIER.init(); return new Session(); }
@@ -42,7 +42,7 @@ export class Session {
     for (const k of ['pointerdown', 'keydown']) on(window, k, () => this.audio.unlock()); on(document, 'visibilitychange', () => { this.audio.suspend(document.hidden); if (document.hidden && ui().screen === 'play') this.pause(); }); on(window, 'pagehide', () => { if (['play', 'pause'].includes(ui().screen)) this.game.saveQuiet(); });
     const sc = this.query.get('scene'); if (sc && SCENES[sc]) { const s = newSave(); s.scene = sc; s.spawn = this.query.get('spawn') ?? 'start'; if (this.query.has('won')) s.won = true; this.start(s, 0, false); } else ui().set({ screen: 'title' }); if (this.query.has('debug')) (window as unknown as { game: Session }).game = this;
   }
-  private pickQuality(): QualityId { const f = this.query.get('q') as QualityId | null; if (f && f in QUALITY) return f; const s = ui().settings.quality; if (s !== 'auto') return s; return matchMedia('(pointer: coarse)').matches ? 'medium' : 'high'; }
+  private pickQuality(): QualityId { const f = this.query.get('q') as QualityId | null; if (f && Object.hasOwn(QUALITY, f)) return f; const s = ui().settings.quality; if (s !== 'auto' && Object.hasOwn(QUALITY, s)) return s; return 'low'; /* Auto earns richer graphics through measured gameplay. */ }
 
   // ------------------------------------------------------------ flow
   slots(): (SaveData | null)[] { return Array.from({ length: SLOTS }, (_, i) => this.store.read(i)); }
@@ -57,8 +57,8 @@ export class Session {
   quit() { if (this.game.store) this.game.saveQuiet(); this.demo(); this.veil = 1; this.audio.music(null); ui().set({ screen: 'title', talk: null, toasts: [], banner: null }); }
   useSnack() { this.game.paused = false; const ok = eatSnack(this.game); this.game.paused = true; for (const e of this.game.events.drain()) if (e.t === 'sfx') this.audio.play(e.id); this.pushHud(); return ok; }
   equip() { Inventory.cycle(this.game.save); this.pushHud(); }
-  setSettings(p: Partial<Settings>) { const s = { ...ui().settings, ...p }; ui().set({ settings: s }); saveSettings(s); this.applySettings(); if (p.quality) this.setQuality(p.quality === 'auto' ? 'high' : p.quality); }
-  private setQuality(q: QualityId) { if (ui().quality === q) return; ui().set({ quality: q }); this.world?.setQuality(QUALITY[q], this.game); }
+  setSettings(p: Partial<Settings>) { const s = { ...ui().settings, ...p }; ui().set({ settings: s }); saveSettings(s); this.applySettings(); if (p.quality) { this.autoQuality.reset(); this.setQuality(p.quality === 'auto' ? 'low' : p.quality); } }
+  private setQuality(q: QualityId) { if (ui().quality === q) return; ui().set({ quality: q }); try { this.world?.setQuality(QUALITY[q], this.game); } catch (e) { ui().set({ screen: 'error', error: e instanceof Error ? e.message : String(e) }); } }
   private applySettings() { const s = ui().settings; if (this.query.get('q') === 'probe') this.game.loop.maxCatchUp = 2; /* scripted hands cannot steer four ticks per frame */ if (this.input) Object.assign(this.input.settings, { mouseSensitivity: s.sensitivity, invertY: s.invertY }); this.game.player.lock.mode = s.lockMode; this.game.camera.assist = s.assist; Object.assign(this.audio.vol, { music: s.music, sfx: s.sfx }); this.audio.apply(); }
   toast(text: string, sub?: string, icon?: string) { const id = ++this.toastId; ui().set({ toasts: [...ui().toasts.slice(-2), { id, text, sub, icon }] }); window.setTimeout(() => ui().set({ toasts: ui().toasts.filter((t) => t.id !== id) }), 4200); }
 
@@ -66,7 +66,11 @@ export class Session {
   frame(dt: number) {
     const w = this.world, g = this.game; if (!w) return; const real = dt; dt = Math.min(dt, 0.25); this.frames++; this.frameMs += (real * 1000 - this.frameMs) * 0.08; this.worst = Math.max(this.worst * 0.985, real * 1000); this.fps = 1000 / this.frameMs;
     const screen = ui().screen, live = screen === 'play', menu = screen === 'title' || screen === 'slots'; this.input?.poll(dt); g.camera.follow = this.input?.lastDevice === 'pad' ? 1 : FOLLOW_KEYS; if (w.ready || !live) this.alpha = g.frame(dt, live ? () => this.latch.consume() : neutralInput); w.view = this.shot ?? (menu ? this.menuShot : null); for (const e of g.events.drain()) this.event(e as never, menu, w);
-    w.render(g, this.alpha, dt, live && w.ready ? this.latch.pendingLook : { x: 0, y: 0 }); const c = w.camera; if (live) { c.getWorldDirection(D); this.audio.listener(c.position, Math.atan2(D.x, D.z)); }
+    w.render(g, this.alpha, dt, live && w.ready ? this.latch.pendingLook : { x: 0, y: 0 });
+    if (w.warmup.phase === 'failed') { ui().set({ screen: 'error', error: w.warmup.error }); return; }
+    const status = w.warmup.phase === 'assets' ? `Loading scene assets (${this.assets.loaded}/${this.assets.pending} requests settled)` : w.warmup.phase === 'frames' ? 'Preparing the first frames…' : '';
+    if (ui().loadStatus !== status) ui().set({ loadStatus: status });
+    const c = w.camera; if (live) { c.getWorldDirection(D); this.audio.listener(c.position, Math.atan2(D.x, D.z)); }
     const want = Math.max(g.fade, w.ready ? 0 : 1); this.veil = want >= 1 ? 1 : want > this.veil ? want : Math.max(want, this.veil - dt * 2.4); if (this.curtain) { this.curtain.style.opacity = this.veil.toFixed(3); this.curtain.dataset.wait = String(!w.ready); }
     if (live) { this.pushHud(); if (g.phase === 'dead') { this.latch.clear(); if (document.pointerLockElement) document.exitPointerLock(); this.wasLocked = false; ui().set({ screen: 'dead' }); } if (w.ready) this.adapt(real); if (this.sceneSeen !== g.sceneId && w.ready && g.phase !== 'fadeOut') { this.sceneSeen = g.sceneId; ui().set({ banner: { id: ++this.toastId, text: g.scene.name } }); } }
     for (const h of this.hooks) h(this);
@@ -82,8 +86,8 @@ export class Session {
     const p = this.game.player.pos; if (ui().screen === 'slots') { const y = this.game.player.yaw, wide = (this.world?.camera.aspect ?? 1.7) > 1.1, s = wide ? -36 : 0; const f = { x: Math.sin(y), z: Math.cos(y) }, r = { x: Math.cos(y), z: -Math.sin(y) }; return { eye: { x: p.x + f.x * 150 + r.x * (s - 14), y: p.y + (wide ? 52 : 66), z: p.z + f.z * 150 + r.z * (s - 14) }, at: { x: p.x + r.x * s, y: p.y + (wide ? 33 : 12), z: p.z + r.z * s }, fov: 34, roll: 0 }; }
     const a = -0.55 + Math.sin(t * 0.045) * 0.55, d = 760; return { eye: { x: Math.sin(a) * -d, y: 210 + Math.sin(t * 0.06) * 24, z: -Math.cos(a) * d * 1.05 }, at: { x: 0, y: 165, z: 120 }, fov: 46, roll: 0 };
   };
-  /** Step quality down if the machine cannot hold the frame rate. */
-  private adapt(dt: number) { if (ui().settings.quality !== 'auto' || this.query.has('q')) return; this.slow = dt > 1 / 45 ? this.slow + dt : Math.max(0, this.slow - dt * 2); if (this.slow < 3.5) return; this.slow = -4; const o: QualityId[] = ['low', 'medium', 'high', 'ultra'], i = o.indexOf(ui().quality); if (i > 0) this.setQuality(o[i - 1]); }
+  /** Earn richer graphics only during responsive gameplay, and fall back if needed. */
+  private adapt(dt: number) { if (ui().settings.quality !== 'auto' || this.query.has('q')) return; const next = this.autoQuality.sample(ui().quality, dt); if (next) this.setQuality(next); }
   private pushHud() {
     const g = this.game, s = g.save, p = g.player, boss = g.actors.in(Cat.Boss)[0] as (Actor<never> & { hp?: number; maxHp?: number; awake?: boolean }) | undefined;
     const hud: Hud = { health: p.health, maxHealth: p.maxHealth, coins: s.coins, snacks: s.snacks, heartBits: s.heartBits, keys: s.keys.hollow ?? 0, bossKey: !!s.bossKey.hollow, item: s.equipped, items: s.items.join(), prompt: g.dialogue.open || g.cutscene ? '' : p.prompt, armed: p.armed, objective: objective(s), scene: g.scene.name, device: this.input?.lastDevice ?? 'kbm', boss: boss && boss.awake ? Math.max(0, (boss.hp ?? 0) / (boss.maxHp ?? 1)) : -1, cinematic: !!g.cutscene || g.camera.inShot };
