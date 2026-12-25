@@ -40,14 +40,54 @@ function cluster(kind: string): { g: THREE.BufferGeometry; tex: string; tint: [s
   const P = { fern: [4, 44, 34, 0.42, 'c-fern', ['#4f7f36', '#8fae4a']], flower: [3, 26, 27, 0.08, 'c-flower', ['#ffffff', '#ffffff']], reed: [3, 40, 62, 0.06, 'c-reed', ['#7d9340', '#c9bd66']] }[kind] as [number, number, number, number, string, [string, string]];
   const [n, w, h, tilt, tex, tint] = P; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * (tilt > 0.2 ? 2 : 1) + 0.3, d = V(Math.sin(a), 0, Math.cos(a)); card(b, V().addScaledVector(d, tilt > 0.2 ? 5 : 0), V(Math.cos(a), 0, -Math.sin(a)), up.clone().addScaledVector(d, tilt).normalize(), w, h, dome(14, 0.5), sh(h * 0.8), 0); } return { g: geo(b), tex, tint };
 }
-export const FOLIAGE = new Set(['tree-oak', 'tree-birch', 'tree-blossom', 'tree-pine', 'bush', 'ivy', 'fern', 'flower', 'reed']);
+/** Brassica-inspired silhouette for the field's ordered crop rows. Small green
+ * stalk, alternating leaves, clustered four-petal yellow blossoms; original mesh.
+ * It is instanced in cells, with no external model or alpha texture. */
+export function mustardGeometry(): THREE.BufferGeometry {
+  const b = buf();
+  const green = new THREE.Color('#69913c'), deep = new THREE.Color('#426729'), yellow = new THREE.Color('#eebf28'), bright = new THREE.Color('#ffdf53');
+  const face = (v: THREE.Vector3[], colors: THREE.Color[], up = V(0, 1, 0)) => {
+    const k = b.p.length / 3;
+    v.forEach((p, i) => { const c = colors[i]; b.p.push(p.x, p.y, p.z); b.n.push(up.x, up.y, up.z); b.u.push(i % 2, Math.max(0, p.y / 40)); b.c.push(c.r, c.g, c.b); });
+    for (let i = 1; i + 1 < v.length; i++) b.i.push(k, k + i, k + i + 1);
+  };
+  for (const [sx, sz, h, bend] of [[-3, -1, 33, -2.8], [3, 1, 39, 2.1]]) {
+    const before = b.p.length / 3;
+    limb(b, [V(sx, 0, sz), V(sx + bend * .35, h * .5, sz + 1), V(sx + bend, h, sz + 1.8)], [.68, .45, .21], 4);
+    for (let i = before; i < b.p.length / 3; i++) {
+      const f = Math.min(1, Math.max(0, b.p[i * 3 + 1] / h)), c = deep.clone().lerp(green, f);
+      b.c[i * 3] = c.r; b.c[i * 3 + 1] = c.g; b.c[i * 3 + 2] = c.b; b.u[i * 2 + 1] = f;
+    }
+    for (let j = 0; j < 4; j++) {
+      const t = .22 + j * .15, angle = j * 2.37 + sx * .4, base = V(sx + bend * t, h * t, sz + t * 1.8), d = V(Math.cos(angle), .30, Math.sin(angle)), side = V(-Math.sin(angle), 0, Math.cos(angle));
+      const len = 9.5 * (1 - t * .46), width = 2.3 * (1 - t * .35), mid = base.clone().addScaledVector(d, len * .50);
+      face([base, mid.clone().addScaledVector(side, width), base.clone().addScaledVector(d, len), mid.clone().addScaledVector(side, -width)], [deep, green, green, deep]);
+    }
+    // Five tapered inflorescence florets at distinct heights/angles.
+    for (let j = 0; j < 5; j++) {
+      const a = j * 2.39996, r = (j < 3 ? 2.8 : 1.1), cy = h - 6 + j * 1.55, center = V(sx + bend * (cy / h) + Math.cos(a) * r, cy, sz + 1.8 + Math.sin(a) * r);
+      for (let k = 0; k < 4; k++) {
+        const u = a + k * Math.PI / 2, d = V(Math.cos(u), .10 + .14 * (k % 2), Math.sin(u)), side = V(-Math.sin(u), 0, Math.cos(u));
+        const root = center.clone().addScaledVector(d, .3), mid = center.clone().addScaledVector(d, 1.4), tip = center.clone().addScaledVector(d, 2.25);
+        face([root, mid.clone().addScaledVector(side, .83), tip, mid.clone().addScaledVector(side, -.83)], [yellow, bright, bright, yellow]);
+      }
+    }
+  }
+  return geo(b);
+}
+
+export const FOLIAGE = new Set(['mustard', 'tree-oak', 'tree-birch', 'tree-blossom', 'tree-pine', 'bush', 'ivy', 'fern', 'flower', 'reed']);
 interface Part { g: THREE.BufferGeometry; m: THREE.Material; depth?: THREE.Material; shadow: boolean; tint?: [THREE.Color, THREE.Color] }
 /** Geometry and materials for each plant; built once, shared by every scene. */
 export class FoliageKit {
   private parts = new Map<string, Part[]>(); constructor(private a: Assets) {}
   get(id: string): Part[] {
     let p = this.parts.get(id); if (p) return p; const leaf = (tex: string, rough = 0.85, side: THREE.Side = THREE.DoubleSide) => { const map = this.a.texture(tex, { repeat: false }); const m = patch(new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side, vertexColors: true, roughness: rough, envMapIntensity: 0.5 }), { wind: id === 'ivy' ? 'none' : 'leaf', wrap: 0.45, rim: 0.1, key: 'leaf', normal: '#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif', pars: '', emissive: 'float thru = pow(saturate(dot(normalize(vWPos - cameraPosition), uSunDir)), 3.); totalEmissiveRadiance += diffuseColor.rgb * uFogSun * thru * .55;' }); m.shadowSide = THREE.DoubleSide; return { m, depth: leafDepth(map, id !== 'ivy') }; }; const C = (t: [string, string]): [THREE.Color, THREE.Color] => [new THREE.Color(t[0]), new THREE.Color(t[1])];
-    if (TREES[id]) { const t = TREES[id](), bark = patch(new THREE.MeshStandardMaterial({ map: this.a.texture('bark'), normalMap: this.a.texture('bark-n', { srgb: false }), vertexColors: true, roughness: 0.95, color: id === 'tree-birch' ? '#e9e2d4' : id === 'tree-blossom' ? '#b9937f' : '#c9ad93' }), { key: 'bark' }), L = leaf(t.tex); p = [{ g: t.wood, m: bark, shadow: true }, { g: t.leaf, ...L, shadow: true, tint: C(t.tint) }]; if (t.core) { const c = t.core, n = c.getAttribute('position').count; c.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(0.30), 3)); p.push({ g: c, m: patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0.2 }), { key: 'core', rim: 0 }), shadow: false, tint: C(t.tint) }); } }
+    if (id === 'mustard') {
+      const m = patch(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, envMapIntensity: .45 }), { key: 'mustard', wind: 'leaf', wrap: .34, rim: .04 });
+      // Small nearby plants do not cast animated shadows, keeping the draw cost bounded.
+      p = [{ g: mustardGeometry(), m, shadow: false }];
+    } else if (TREES[id]) { const t = TREES[id](), bark = patch(new THREE.MeshStandardMaterial({ map: this.a.texture('bark'), normalMap: this.a.texture('bark-n', { srgb: false }), vertexColors: true, roughness: 0.95, color: id === 'tree-birch' ? '#e9e2d4' : id === 'tree-blossom' ? '#b9937f' : '#c9ad93' }), { key: 'bark' }), L = leaf(t.tex); p = [{ g: t.wood, m: bark, shadow: true }, { g: t.leaf, ...L, shadow: true, tint: C(t.tint) }]; if (t.core) { const c = t.core, n = c.getAttribute('position').count; c.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(0.30), 3)); p.push({ g: c, m: patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0.2 }), { key: 'core', rim: 0 }), shadow: false, tint: C(t.tint) }); } }
     else { const c = cluster(id), L = leaf(c.tex); p = [{ g: c.g, ...L, shadow: id === 'bush', tint: C(c.tint) }]; } this.parts.set(id, p); return p;
   }
 }
