@@ -8,6 +8,12 @@ import * as THREE from 'three';
 export interface LookUniforms { uTime: { value: number }; uFogSun: { value: THREE.Color }; uSunDir: { value: THREE.Vector3 }; uRim: { value: THREE.Color }; uWind: { value: number }; uFocus: { value: THREE.Vector3 }; uHdr: { value: number }; uExposure: { value: number }; /** Soft camera-side light on actors only, so nobody is lost in a dark room. */ uFill: { value: THREE.Color } }
 export const look: LookUniforms = { uTime: { value: 0 }, uFogSun: { value: new THREE.Color('#ffe3b0') }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uRim: { value: new THREE.Color('#9fc4ff') }, uWind: { value: 1 }, uFocus: { value: new THREE.Vector3() }, uFill: { value: new THREE.Color(0, 0, 0) }, uHdr: { value: 0 }, uExposure: { value: 1 } };
 const SOFT = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );';
+const LEAF_WIND = 'float wk = uv.y * .5 + .5; vec3 wq = wP.xyz * .011; wP.xyz += uWind * wk * vec3(sin(uTime * 1.3 + wq.x * 2. + wq.z) * 2.2 + sin(uTime * 3.7 + dot(wq, vec3(9.))) * .9, sin(uTime * 2.9 + dot(wq, vec3(11., 7., 5.))) * .8, cos(uTime * 1.1 + wq.z * 2.) * 1.8);';
+const WORLD_POSITION = `vec4 wP = vec4(transformed, 1.);
+#ifdef USE_INSTANCING
+wP = instanceMatrix * wP;
+#endif
+wP = modelMatrix * wP;`;
 let warned = false;
 export interface PatchOpt { rim?: number; wrap?: number; wind?: 'leaf' | 'grass' | 'none'; fx?: boolean; key?: string; pars?: string; vpars?: string; vertex?: string; albedo?: string; normal?: string; extra?: Record<string, THREE.IUniform>; emissive?: string }
 export interface FxUniforms { uFlash: { value: number }; uFade: { value: number }; uFlashColor: { value: THREE.Color } }
@@ -18,7 +24,7 @@ export function patch<T extends THREE.MeshStandardMaterial>(m: T, o: PatchOpt = 
     Object.assign(s.uniforms, look, fx, o.extra ?? {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos; uniform float uTime; uniform float uWind;\n${o.vpars ?? ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.vertex ?? ''}`)
-      .replace('#include <project_vertex>', `vec4 wP = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nwP = instanceMatrix * wP;\n#endif\nwP = modelMatrix * wP;\n${o.wind === 'leaf' ? 'float wk = uv.y * .5 + .5; vec3 wq = wP.xyz * .011; wP.xyz += uWind * wk * vec3(sin(uTime * 1.3 + wq.x * 2. + wq.z) * 2.2 + sin(uTime * 3.7 + dot(wq, vec3(9.))) * .9, sin(uTime * 2.9 + dot(wq, vec3(11., 7., 5.))) * .8, cos(uTime * 1.1 + wq.z * 2.) * 1.8);' : ''}\nvWPos = wP.xyz; vec4 mvPosition = viewMatrix * wP; gl_Position = projectionMatrix * mvPosition;`);
+      .replace('#include <project_vertex>', `${WORLD_POSITION}\n${o.wind === 'leaf' ? LEAF_WIND : ''}\nvWPos = wP.xyz; vec4 mvPosition = viewMatrix * wP; gl_Position = projectionMatrix * mvPosition;`);
     let f = s.fragmentShader;
     const ramp = THREE.ShaderChunk.lights_physical_pars_fragment; if (!(ramp.includes(SOFT) && ramp.includes('reflectedLight.directSpecular += irradiance * specularBRDF')) && !warned) { warned = true; console.warn('look: lighting chunk changed, soft terminator disabled'); }
     f = f.replace('#include <lights_physical_pars_fragment>', ramp.replace(SOFT, `float dotNLraw = dot( geometryNormal, directLight.direction ); float dotNL = saturate( ( dotNLraw + ${wrap.toFixed(3)} ) / ${(1 + wrap).toFixed(3)} ); dotNL = mix( dotNL, dotNL * dotNL * ( 3. - 2. * dotNL ), .35 );`).replace('reflectedLight.directSpecular += irradiance * specularBRDF', 'reflectedLight.directSpecular += saturate( dotNLraw ) * directLight.color * specularBRDF'));
@@ -49,4 +55,13 @@ const FOG_LIT = FOG.replace('FOG_BLEND', 'if (uHdr > .5) { if (fA > .002) gl_Fra
 /** Unlit shaders write display colours directly. */
 export const FOG_FLAT = FOG.replace('#ifdef USE_FOG', '').replace('#endif', '').replace('FOG_BLEND', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, fC, fA);');
 /** Depth pass that sways with the same wind, so leaf shadows move too. */
-export function leafDepth(map: THREE.Texture) { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.45, side: THREE.DoubleSide }); return d; }
+export function leafDepth(map: THREE.Texture, wind = true) {
+  const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.45, side: THREE.DoubleSide });
+  if (wind) d.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uTime: look.uTime, uWind: look.uWind });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uWind;')
+      .replace('#include <project_vertex>', `${WORLD_POSITION}\n${LEAF_WIND}\nvec4 mvPosition = viewMatrix * wP; gl_Position = projectionMatrix * mvPosition;`);
+  };
+  d.customProgramCacheKey = () => `leaf-depth:${wind}`;
+  return d;
+}

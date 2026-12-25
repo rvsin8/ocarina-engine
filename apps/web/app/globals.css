@@ -14,6 +14,7 @@ kbd { font: 700 .78rem/1 var(--body); display: inline-block; min-width: 1.7em; t
 
 /* ---- in play ---- */
 .hud { position: absolute; inset: 0; pointer-events: none; z-index: 4; text-shadow: 0 1px 3px rgb(10 8 26 / .85); } .hud .tl, .hud .bl, .hud .br { position: absolute; transition: opacity .3s; } .hud.quiet .bl, .hud.quiet .br, .hud.quiet .goal { opacity: 0; }
+.danger-vignette { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 48%, rgb(105 13 19 / .36) 100%); transition: opacity .4s; } .danger-vignette[data-low=true] { opacity: 1; }
 .tl { top: 1.3rem; left: 1.5rem; } .hearts { display: flex; flex-wrap: wrap; gap: 3px; max-width: 18rem; } .hearts.low svg:first-child { animation: beat .7s infinite alternate; } @keyframes beat { to { transform: scale(1.18); } }
 .goal { margin-top: .55rem; max-width: 21rem; font-size: .95rem; font-weight: 600; }
 .bl { left: 1.5rem; bottom: 1.3rem; display: flex; gap: 1rem; } .count { display: flex; align-items: center; gap: .35rem; font-weight: 700; font-size: 1.1rem; font-variant-numeric: tabular-nums; }

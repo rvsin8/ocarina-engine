@@ -42,6 +42,7 @@ The build is plain static files. Any web host can serve `apps/web/out`.
 | Pause and save | Esc | Start |
 
 While locked on, Action plus a direction hops sideways or flips back. There are no touch controls yet.
+The arrow marks the next available lock-on target; in press-once mode, press the target button again to switch. A red edge warns when health is low.
 F3 shows the debug overlay: enemy states, hit volumes and frame timing.
 
 ## Tests

@@ -13,7 +13,9 @@ const PAD: [number, number][] = [[0, Btn.Action], [2, Btn.Attack], [3, Btn.Item]
 /** Keyboard + mouse + gamepad → InputLatch. Adding a touch layer only means another writer to the latch. */
 export class DeviceInput {
   private keys = new Set<string>();
+  private mouse = new Set<number>();
   private padDown = 0;
+  private buttons = 0;
   private off: (() => void)[] = [];
   /** Which prompt glyphs the HUD should show. */
   lastDevice: 'kbm' | 'pad' = 'kbm';
@@ -24,18 +26,19 @@ export class DeviceInput {
     on(window, 'keydown', (e) => {
       if (!this.enabled() || e.repeat || e.metaKey) return;
       this.keys.add(e.code); this.lastDevice = 'kbm';
-      if (KEYS[e.code]) { latch.setButton(KEYS[e.code], true); e.preventDefault(); }
+      if (KEYS[e.code]) { this.syncButtons(); e.preventDefault(); }
       this.stick();
     });
-    on(window, 'keyup', (e) => { this.keys.delete(e.code); if (KEYS[e.code]) latch.setButton(KEYS[e.code], false); this.stick(); });
+    on(window, 'keyup', (e) => { this.keys.delete(e.code); if (KEYS[e.code]) this.syncButtons(); if (this.lastDevice === 'kbm') this.stick(); });
     on(window, 'blur', () => this.release());
     on(el, 'mousedown', (e) => {
       if (!this.enabled()) return;
       this.lastDevice = 'kbm';
+      this.stick();
       if (document.pointerLockElement !== el) { try { void Promise.resolve(el.requestPointerLock()).catch(() => {}); } catch { /* embedded pages may forbid it */ } }
-      if (MOUSE[e.button]) { latch.setButton(MOUSE[e.button], true); e.preventDefault(); }
+      if (MOUSE[e.button]) { this.mouse.add(e.button); this.syncButtons(); e.preventDefault(); }
     });
-    on(window, 'mouseup', (e) => { if (MOUSE[e.button]) latch.setButton(MOUSE[e.button], false); });
+    on(window, 'mouseup', (e) => { if (MOUSE[e.button]) { this.mouse.delete(e.button); this.syncButtons(); } });
     on(el, 'contextmenu', (e) => e.preventDefault());
     on(window, 'mousemove', (e) => {
       if (!this.enabled() || (document.pointerLockElement !== el && !(e.buttons & 7))) return;
@@ -50,23 +53,34 @@ export class DeviceInput {
     if (m > 0) { const g = (k.has('ShiftLeft') || k.has('ShiftRight') ? 0.62 : 1) / m; x *= g; y *= g; }
     this.latch.stickX = x; this.latch.stickY = y;
   }
+  private syncButtons() {
+    let bits = this.padDown;
+    for (const key of this.keys) bits |= KEYS[key] ?? 0;
+    for (const button of this.mouse) bits |= MOUSE[button] ?? 0;
+    const changed = bits ^ this.buttons;
+    for (const b of Object.values(Btn)) if (changed & b) this.latch.setButton(b, !!(bits & b));
+    this.buttons = bits;
+  }
   /** Poll once per rendered frame. */
   poll(dt: number) {
     const pad = typeof navigator !== 'undefined' && navigator.getGamepads ? [...navigator.getGamepads()].find((p) => p && p.connected && p.mapping === 'standard') : null;
-    if (!pad) return;
+    if (!pad || !this.enabled()) {
+      if (this.padDown) { this.padDown = 0; this.syncButtons(); }
+      if (!pad && this.lastDevice === 'pad') { this.lastDevice = 'kbm'; this.stick(); }
+      return;
+    }
     const [lx = 0, ly = 0, rx = 0, ry = 0] = pad.axes;
     const dz = (a: number, b: number) => { const m = Math.hypot(a, b); return m < 0.18 ? [0, 0] : [a / m * Math.min(1, (m - 0.18) / 0.74), b / m * Math.min(1, (m - 0.18) / 0.74)]; };
     const [sx, sy] = dz(lx, ly), [cx, cy] = dz(rx, ry);
     let bits = 0;
     for (const [i, b] of PAD) if (pad.buttons[i]?.pressed) bits |= b;
     if (sx || sy || cx || cy || bits) this.lastDevice = 'pad';
-    if (this.lastDevice !== 'pad' || !this.enabled()) return;
+    this.padDown = bits; this.syncButtons();
+    if (this.lastDevice !== 'pad') return;
     this.latch.stickX = sx; this.latch.stickY = -sy;
-    for (const [, b] of PAD) { const now = !!(bits & b), was = !!(this.padDown & b); if (now !== was) this.latch.setButton(b, now); }
-    this.padDown = bits;
     const s = this.settings.padLook * dt;
     this.latch.look(-cx * s * 3, cy * s * 2 * (this.settings.invertY ? -1 : 1));
   }
-  release() { this.keys.clear(); this.latch.clear(); this.padDown = 0; }
+  release() { this.keys.clear(); this.mouse.clear(); this.latch.clear(); this.padDown = this.buttons = 0; }
   dispose() { this.off.forEach((f) => f()); this.off = []; }
 }

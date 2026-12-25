@@ -49,6 +49,12 @@ describe('targeting', () => {
   it('pressing again switches to the next target', () => {
     const g = lab(), a = add(g, new Dummy({ x: -60, y: 0, z: 150 })), b = add(g, new Dummy({ x: 70, y: 0, z: 170 })); tap(g, Btn.Target); const first = g.player.lock.target; hold(g, 0, 0, 6); tap(g, Btn.Target); const second = g.player.lock.target; expect(new Set([first, second])).toEqual(new Set([a, b]));
   });
+  it('offers the other target as a hint while locked on', () => {
+    const g = lab(), a = add(g, new Dummy({ x: -60, y: 0, z: 150 })), b = add(g, new Dummy({ x: 70, y: 0, z: 170 }));
+    tap(g, Btn.Target); const first = g.player.lock.target, next = g.player.lock.hint;
+    expect(new Set([first, next])).toEqual(new Set([a, b]));
+    tap(g, Btn.Target); expect(g.player.lock.target).toBe(next); expect(g.player.lock.hint).toBe(first);
+  });
   it('breaks when the target is too far away', () => { const g = lab(), d = add(g, new Dummy({ x: 0, y: 0, z: 150 })); tap(g, Btn.Target); hold(g, 0, 0, 8); d.teleport({ x: 0, y: 0, z: 1200 }); hold(g, 0, 0, 3); expect(g.player.lock.target).toBeNull(); });
 });
 describe('thornguard', () => {
