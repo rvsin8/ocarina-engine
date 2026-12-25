@@ -10,6 +10,7 @@ import { CAST, talk } from '../npcs/cast';
 import { Env, SceneBuilder, SceneData } from './builder';
 import { bench, brazier, column, cup, curvePath, exitPad, fbm2, garland, mix, railing, rock, scatter, smooth, table, toPath, tree, wall } from './kit';
 import { corgis } from './village';
+import { MUSTARD_PLOTS, mustardRows } from './karwal';
 
 export const GOLD: Env = { sky: 'gold', sun: { az: 1.05, el: 0.52, color: '#ffd9a0', power: 3.5 }, ambient: { sky: '#a9c4ea', ground: '#927f4e', power: 1 }, fog: { color: '#c9d3cf', sun: '#ffd798', near: 1000, far: 7600 }, exposure: 1, music: 'field', ambience: 'wind', wind: 1.4 };
 const ROAD = curvePath([[0, -2150], [40, -1750], [190, -1250], [40, -760], [-60, -420], [-160, 60], [60, 560], [420, 1000], [610, 1480], [600, 2020]]);
@@ -75,6 +76,29 @@ export function buildField(save: SaveData): SceneData {
   for (const [x, z] of [[220, -160], [240, -128], [60, 300], [90, 312], [-90, 330]]) b.actor(() => new Breakable({ x: tx + x, y: H(tx + x, tz + z), z: tz + z }, 'pot')); for (const [x, z] of [[-230, -90], [-250, -60], [210, -100]]) b.actor(() => new Breakable({ x: gx + x, y: H(gx + x, gz + z), z: gz + z }, 'pot'));
   b.grass = { density: 1.1, bounds: [-2400, -2200, 2400, 2150], mask: (x, z) => { const y = H(x, z); return y < WATER + 14 || Math.hypot(x - tx, z - tz) < T + 6 || Math.hypot(x - cx, z - cz) < 70 ? 0 : smooth(34, 84, roadAt(x, z)) * (0.5 + 0.8 * smooth(0.35, 0.65, fbm2(x / 190, z / 190))); }, tint: ['#7c9a35', '#d3cf68'] };
 
+  // Cultivated yellow rows flank the southern approach, rather than scattering
+  // flowers through the road, camp, rocks, or the river. No collision is added.
+  const cropClear = (x: number, z: number) => free(x, z, 16) &&
+    [...b.instances].every(([kind, instances]) => {
+      if (!kind.startsWith('tree-') && !kind.startsWith('rock-') && kind !== 'bush') return true;
+      const radius = kind.startsWith('tree-') ? 44 : kind.startsWith('rock-') ? 28 : 27;
+      return instances.every((it) => Math.hypot(x - it.x, z - it.z) > radius * it.s);
+    });
+  mustardRows(b, cropClear);
+  // The collision triangles were already classified by ground(). Paint only the
+  // separate renderer splat array here: broad earthen field shapes, soft edges.
+  const terrain = b.terrain;
+  if (terrain) for (let j = 0; j < terrain.nz; j++) for (let i = 0; i < terrain.nx; i++) {
+    const x = terrain.x0 + i * terrain.cell, z = terrain.z0 + j * terrain.cell;
+    for (const p of MUSTARD_PLOTS) {
+      const edge = Math.min(x - p.minX, p.maxX - x, z - p.minZ, p.maxZ - z);
+      if (edge <= 0 || !free(x, z, 16)) continue;
+      const k = (j * terrain.nx + i) * 4;
+      terrain.splat[k] = Math.max(terrain.splat[k], .83 * smooth(0, 26, edge));
+    }
+  }
+  const grassMask = b.grass.mask;
+  b.grass.mask = (x, z) => MUSTARD_PLOTS.some((p) => x >= p.minX && x <= p.maxX && z >= p.minZ && z <= p.maxZ) && free(x, z, 16) ? grassMask(x, z) * .14 : grassMask(x, z);
   b.actor((p) => { quest.set(p.save, 'field'); return corgis(p, () => [{ pos: { x: tx - T - 20, y: ty, z: tz }, done: p.flag('chest:tower') }, { pos: { x: lx, y: ly, z: lz }, done: p.flag('sunB') }, { pos: { x: ox + 70, y: oy, z: oz - 40 }, done: p.flag('sunA') }]); });
   b.actor(() => new Zone({ x: 0, y: s0, z: -2000 }, 200, (p) => glance(p, { x: gx, y: gy + 140, z: gz }, { x: -160, y: s0 + 330, z: -2250 }, undefined, 70), { flag: 'vista', h: 300 }));
   return b.build('field', 'Amber Downs', GOLD, false, { far: { kind: 'mountains' } });
