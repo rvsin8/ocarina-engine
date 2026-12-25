@@ -1,0 +1,43 @@
+[
+  {
+    "revision": "baseline",
+    "runner": "Vitest 3.2.4 (alternate, project pins 5.1.2)",
+    "node": "24.24.0",
+    "testsByFile": {
+      "tests/unit/world.test.ts": 7,
+      "tests/unit/secrets.test.ts": 10,
+      "tests/unit/playthrough.test.ts": 1,
+      "tests/unit/combat.test.ts": 16,
+      "tests/unit/movement.test.ts": 20,
+      "tests/unit/systems.test.ts": 16,
+      "tests/unit/camera.test.ts": 6,
+      "tests/unit/devices.test.ts": 4,
+      "tests/unit/rendering.test.ts": 3
+    },
+    "passed": 83,
+    "failed": 0,
+    "seconds": 31.36,
+    "originalLogSHA256": "ee71ce933c8a9b8dca4d3ce1984950c3d35722044b512e941d434a2e434eee8a"
+  },
+  {
+    "revision": "candidate",
+    "runner": "Vitest 3.2.4 (alternate, project pins 5.1.2)",
+    "node": "24.24.0",
+    "testsByFile": {
+      "tests/unit/combat.test.ts": 16,
+      "tests/unit/movement.test.ts": 20,
+      "tests/unit/systems.test.ts": 16,
+      "tests/unit/playthrough.test.ts": 1,
+      "tests/unit/karwal.test.ts": 6,
+      "tests/unit/secrets.test.ts": 10,
+      "tests/unit/devices.test.ts": 4,
+      "tests/unit/world.test.ts": 7,
+      "tests/unit/camera.test.ts": 6,
+      "tests/unit/rendering.test.ts": 3
+    },
+    "passed": 89,
+    "failed": 0,
+    "seconds": 30.78,
+    "originalLogSHA256": "369626696b23699fd0065a9294c666131695e1a0d0c76f5075607733deb0c1b6"
+  }
+]
