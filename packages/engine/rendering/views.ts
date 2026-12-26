@@ -1,3 +1,4 @@
+import { canalBeam } from './canal-beam';
 import * as THREE from 'three';
 import type { Actor } from '@engine/core/actor';
 import { lerp, lerpAngle } from '@engine/core/math';
@@ -40,6 +41,7 @@ export class ActorViews {
     if (m === 'player') return new Body(this, this.a, 'cast/' + c.hero, true, this.overlay); if (m.startsWith('cast/')) return new Body(this, this.a, m, false, this.overlay); if (m.startsWith('creature/')) return new Body(this, this.a, m, false, this.overlay, 'quadruped');
     if (m === 'thornguard' || m === 'thornguard-elite' || m === 'warden') return new Body(this, this.a, 'creature/' + m, false, this.overlay); if (m === 'burr') return this.burr();
     switch (m) {
+      case 'canal-beam': return canalBeam((k, t) => this.value(a, k, t));
       case 'floor-switch': { const g = this.piece('fs-base', (b) => { b.cyl(0, 0, 0, 27, 25, 2.4, { mat: 'tile', seg: 28 }); b.cyl(0, 2.3, 0, 23, 23, 0.4, { mat: 'dark', seg: 28 }); }), top = this.piece('fs-top' + tag.hold, (b) => { b.cyl(0, 0, 0, 20, 18.5, 6, { mat: tag.hold ? 'metal' : 'gold', seg: 26 }); b.cyl(0, 5.9, 0, 9, 8, 1, { mat: 'crystal', tint: tag.hold ? '#ffb56b' : '#ffffff', seg: 16 }); }); g.add(top); return { root: g, update: (_a, x) => { top.position.y = 2 - V('down', x) * 5.2; } }; }
       case 'crystal': { const g = this.piece('cr-base', (b) => { b.lathe(0, 0, 0, [[12, 0], [12, 4], [6, 8], [5, 13], [9, 16]], { mat: 'gold', seg: 12 }); }), geo = new THREE.OctahedronGeometry(10, 0); geo.scale(1, 1.75, 1); const mat = patch(new THREE.MeshStandardMaterial({ color: '#8fd8ff', emissive: '#2f8fff', emissiveIntensity: 0.5, roughness: 0.12, metalness: 0.1, flatShading: true, envMapIntensity: 2 }), { rim: 0.8, key: 'crystal' }), k = new THREE.Mesh(geo, mat); k.castShadow = true; g.add(k); const cold = new THREE.Color('#2f8fff'), hot = new THREE.Color('#ffa62e'), base0 = new THREE.Color('#8fd8ff'), base1 = new THREE.Color('#ffe3a0'); return { root: g, update: (_a, x) => { const on = V('on', x); k.position.y = 35 + Math.sin(x.time * 1.8) * 1.6; k.rotation.y = x.time * (0.6 + on * 1.8); mat.emissive.lerpColors(cold, hot, on); mat.color.lerpColors(base0, base1, on); mat.emissiveIntensity = 0.5 + on * 1.6 + Math.sin(x.time * 3) * 0.12; if (on > 0.5 && Math.random() < x.dt * 5) x.particles.emit('ember', { x: g.position.x, y: g.position.y + 40, z: g.position.z }); }, dispose: () => { geo.dispose(); mat.dispose(); } }; }
       case 'door': return this.door(tag.kind, +tag.w, +tag.h, V);
@@ -61,6 +63,7 @@ export class ActorViews {
   flash(root: THREE.Object3D, f: number, fade: number) { root.traverse((o) => { const x = ((o as THREE.Mesh).material as THREE.Material | undefined)?.userData.fx as FxUniforms | undefined; if (x) { x.uFlash.value = f; x.uFade.value = fade; } }); }
   /** Small things: pickups, prizes held overhead, cups in hands. */
   item(k: string): THREE.Object3D {
+    if (k === 'gateLamp') return this.piece(k, b => { b.cyl(0,-8,0,6,6,13,{mat:'glow',tint:'#ffba41',seg:8}); for (const y of [-10,5]) b.cyl(0,y,0,7,6,2,{mat:'gold',seg:8}); });
     if (k === 'key' || k === 'bosskey') { const g = this.prop(k, U * 1.35); return g; } if (k === 'disc') { const g = this.prop('disc', U * 0.9), o = new THREE.Group(); g.rotation.x = 1.2; o.add(g); return o; }
     if (k.startsWith('coin')) return this.piece('i-' + k, (b) => { const t = { coin: undefined, coin5: '#7fd0ff', coin20: '#ff8a7a' }[k]; b.cyl(0, -7.5, -1.2, 7.5, 7.5, 2.4, { mat: 'gold', seg: 22, pitch: Math.PI / 2, tint: t, yaw: 0 }); b.cyl(0, -5, -1.7, 5, 5, 3.4, { mat: 'gold', seg: 6, pitch: Math.PI / 2, tint: t ?? '#fff0c0' }); });
     if (k === 'snack') return this.piece('i-snack', (b) => { b.lathe(0, -7, 0, [[4.4, 0], [6.4, 7.5]], { mat: 'paint', tint: '#e4572e', seg: 12 }); b.lathe(0, 0.5, 0, [[7.4, 0], [7.6, 3], [5, 7], [1.6, 11]], { mat: 'paint', tint: '#fff0dc', seg: 14 }); b.lathe(0, 10, 0, [[1, 0], [2.3, 2], [0.6, 4.4]], { mat: 'paint', tint: '#d6303f', seg: 10 }); });
