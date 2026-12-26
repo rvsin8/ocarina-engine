@@ -15,11 +15,14 @@ import { mountUI } from './interface.js';
 import { readState } from './state.js';
 import './fonts.css';
 import './interface.css';
+import { mountTouch } from './touch.js';
+import './touch.css';
 
 const params = new URLSearchParams(location.search);
 const fixed = params.has('fixed'), base = params.has('base');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const quality = params.get('quality') === 'low' ? 'low' : 'high';
+const touchDevice=matchMedia('(any-pointer: coarse)').matches;
+const quality = (params.get('quality') ?? (touchDevice?'low':'high')) === 'low' ? 'low' : 'high';
 const loading = document.querySelector('#loading');
 const uiRoot = document.querySelector('#ui');
 const stops = ['village','field','festival'];
@@ -100,6 +103,8 @@ async function boot() {
     }
     return frame;
   }
+  let touch,tx=0,ty=0;
+  const startWalking=()=>{walking=true;world.view=null;portrait=false;};
   function action(type,value) {
     if(type==='choice'){requestedChoice=value;releaseStick=false;}
     if(type==='interact'){
@@ -109,13 +114,22 @@ async function boot() {
     if(type==='next' && game.dialogue.open) {
       input.setButton(Btn.Action,true); input.setButton(Btn.Action,false);
     }
-    if(type==='screen') {down.clear();input.clear();}
+    if(type==='screen') {touch?.clear();down.clear();input.clear();}
   }
   const ui=mountUI(uiRoot,{onAction:action});
   ui.update(readState(game,slots,screen==='dialogue'));
   ui.show(screen);
   if(!base) document.body.classList.add('art');
   uiRoot.hidden=base || params.has('clean');
+  uiRoot.querySelector('.papa-ui').dataset.touch=String(touchDevice);
+  touch=mountTouch(document.body,{
+    enabled:()=>ready && ui.screen==='hud' && !uiRoot.hidden,
+    move:(x,y)=>{tx=x;ty=y;if(x||y)startWalking();},
+    look:(x,y)=>{startWalking();input.look(x,y);},
+    button:(name,on)=>{if(on)startWalking();input.setButton(Btn[name],on);},
+    menu:()=>ui.show('journal'),
+    cycle:()=>go({view:stops[(stops.indexOf(stop)+1)%3],screen:'hud',portrait:null})
+  });
   function resize(){
     gl.setPixelRatio(quality==='low'?.66:1);gl.setSize(innerWidth,innerHeight,false);world.resize(innerWidth,innerHeight);
   }
@@ -152,8 +166,8 @@ async function boot() {
     let alpha=1;
     const still=motion.matches || !!uiRoot.querySelector('.pu-still');
     if((walking && ui.screen==='hud') || (ui.screen==='title' && !still && !fixed && !walking) || game.dialogue.open) {
-      input.stickX=Number(down.has('d'))-Number(down.has('a'));
-      input.stickY=Number(down.has('w'))-Number(down.has('s'));
+      input.stickX=tx || Number(down.has('d'))-Number(down.has('a'));
+      input.stickY=ty || Number(down.has('w'))-Number(down.has('s'));
       alpha=game.frame(dt,consume);
       world.handle(game.events.drain());
       if(game.sceneVersion!==version){

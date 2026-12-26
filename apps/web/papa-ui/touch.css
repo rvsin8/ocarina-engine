@@ -1,0 +1,16 @@
+.papa-touch{position:fixed;inset:0;z-index:9;pointer-events:none;color:#fff0c7;font:600 13px/1.1 Figtree,system-ui,sans-serif;--pt-edge:clamp(12px,3vw,24px);--pt-bottom:max(16px,env(safe-area-inset-bottom));--pt-size:clamp(105px,23vmin,150px)}
+.papa-touch[hidden]{display:none!important}
+.papa-touch button,.pt-stick,.pt-look{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.papa-touch button{background:#0c2220dd;color:inherit;border:1px solid #d9b578b0;border-radius:50%;font:inherit;min-width:56px;min-height:56px;box-shadow:0 2px 9px #0019;cursor:pointer}
+.papa-touch button.pt-held,.papa-touch button:active{background:#be8546;color:#12231d}
+.pt-stick{position:absolute;left:max(var(--pt-edge),env(safe-area-inset-left));bottom:var(--pt-bottom);width:var(--pt-size);height:var(--pt-size);border:1.5px solid #e4b873bb;border-radius:50%;background:radial-gradient(circle,#173e36c9 0 35%,#14231e8c 36% 100%);display:grid;place-items:center;box-shadow:0 2px 12px #0019}
+.pt-knob{width:43%;aspect-ratio:1;border:2px solid #f9d893;border-radius:50%;background:#596e56ed;box-shadow:0 2px 7px #0016;pointer-events:none}
+.pt-guide{position:absolute;bottom:9px;font-size:11px;color:#f2deb3;pointer-events:none}
+.pt-look{position:absolute;right:0;top:20%;bottom:calc(var(--pt-size) + var(--pt-bottom) + 12px);width:55%;z-index:-1}
+.pt-actions{position:absolute;right:max(var(--pt-edge),env(safe-area-inset-right));bottom:var(--pt-bottom);display:grid;grid-template-columns:repeat(2,minmax(56px,1fr));gap:8px;align-items:center}
+.pt-top{position:absolute;right:max(var(--pt-edge),env(safe-area-inset-right));top:max(64px,calc(env(safe-area-inset-top) + 54px));display:flex;gap:7px}
+.pt-top button{border-radius:20px;padding:9px 14px;min-height:42px}
+.papa-touch:not([hidden])~.papa-ui .pu-shortcuts,.papa-ui[data-touch=true] .pu-shortcuts,.papa-ui[data-touch=true] .pu-health{opacity:1!important;visibility:visible!important}
+.papa-ui[data-touch=true] .pu-supplies{bottom:calc(max(16px,env(safe-area-inset-bottom)) + clamp(105px,23vmin,150px) + 12px)}
+.papa-ui[data-touch=true] .pu-prompt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + clamp(105px,23vmin,150px) + 10px);max-width:80%;text-align:center;white-space:normal}
+@media (orientation:landscape) and (max-height:500px){.papa-touch{--pt-size:105px}.pt-actions{gap:5px}.papa-touch .pt-actions button{min-width:49px;min-height:49px}.pt-top{top:50px}}
