@@ -1,0 +1,6 @@
+@font-face{font-family:Marcellus;src:url('@fontsource/marcellus/files/marcellus-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Figtree;src:url('@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:swap}
+body.art canvas { filter:saturate(1.105) contrast(1.05) }
+body.art::before { content:''; position:absolute; inset:0; pointer-events:none; z-index:1;
+  background:radial-gradient(ellipse at 50% 45%,transparent 52%,rgba(12,23,38,.19) 98%); }
+#ui { z-index:2 }

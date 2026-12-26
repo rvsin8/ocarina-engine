@@ -1,0 +1,487 @@
+{
+  "baseSHA": "361bd3f31f8e41d275b66f8fd25b8f22714a30a9",
+  "platform": "Linux, WebKitGTK 2.54.3, WebGL 2, LIBGL_ALWAYS_SOFTWARE=1, virtual display. The exposed Apple GPU text is a masked string. No hardware GPU benchmark.",
+  "method": "Independent browser per profiled scene, synchronized readback, 2 warm-up draws, then 10 measured draws per view. Fixed game tick 7 with art clock advancing at 1/60 s. Sorted milliseconds. CSS composition, presentation and loading excluded. WebKitWebProces is RSS in KiB from /proc, not VRAM.",
+  "controls1280x720Low": {
+    "tickBefore": 7,
+    "tickAfter": 71,
+    "largestSubtitlePx": 30.902599,
+    "heroBefore": {
+      "x": 340.6907421248363,
+      "y": -0.00806427001953125,
+      "z": -239.20839340679993
+    },
+    "heroAfter": {
+      "x": 306.3097830546064,
+      "y": 0,
+      "z": -175.9474287175766
+    },
+    "shaderErrors": []
+  },
+  "captures": {
+    "canal-before": {
+      "renderer": "Apple GPU",
+      "calls": 342,
+      "triangles": 847585,
+      "geometries": 113,
+      "textures": 132,
+      "shaderErrors": [],
+      "jsHeapBytes": null,
+      "screen": "hud",
+      "view": "field",
+      "quality": "high",
+      "base": true,
+      "tick": 7,
+      "eye": [
+        -1094.57399480817,
+        268.45578651428224,
+        -865.0491211803112
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "hero": {
+        "x": -1018,
+        "y": 186.45578651428224,
+        "z": -820
+      },
+      "loaded": 60,
+      "failed": [],
+      "profile": {
+        "n": 10,
+        "medianMs": 1541.5,
+        "p95Ms": 1644,
+        "samples": [
+          1400,
+          1423,
+          1479,
+          1492,
+          1536,
+          1547,
+          1603,
+          1638,
+          1641,
+          1644
+        ]
+      },
+      "residentKiB": {
+        "WebKitNetworkPr": 39144,
+        "WebKitWebProces": 1097884
+      }
+    },
+    "canal-after": {
+      "renderer": "Apple GPU",
+      "calls": 379,
+      "triangles": 900631,
+      "geometries": 126,
+      "textures": 134,
+      "shaderErrors": [],
+      "jsHeapBytes": null,
+      "screen": "hud",
+      "view": "field",
+      "quality": "high",
+      "base": false,
+      "attached": true,
+      "tick": 7,
+      "eye": [
+        -1094.57399480817,
+        268.45578651428224,
+        -865.0491211803112
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "hero": {
+        "x": -1018,
+        "y": 186.45578651428224,
+        "z": -820
+      },
+      "loaded": 60,
+      "failed": [],
+      "profile": {
+        "n": 10,
+        "medianMs": 1557.5,
+        "p95Ms": 1625,
+        "samples": [
+          1493,
+          1532,
+          1532,
+          1536,
+          1543,
+          1572,
+          1577,
+          1590,
+          1613,
+          1625
+        ]
+      },
+      "residentKiB": {
+        "WebKitNetworkPr": 39300,
+        "WebKitWebProces": 1117380
+      }
+    },
+    "canal-low": {
+      "renderer": "Apple GPU",
+      "calls": 297,
+      "triangles": 746540,
+      "geometries": 116,
+      "textures": 134,
+      "shaderErrors": [],
+      "jsHeapBytes": null,
+      "screen": "hud",
+      "view": "field",
+      "quality": "low",
+      "base": false,
+      "attached": true,
+      "tick": 7,
+      "eye": [
+        -1094.57399480817,
+        268.45578651428224,
+        -865.0491211803112
+      ],
+      "size": [
+        1267,
+        712
+      ],
+      "hero": {
+        "x": -1018,
+        "y": 186.45578651428224,
+        "z": -820
+      },
+      "loaded": 60,
+      "failed": [],
+      "profile": {
+        "n": 10,
+        "medianMs": 223.5,
+        "p95Ms": 240,
+        "samples": [
+          209,
+          209,
+          217,
+          220,
+          223,
+          224,
+          224,
+          229,
+          232,
+          240
+        ]
+      },
+      "residentKiB": {
+        "WebKitNetworkPr": 39272,
+        "WebKitWebProces": 1175192
+      }
+    },
+    "canal-wide": {
+      "renderer": "Apple GPU",
+      "calls": 391,
+      "triangles": 920079,
+      "geometries": 131,
+      "textures": 134,
+      "shaderErrors": [],
+      "jsHeapBytes": null,
+      "screen": "hud",
+      "view": "field",
+      "quality": "high",
+      "base": false,
+      "attached": true,
+      "tick": 7,
+      "eye": [
+        -1094.57399480817,
+        268.45578651428224,
+        -865.0491211803112
+      ],
+      "size": [
+        2560,
+        1080
+      ],
+      "hero": {
+        "x": -1018,
+        "y": 186.45578651428224,
+        "z": -820
+      },
+      "loaded": 60,
+      "failed": []
+    },
+    "reunion-before": {
+      "renderer": "Apple GPU",
+      "calls": 387,
+      "triangles": 2124611,
+      "geometries": 145,
+      "textures": 245,
+      "shaderErrors": [],
+      "jsHeapBytes": null,
+      "screen": "hud",
+      "view": "festival",
+      "quality": "high",
+      "base": true,
+      "tick": 7,
+      "eye": [
+        -32,
+        68,
+        -322
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "hero": {
+        "x": 0,
+        "y": 2,
+        "z": -262
+      },
+      "loaded": 99,
+      "failed": []
+    },
+    "reunion-after": {
+      "renderer": "Apple GPU",
+      "calls": 386,
+      "triangles": 2127351,
+      "geometries": 164,
+      "textures": 247,
+      "shaderErrors": [],
+      "jsHeapBytes": null,
+      "screen": "hud",
+      "view": "festival",
+      "quality": "high",
+      "base": false,
+      "attached": true,
+      "tick": 7,
+      "eye": [
+        -32,
+        68,
+        -322
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "hero": {
+        "x": 0,
+        "y": 2,
+        "z": -262
+      },
+      "loaded": 99,
+      "failed": []
+    },
+    "festival-hud": {
+      "renderer": "Apple GPU",
+      "calls": 386,
+      "triangles": 2127351,
+      "geometries": 164,
+      "textures": 247,
+      "shaderErrors": [],
+      "jsHeapBytes": null,
+      "screen": "hud",
+      "view": "festival",
+      "quality": "high",
+      "base": false,
+      "attached": true,
+      "tick": 7,
+      "eye": [
+        -32,
+        68,
+        -322
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "hero": {
+        "x": 0,
+        "y": 2,
+        "z": -262
+      },
+      "loaded": 99,
+      "failed": []
+    },
+    "title": {
+      "renderer": "Apple GPU",
+      "calls": 177,
+      "triangles": 834704,
+      "geometries": 101,
+      "textures": 117,
+      "shaderErrors": [],
+      "jsHeapBytes": null,
+      "screen": "title",
+      "view": "village",
+      "quality": "high",
+      "base": false,
+      "attached": true,
+      "tick": 7,
+      "eye": [
+        305.4688145274114,
+        53.99193572998047,
+        -157.11403511616834
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "hero": {
+        "x": 340.6907421248363,
+        "y": -0.00806427001953125,
+        "z": -239.20839340679993
+      },
+      "loaded": 90,
+      "failed": []
+    },
+    "title-wide": {
+      "renderer": "Apple GPU",
+      "calls": 178,
+      "triangles": 837917,
+      "geometries": 102,
+      "textures": 117,
+      "shaderErrors": [],
+      "jsHeapBytes": null,
+      "screen": "title",
+      "view": "village",
+      "quality": "high",
+      "base": false,
+      "attached": true,
+      "tick": 7,
+      "eye": [
+        305.4688145274114,
+        53.99193572998047,
+        -157.11403511616834
+      ],
+      "size": [
+        2560,
+        1080
+      ],
+      "hero": {
+        "x": 340.6907421248363,
+        "y": -0.00806427001953125,
+        "z": -239.20839340679993
+      },
+      "loaded": 90,
+      "failed": []
+    },
+    "map": {
+      "renderer": "Apple GPU",
+      "calls": 329,
+      "triangles": 1295096,
+      "geometries": 145,
+      "textures": 188,
+      "shaderErrors": [],
+      "jsHeapBytes": null,
+      "screen": "map",
+      "view": "village",
+      "quality": "high",
+      "base": false,
+      "attached": true,
+      "tick": 7,
+      "eye": [
+        366.1137850143783,
+        66.99193572998047,
+        -277.83052294721375
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "hero": {
+        "x": 340.6907421248363,
+        "y": -0.00806427001953125,
+        "z": -239.20839340679993
+      },
+      "loaded": 90,
+      "failed": []
+    },
+    "map-wide": {
+      "renderer": "Apple GPU",
+      "calls": 344,
+      "triangles": 1398760,
+      "geometries": 150,
+      "textures": 199,
+      "shaderErrors": [],
+      "jsHeapBytes": null,
+      "screen": "map",
+      "view": "village",
+      "quality": "high",
+      "base": false,
+      "attached": true,
+      "tick": 7,
+      "eye": [
+        366.1137850143783,
+        66.99193572998047,
+        -277.83052294721375
+      ],
+      "size": [
+        2560,
+        1080
+      ],
+      "hero": {
+        "x": 340.6907421248363,
+        "y": -0.00806427001953125,
+        "z": -239.20839340679993
+      },
+      "loaded": 90,
+      "failed": []
+    },
+    "portrait": {
+      "renderer": "Apple GPU",
+      "calls": 166,
+      "triangles": 805603,
+      "geometries": 95,
+      "textures": 113,
+      "shaderErrors": [],
+      "jsHeapBytes": null,
+      "screen": "title",
+      "view": "village",
+      "quality": "high",
+      "base": false,
+      "attached": true,
+      "tick": 7,
+      "eye": [
+        300.7103952245702,
+        57.99193572998047,
+        -183.03391644675708
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "hero": {
+        "x": 340.6907421248363,
+        "y": -0.00806427001953125,
+        "z": -239.20839340679993
+      },
+      "loaded": 90,
+      "failed": []
+    },
+    "album": {
+      "renderer": "Apple GPU",
+      "calls": 329,
+      "triangles": 1295096,
+      "geometries": 145,
+      "textures": 188,
+      "shaderErrors": [],
+      "jsHeapBytes": null,
+      "screen": "album",
+      "view": "village",
+      "quality": "high",
+      "base": false,
+      "attached": true,
+      "tick": 7,
+      "eye": [
+        366.1137850143783,
+        66.99193572998047,
+        -277.83052294721375
+      ],
+      "size": [
+        1920,
+        1080
+      ],
+      "hero": {
+        "x": 340.6907421248363,
+        "y": -0.00806427001953125,
+        "z": -239.20839340679993
+      },
+      "loaded": 90,
+      "failed": []
+    }
+  }
+}

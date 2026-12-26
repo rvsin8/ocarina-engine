@@ -1,0 +1,174 @@
+/* PAPA overlay. Keep all rules local so the host can opt out by unmounting. */
+.papa-ui {
+  --brass:#ffd582; --paper:#fff3d2; --ink:#10231f;
+  --serif:"Marcellus","Georgia","Times New Roman",serif;
+  --sans:"Figtree","Arial",sans-serif;
+  --pad:clamp(16px,4vmin,64px);
+  position:absolute; inset:0; overflow:auto; z-index:2; isolation:isolate;
+  font:500 clamp(17px,2.15vmin,25px)/1.35 var(--sans);
+  color:var(--paper); text-shadow:0 2px 8px #07160c; pointer-events:auto;
+  -webkit-font-smoothing:antialiased; user-select:none;
+}
+.papa-ui *, .papa-ui *::before, .papa-ui *::after { box-sizing:border-box }
+.papa-ui :is(nav,article,header,footer,section,h1,h2,h3,dl,p,dd) { margin:0; padding:0; color:inherit; border:0; background:none }
+.papa-ui button {
+  appearance:none; display:inline-flex; justify-content:center; align-items:center; gap:.65em;
+  margin:0; padding:.53em .7em; border:0; border-radius:0; background:none; color:inherit;
+  line-height:inherit; font:inherit; text-shadow:inherit; cursor:pointer; pointer-events:auto;
+  transition:color .17s, transform .17s;
+}
+.papa-ui button:is(:focus,:hover) { color:var(--brass); outline:1px solid var(--brass); outline-offset:1px }
+.papa-ui .pu-icon,.papa-ui .pu-flower { width:1.4em; height:1.4em; display:block; flex-shrink:0 }
+.papa-ui .pu-icon { stroke-width:1.8 }
+.papa-ui .pu-ornament { width:76%; max-width:22em; display:block; margin:auto; color:var(--brass) }
+.papa-ui kbd { border:1px solid; padding:.12em .35em; border-radius:.23em; font:600 .8em/1.15 var(--sans); min-width:1.5em; text-align:center }
+
+/* Cotton thread, warm brass and shadow against a moving courtyard. */
+.papa-ui[data-screen=title] {
+  display:grid; align-items:center;
+  background:linear-gradient(90deg,rgba(5,20,20,.85),rgba(6,22,22,.66) 24%,rgba(5,17,15,.23) 47%,transparent 67%),
+  linear-gradient(0deg,rgba(5,14,14,.4),transparent 30%);
+}
+.papa-ui .pu-title {
+  width:clamp(290px,min(34vw,60vh),760px); margin:var(--pad) 0 var(--pad) max(5.8vw,1.25em);
+  text-align:center; filter:drop-shadow(0 3px 14px #0c1c177d);
+}
+.papa-ui .pu-brand { container-type:inline-size }
+.papa-ui .pu-title h1 {
+  color:#fff4d7; font:400 29cqw/1.11 var(--serif); letter-spacing:.075em;
+  margin:.065em 0 0; padding-left:.075em; text-shadow:0 3px 0 #6b432679,0 2px 18px #0b1b167d;
+}
+.papa-ui .pu-title h1 span {
+  display:block; margin:.1em auto 0; padding-right:.45em; font:400 6.1cqw/1.3 var(--serif);
+  color:#ffe4ae; letter-spacing:.035em; white-space:nowrap;
+}
+.papa-ui .pu-title nav { display:grid; justify-items:center; gap:.15em; margin-top:clamp(26px,8.5vh,155px) }
+.papa-ui .pu-title button { position:relative; min-width:11em; font:400 clamp(20px,2.8vmin,36px)/1.22 var(--serif); }
+.papa-ui .pu-title button .pu-flower {
+  position:absolute; left:-.12em; width:1.08em; color:#ffcb6e; opacity:0; transform:rotate(-45deg);
+  transition:opacity .2s,transform .35s ease-out;
+}
+.papa-ui .pu-title button::before {
+  content:""; position:absolute; inset:0 -.7em; opacity:0;
+  border-block:1px solid #e9b05680; z-index:-1;
+  background:linear-gradient(90deg,transparent,#2d2317c4 28%,#3a311bb5 60%,transparent);
+  mask-image:linear-gradient(90deg,transparent,black 22%,black 78%,transparent);
+}
+.papa-ui .pu-title nav:not(:focus-within) button:first-child, .papa-ui .pu-title button:focus { color:var(--brass); outline:none }
+.papa-ui .pu-title nav:not(:focus-within) button:first-child .pu-flower, .papa-ui .pu-title nav:not(:focus-within) button:first-child::before, .papa-ui .pu-title button:focus .pu-flower,.papa-ui .pu-title button:focus::before { opacity:1; transform:none }
+.papa-ui .pu-title button:hover { outline:none }
+
+/* Health petals are clipped by the fractional heart state. */
+.papa-ui[data-screen=hud] { pointer-events:none; overflow:hidden; text-shadow:0 1px 4px #030806 }
+.papa-ui .pu-fades,.papa-ui .pu-prompt {
+  display:flex; align-items:center; gap:.5em; position:absolute; transition:opacity .4s;
+  color:#fff2ce; filter:drop-shadow(0 2px 2px #0008);
+}
+.papa-ui .pu-fades::before { content:""; position:absolute; inset:-1.1em -1.9em; z-index:-1; background:radial-gradient(ellipse,#071d19c4 10%,transparent 72%) }
+.papa-ui.pu-idle .pu-fades:not(:focus-within) { opacity:0; visibility:hidden }
+.papa-ui .pu-health { top:var(--pad); left:var(--pad); gap:.17em; max-width:44%; flex-wrap:wrap }
+.papa-ui .pu-health span { display:grid; color:#fdd48b; font-size:1.34em }
+.papa-ui .pu-health svg { grid-area:1/1 }
+.papa-ui .pu-health svg:first-child { color:#e1d2a88a; fill:#071e19bd }
+.papa-ui .pu-health svg+svg { color:#ffe6a3; fill:#c9441c; clip-path:inset(0 calc(100% - var(--full)) 0 0) }
+.papa-ui.pu-low .pu-health { opacity:1!important; visibility:visible!important; filter:drop-shadow(0 0 6px #8b220f) }
+.papa-ui .pu-shortcuts { top:calc(var(--pad) - .4em); right:var(--pad) }
+.papa-ui .pu-shortcuts button { gap:.4em; padding:.5em; font-size:.95em }
+.papa-ui .pu-shortcuts kbd { background:#091c19b3 }
+.papa-ui .pu-supplies { bottom:var(--pad); left:var(--pad); font-weight:700 }
+.papa-ui .pu-supplies .pu-icon { color:var(--brass) }
+.papa-ui .pu-prompt { bottom:12%; left:50%; transform:translateX(-50%); font-size:1.1em; padding:.5em 1.5em; background:linear-gradient(90deg,transparent,#091f1cde 18%,#091f1cde 82%,transparent) }
+
+/* Field book and illustrated chart. */
+.papa-ui:not([data-screen=title],[data-screen=hud],[data-screen=dialogue]) {
+  background:radial-gradient(ellipse at 50% 45%,rgba(15,41,36,.92),rgba(6,21,19,.98));
+}
+.papa-ui .pu-book {
+  display:flex; flex-direction:column; width:min(92%,72em); min-height:100%;
+  margin:auto; gap:1.2em; padding:var(--pad) 0;
+}
+.papa-ui .pu-book header,.papa-ui .pu-book footer,.papa-ui .pu-book nav { display:flex; align-items:center; gap:.95em }
+.papa-ui .pu-book header { width:100%; color:var(--brass); justify-content:center }
+.papa-ui .pu-book header h2 { font:400 2em/1.15 var(--serif); white-space:nowrap }
+.papa-ui .pu-book header .pu-flower { font-size:1.22em }
+.papa-ui .pu-book header::before,.papa-ui .pu-book header::after {
+  content:""; flex:1; height:4px; border-block:1px solid #dcb46498;
+  mask-image:linear-gradient(90deg,transparent,#000);
+}
+.papa-ui .pu-book header::after { transform:scaleX(-1) }
+.papa-ui .pu-book footer { justify-content:space-between; flex-wrap:wrap }
+.papa-ui button[aria-current] { color:var(--brass); border-bottom:2px solid }
+.papa-ui .pu-content { flex:1; display:flex; align-items:center; justify-content:center }
+.papa-ui .pu-leaf { text-align:center; max-width:min(92%,31em); font:400 1.4em/1.45 var(--serif) }
+.papa-ui .pu-leaf h3 { margin:1em 0 .4em; font:400 1.45em var(--serif); color:var(--brass) }
+.papa-ui .pu-leaf .pu-icon { margin:1.25em auto 0; color:var(--brass) }
+.papa-ui .pu-map { width:min(100%,103vh); text-align:center }
+.papa-ui .pu-map div { display:inline-flex; align-items:center; gap:.6em; margin:.7em 0 0; font-family:var(--serif) }
+.papa-ui .pu-chart {
+  display:block; width:100%; color:#344531; background:radial-gradient(ellipse at 43% 35%,#faedc5,#e4d7ad 60%,#c9ac74);
+  outline:1px solid #76562787; outline-offset:-6px; box-shadow:inset 0 0 30px #674c1f44, 0 7px 24px #030e0e80;
+}
+.papa-ui .pu-chart text {
+  fill:#282d22; stroke:#f6e6bd; stroke-width:4px; paint-order:stroke;
+  font:600 21px var(--serif); text-anchor:middle; text-shadow:none;
+}
+.papa-ui .pu-bag,.papa-ui .pu-settings { width:min(100%,31em) }
+.papa-ui .pu-bag>div,.papa-ui .pu-settings button {
+  display:flex; align-items:center; justify-content:space-between; gap:1em;
+  padding:1em; width:100%; border-block-end:1px solid #ffd58255;
+}
+.papa-ui .pu-bag dt { display:flex; align-items:center; gap:.8em; font:400 1.26em var(--serif) }
+.papa-ui .pu-bag .pu-icon,.papa-ui .pu-settings span { color:var(--brass) }
+.papa-ui .pu-bag dd { font-weight:700 }
+.papa-ui .pu-album { display:flex; gap:min(4vw,2.5em); flex-wrap:wrap; justify-content:center; max-width:100% }
+.papa-ui .pu-album button {
+  display:flex; flex-direction:column; padding:.65em .65em 1.5em; width:clamp(162px,23vw,16em);
+  color:#382410; background:#f1dfba; border:1px solid #f9eece; text-shadow:none;
+  box-shadow:inset 0 0 22px #9e742742, 0 8px 12px #050e0c66;
+}
+.papa-ui .pu-album b { font:400 1.24em var(--serif) }
+.papa-ui .pu-album button:focus,.papa-ui .pu-album button:hover { transform:translateY(-.4em); outline:2px solid var(--brass); outline-offset:.3em }
+.papa-ui .pu-photo { width:100%; aspect-ratio:1; background:linear-gradient(25deg,#192c28,#486759); display:grid; place-items:center; color:var(--brass); margin-bottom:.5em }
+.papa-ui .pu-photo .pu-flower { width:40%; height:auto; opacity:.7 }
+.papa-ui .pu-photo img { width:100%; height:100%; object-fit:contain }
+
+/* Dialogue grows upward rather than cropping the last line. */
+.papa-ui[data-screen=dialogue] { background:linear-gradient(0deg,#041713de,transparent 42%); display:flex; align-items:flex-end }
+.papa-ui .pu-dialogue {
+  text-align:center; width:100%; background:linear-gradient(90deg,transparent,#061d19dc 17%,#061d19dc 83%,transparent);
+  padding:1em 10% 1.45em; max-height:100%; overflow:auto;
+}
+.papa-ui .pu-dialogue strong { display:block; color:var(--brass); font:400 1.34em var(--serif) }
+.papa-ui .pu-dialogue p { font-size:calc(var(--pu-sub) * 1.22); line-height:1.45; margin:.4em auto .65em; max-width:44em; overflow-wrap:anywhere }
+.papa-ui .pu-dialogue button { padding:.3em .55em }
+
+@media (max-aspect-ratio: 1/1) {
+  .papa-ui[data-screen=title] { background:linear-gradient(0deg,#061914d9,transparent 53%,#061915c4); align-items:stretch }
+  .papa-ui .pu-title { display:flex; flex-direction:column; justify-content:space-between; width:min(80%,25em); margin:6vh auto }
+  .papa-ui .pu-title nav { margin-top:2em }
+}
+@media (max-width:740px) {
+  .papa-ui .pu-book footer { justify-content:center; gap:.5em }
+  .papa-ui .pu-book nav { gap:.5em; flex-wrap:wrap; justify-content:center }
+  .papa-ui .pu-book nav button { flex-direction:column; gap:.15em; padding:.4em }
+  .papa-ui .pu-book header h2 { font-size:1.6em }
+  .papa-ui .pu-shortcuts { gap:0 }
+  .papa-ui .pu-shortcuts kbd { display:none }
+  .papa-ui .pu-health span { font-size:1em }
+  .papa-ui .pu-map { overflow:auto }
+  .papa-ui .pu-chart { min-width:540px }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  .papa-ui .pu-title { width:min(42vw,260px); margin-block:14px }
+  .papa-ui .pu-title nav { margin-top:1em }
+  .papa-ui .pu-title button { padding-block:.33em; font-size:17px }
+}
+@media (prefers-reduced-motion:reduce) {
+  .papa-ui *,.papa-ui *::before { transition:none!important; animation:none!important }
+  .papa-ui .pu-album button:is(:focus,:hover) { transform:none }
+}
+.papa-ui.pu-still *,.papa-ui.pu-still *::before { transition:none!important; animation:none!important }
+.papa-ui.pu-still .pu-album button:is(:focus,:hover) { transform:none }
+.papa-ui .pu-dialogue [data-act^=choice-] { margin:.3em; font-size:var(--pu-sub) }
+.papa-ui .pu-dialogue [data-act^=choice-] .pu-flower { width:1em; opacity:0 }
+.papa-ui .pu-dialogue [data-act^=choice-]:focus .pu-flower { opacity:1 }
