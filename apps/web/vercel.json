@@ -1,3 +1,0 @@
-{
-  "buildCommand": "node papa-ui/export-preview.mjs && npm run build"
-}
