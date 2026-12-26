@@ -61,3 +61,7 @@ To repeat captures with the project’s Playwright and an installed Chromium bro
 ```sh
 FRAMES=60 node apps/web/papa-ui/capture.mjs /tmp/papa-captures
 ```
+
+### Mobile controls
+
+On touch devices the preview selects Low quality by default; use `?quality=high` to opt in. Start the journey and use the left joystick to walk, drag the right side of the view to turn, and tap Interact, Attack, Guard or Item. Menu opens the journal. Next view switches between the three review stops. Controls release on cancellation, focus loss or menu changes. Keyboard controls remain available.
