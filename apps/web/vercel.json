@@ -1,0 +1,7 @@
+{
+  "framework": null,
+  "installCommand": "echo Using prebuilt PAPA assets",
+  "buildCommand": "echo Serving prebuilt PAPA preview",
+  "outputDirectory": "public",
+  "cleanUrls": false
+}
