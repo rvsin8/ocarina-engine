@@ -4,6 +4,8 @@
  */
 export type ItemId = 'disc' | 'lantern';
 export interface SaveData {
+  /** Completed walks between canal gates, discarded on leaving the portrait. */
+  gateWalks?: number[][];
   v: 3; hero: string; scene: string; spawn: string;
   health: number; maxHealth: number; coins: number; heartBits: number;
   items: ItemId[]; equipped: ItemId | null; snacks: number;
