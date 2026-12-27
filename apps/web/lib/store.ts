@@ -10,7 +10,7 @@ export interface Hud {
 export interface Talk { who: string; text: string; shown: number; done: boolean; choices: string[]; choice: number }
 export interface Toast { id: number; text: string; sub?: string; icon?: string }
 interface UI {
-  screen: Screen; hud: Hud; talk: Talk | null; toasts: Toast[]; banner: { id: number; text: string } | null; settings: Settings; debug: boolean; error: string; quality: QualityId; loading: number; slot: number;
+  screen: Screen; hud: Hud; talk: Talk | null; toasts: Toast[]; banner: { id: number; text: string } | null; settings: Settings; debug: boolean; error: string; quality: QualityId; loading: number; loadStatus: string; slot: number;
   set: (p: Partial<UI>) => void;
 }
 export const EMPTY_HUD: Hud = { health: 16, maxHealth: 16, coins: 0, snacks: 0, heartBits: 0, keys: 0, bossKey: false, item: null, items: '', prompt: '', armed: false, objective: '', scene: '', device: 'kbm', boss: -1, cinematic: false };
@@ -18,4 +18,4 @@ const KEY = 'ocarina-engine/settings';
 export const loadSettings = (): Settings => { try { return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>) }; } catch { return DEFAULTS; } };
 export const saveSettings = (s: Settings) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode: settings last for this visit */ } };
 /** Mirror of what the interface shows. The simulation never reads it. */
-export const useUI = create<UI>((set) => ({ screen: 'boot', hud: EMPTY_HUD, talk: null, toasts: [], banner: null, settings: DEFAULTS, debug: false, error: '', quality: 'high', loading: 0, slot: 0, set }));
+export const useUI = create<UI>((set) => ({ screen: 'boot', hud: EMPTY_HUD, talk: null, toasts: [], banner: null, settings: DEFAULTS, debug: false, error: '', quality: 'high', loading: 0, loadStatus: 'Preparing the scene…', slot: 0, set }));

@@ -6,7 +6,7 @@ const PAL = { day: ['#2f78c9', '#8fc4e8', '#d9e9ec', '#fff6e0', '#e9f1f6', '#a9b
 /** Sky dome, sun, ambient light, fog and the reflection probe for one scene. */
 export class Atmosphere {
   readonly group = new THREE.Group(); readonly sun: THREE.DirectionalLight; readonly hemi: THREE.HemisphereLight; readonly fog: THREE.Fog; readonly dome: THREE.Mesh; private env: THREE.Texture | null = null; private dir = new THREE.Vector3();
-  constructor(readonly def: Env, gl: THREE.WebGLRenderer, shadow: { size: number; radius: number }) {
+  constructor(readonly def: Env, gl: THREE.WebGLRenderer, shadow: { size: number; radius: number }, reflections = true) {
     const s = def.sun, d = this.dir.set(Math.sin(s.az) * Math.cos(s.el), Math.sin(s.el), Math.cos(s.az) * Math.cos(s.el)).normalize(); look.uSunDir.value.copy(d); look.uFogSun.value.set(def.fog.sun); look.uRim.value.set(def.ambient.sky); look.uWind.value = def.wind ?? 0; look.uFill.value.set(def.sky === 'cave' ? '#a9b4d6' : def.sky === 'dusk' ? '#6a5f86' : '#fff0d6').multiplyScalar(def.sky === 'cave' ? 0.62 : def.sky === 'dusk' ? 0.4 : 0.16);
     this.sun = new THREE.DirectionalLight(s.color, s.power); this.sun.castShadow = shadow.size > 0; this.radius = def.sky === 'cave' ? 460 : shadow.radius; const c = this.sun.shadow; c.mapSize.set(shadow.size || 1, shadow.size || 1); Object.assign(c.camera, { left: -this.radius, right: this.radius, top: this.radius, bottom: -this.radius, near: 10, far: 4200 }); c.bias = -0.0004; c.normalBias = 1.1; c.radius = 2.2; c.intensity = def.sky === 'cave' ? 0.75 : 1; this.group.add(this.sun, this.sun.target);
     this.hemi = new THREE.HemisphereLight(def.ambient.sky, def.ambient.ground, def.ambient.power * 1.15); this.group.add(this.hemi); this.fog = new THREE.Fog(def.fog.color, def.fog.near, def.fog.far);
@@ -21,6 +21,8 @@ void main(){ vec3 d = normalize(vD); if (cave > .5) { gl_FragColor = vec4(mix(fo
   if (stars > .5) { vec2 g = d.xz / (d.y + .35) * 90.; float r = h(floor(g)); c += vec3(.9, .95, 1.) * smoothstep(.988, 1., r) * smoothstep(.45, .0, length(fract(g) - .5)) * (.5 + .5 * sin(uTime * 2. + r * 400.)) * smoothstep(.12, .5, y) * (1. - k); } }
  c += glow * smoothstep(.9994, .9997, s) * 5. * (1. - uLow); c = mix(c, fogc, smoothstep(.03, -.06, d.y)); gl_FragColor = vec4(uHdr > .5 ? dIn(c) + max(c - 1., 0.) * 2. : c, 1.); }` });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mat); this.dome.frustumCulled = false; this.dome.renderOrder = -100; this.group.add(this.dome);
+    // Low/probe startup must not synchronously compile a six-face reflection probe.
+    if (!reflections) return;
     const pm = new THREE.PMREMGenerator(gl), sc = new THREE.Scene(), m2 = mat.clone(); m2.depthTest = false; (m2.uniforms.uLow as THREE.IUniform).value = 1; m2.uniforms.uHdr = { value: 0 }; m2.vertexShader = 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position * 10., 1.); }'; sc.add(new THREE.Mesh(this.dome.geometry, m2)); if (def.sky === 'cave') { for (const [x, y, z, c2, k] of [[4, 2, 3, '#ffb36b', 3], [-4, 1, -2, '#7fb4ff', 2]] as const) { const q = new THREE.Mesh(new THREE.SphereGeometry(1.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(c2).multiplyScalar(k) })); q.position.set(x, y, z); sc.add(q); } } this.env = pm.fromScene(sc, 0, 0.1, 50).texture; pm.dispose(); m2.dispose();
   }
   private radius: number;
