@@ -1,33 +1,19 @@
 import * as THREE from 'three';
-import { gradeHills, sunAngle, contact } from './light.js';
+import { gradeHills, sunAngle, contact, lantern } from './light.js';
 import { look } from '@engine/rendering/look';
 import { dressPapa } from './hero.js';
 import { courtyard } from './courtyard.js';
 import { countryside } from './landscape.js';
+import { createKit, groves } from './groves.js';
+import { canalAgrees, canalZ, onBridge } from './layout.js';
+import { masonry } from './masonry.js';
+import { soil, sward, stones } from './land.js';
+import { water } from './water.js';
+import { bridge } from './bridge.js';
+import { detail } from './detail.js';
+import { people } from './skin.js';
 
-// Patch only the active renderer. Preserve all stock shader injections and references.
-function weather(material,kind,night){
-  const before=material.onBeforeCompile, key=material.customProgramCacheKey;
-  const wet = ['stone','cobble','tile'].includes(kind);
-  const oldNormal=material.normalScale.clone();
-  material.normalScale.setScalar(wet?.72:.87);
-  material.customProgramCacheKey=()=>key.call(material)+':karwal:'+kind+night;
-  material.onBeforeCompile=function(shader,renderer){
-    before.call(this,shader,renderer);
-    const field = `float patina = vn3(vWPos*.033)*.6+vn3(vWPos*.11)*.3+vn3(vWPos*.44)*.1;`;
-    const surface= wet ? `
-      float slick = smoothstep(.40,.61,patina)*smoothstep(.45,.89,abs(normalize(cross(dFdx(vWPos),dFdy(vWPos))).y));
-      diffuseColor.rgb *= mix(vec3(.95,.94,.97),vec3(.45,.55,.62),slick);
-      roughnessFactor = mix(.85,.24,slick);` : `
-      float scuff=smoothstep(.20,.63,patina+min(.26,max(0.,vWPos.y)*.003));
-      diffuseColor.rgb *= mix(vec3(.49,.40,.32),vec3(1.03,.99,.89),scuff);
-      roughnessFactor = mix(.76,.99,scuff);`;
-    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
-      '#include <roughnessmap_fragment>\n'+field+surface);
-  };
-  material.needsUpdate=true;
-  return ()=>{material.normalScale.copy(oldNormal);material.onBeforeCompile=before;material.customProgramCacheKey=key;material.needsUpdate=true;};
-}
+const within=(root,o)=>{for(;o;o=o.parent)if(o===root)return true;return false;};
 
 // Match the hero by the loaded geometry, independent of actor ordering and ids.
 function heroRoot(world,id){
@@ -46,23 +32,25 @@ function heroRoot(world,id){
 }
 
 /** Mount after WorldRenderer.ready. Detach before replacing a scene or quality preset. */
-export function mountArt(world, game, quality='high'){
+export function mountArt(world, game, quality='high', shared=null){
   const {scene}=world, data=game.scene;
   if(!['village','field'].includes(game.sceneId)) return {update(){},dispose(){}};
   const dusk=data.env.sky==='dusk', field=game.sceneId==='field';
-  const undo=[],layers=[];
+  const undo=[],layers=[],frames=[];
+  // The kit (atlas, grown meshes, distance cards) can outlive one scene. Without an owner it is ours.
+  const kit=shared??createKit(world.gl,quality);
   const change=(obj,key,value)=>{const old=obj[key];obj[key]=value;undo.push(()=>obj[key]=old);};
   const tint=(color,value)=>{const old=color.clone();color.set(value);undo.push(()=>color.copy(old));};
   const dir=new THREE.Vector3(field?.64:-.56,dusk?.17:field?.24:.56,field?.74:.75).normalize();
   scene.traverse(o=>{
     if(o.isHemisphereLight){
-      tint(o.color,dusk?'#a8bdff':'#a9d7ff');
+      tint(o.color,dusk?'#8fa6f5':'#a9d7ff');
       tint(o.groundColor,dusk?'#ad705e':'#c99165');
-      change(o,'intensity',dusk?1.42:1.03);
+      change(o,'intensity',dusk?1.18:1.03);
     }
     if(o.isDirectionalLight){
       tint(o.color,dusk?'#ffb16c':'#ffe2a3');
-      change(o,'intensity',dusk?1.44:4.1);
+      change(o,'intensity',dusk?1.16:4.1);
     }
     const u=o.material?.uniforms;
     if(u?.zen && u?.mid && u?.glow){
@@ -72,12 +60,16 @@ export function mountArt(world, game, quality='high'){
       change(u.uSun,'value',dir);
     }
     if(u?.deep && u?.shal) {
-      tint(u.deep.value,dusk?'#152855':'#126077');
-      tint(u.shal.value,dusk?'#535691':'#54c7b9');
+      tint(u.deep.value,dusk?'#1b2a52':'#256a66');
+      tint(u.shal.value,dusk?'#535691':'#6db3a0');
     }
   });
   change(look.uSunDir,'value',dir);
   undo.push(sunAngle(scene,dir));
+  // Level of detail follows the camera that is really about to draw, after the engine has placed it.
+  const before=scene.onBeforeRender;
+  scene.onBeforeRender=function(gl,s,camera,target){before.call(this,gl,s,camera,target);for(const f of frames)f(camera);};
+  undo.push(()=>{scene.onBeforeRender=before;});
   tint(look.uRim.value,dusk?'#ffd395':'#fff1cf');
   tint(look.uFogSun.value,dusk?'#b97e84':field?'#afb4cf':'#ffdfad');
   if(scene.fog) {
@@ -85,25 +77,36 @@ export function mountArt(world, game, quality='high'){
     change(scene.fog,'near',field?620:480);
     change(scene.fog,'far',field?4580:3470);
   }
-  // Use the sky-probe reflection for selectively damp surfaces.
-  const names=['cobble','tile','stone','brick','plaster','timber'];
-  const visited=new Set();
+  const visited=new Set(), high=quality==='high';
   scene.traverse(o=>{
     const m=o.material;
     if(!m?.isMeshStandardMaterial||visited.has(m))return;
-    if(o.geometry?.attributes.splat || (o.isInstancedMesh && m.customProgramCacheKey().startsWith('look:') && (m.map?.image?.src?.includes('c-pine') || m.map?.image?.src?.includes('bark') || m.customProgramCacheKey().includes('core')))){visited.add(m);undo.push(gradeHills(m,dusk));return;}
-    const path=m.map?.image?.src||'';
-    const name=names.find(k=>path.endsWith('/tex/'+k+'.webp'));
-    if(name){visited.add(m);undo.push(weather(m,name,dusk));}
+    visited.add(m);
+    const key=m.customProgramCacheKey();
+    if(o.geometry?.attributes.splat){undo.push(soil(m,{field,brick:kit.brick,high,night:dusk}));undo.push(gradeHills(m,dusk));}
+    else if(key.startsWith('look:grass'))undo.push(sward(m,{field,night:dusk}));
   });
+  undo.push(stones(world,data));
+  undo.push(masonry(world,{field,brick:kit.brick,night:dusk,bridge:onBridge}));
+  // Everything drawn from the canal's curve waits on the real ground agreeing with it.
+  const canal=field&&canalAgrees(data);
+  if(canal||!field)undo.push(water(world,{field,night:dusk,high,ripple:kit.ripple,brick:kit.brick}));
+  if(canal){const span=bridge(scene,{brick:kit.brick});undo.push(()=>span.dispose());}
   const hero=heroRoot(world,game.save.hero);
-  if(hero) layers.push(dressPapa(hero,quality));
+  if(hero) layers.push(dressPapa(hero,{quality,crease:kit.ripple}));
   if(!field) layers.push(courtyard(scene,data,quality));
+  layers.push(groves(world,data,{kit,canal:canal?canalZ:null,frames}));
   layers.push(countryside(scene,data,quality),contact(scene,game));
+  if(dusk)lantern(world,frames,9);
+  let sun=null;scene.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)sun=o;});
+  // Round faces sat inside their own blurred shadow, which showed as a fine screen-door pattern.
+  if(sun){const texel=sun.shadow.camera.right*2/sun.shadow.mapSize.x;change(sun.shadow,'normalBias',Math.max(1.6,1.9*texel));change(sun.shadow,'radius',1.5);}
+  const lod=detail(world,{high,frames,sun,dress:m=>m.material.isMeshStandardMaterial&&!(hero&&within(hero,m))?people(m):null});if(hero)lod.hero=hero;layers.push({update(){},dispose:()=>lod.dispose()});
   let active=true;
   return {
     heroAttached:!!hero,
+    settle:()=>lod.settle(),
     update(seconds){if(active)for(const l of layers)l.update(seconds);},
-    dispose(){if(!active)return; active=false;for(const l of layers)l.dispose();undo.reverse().forEach(fn=>fn());}
+    dispose(){if(!active)return; active=false;for(const l of layers)l.dispose();undo.reverse().forEach(fn=>fn());if(!shared)kit.dispose();}
   };
 }
