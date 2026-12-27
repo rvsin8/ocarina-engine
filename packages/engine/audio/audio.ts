@@ -33,6 +33,19 @@ export class AudioEngine {
     if (!this.ctx || this.ctx.state !== 'running') return; let g = gain, pan = 0; if (pos) { const dx = pos.x - this.ear.x, dz = pos.z - this.ear.z, d = Math.hypot(dx, dz, pos.y - this.ear.y); if (d > 1300) return; g *= 1 / (1 + (d / 330) ** 1.7); pan = Math.max(-0.7, Math.min(0.7, -(dx * Math.cos(this.earYaw) - dz * Math.sin(this.earYaw)) / 420)); } if (g < 0.012) return; const o = this.out(g, pan), v = pitch * (0.95 + this.rnd() * 0.1), T = (t: Tone, k = v) => this.tone(o, t, k), H = (h: Hiss, k = v) => this.hiss(o, h, k); this.played++;
     const [a, b] = id.split('.') as [string, string | undefined];
     switch (a) {
+      case 'canal':
+        if (b === 'knock') {
+          T({ f: 315, to: 168, d: .135, type: 'triangle', g: .48 });
+          H({ d: .035, f: 1460, q: 2, g: .32 });
+        } else {
+          H({ d: .85, f: 660, to: 1250, q: .7, g: .24, a: .13 });
+          for (let j = 0; j < 5; j++) {
+            const pitch = 260 + this.rnd() * 180;
+            this.voice(o, pitch, pitch * 1.52, .52, .033, [740, 1240]);
+            H({ d: .05, f: 1450, g: .15, at: this.rnd() * .55 });
+          }
+        }
+        break;
       case 'step': case 'land': { const m = b ?? 'dirt', L = a === 'land' ? 1.9 : 1; if (m === 'grass') { H({ d: 0.09, f: 2600, to: 1100, q: 0.6, g: 0.2 * L }); } else if (m === 'wood') { T({ f: 190, to: 95, d: 0.07, type: 'triangle', g: 0.24 * L }); H({ d: 0.03, f: 1500, g: 0.08 * L }); } else if (m === 'stone' || m === 'metal') { H({ d: 0.045, f: m === 'metal' ? 4200 : 2300, q: 1.4, g: 0.17 * L }); T({ f: 130, to: 70, d: 0.05, g: 0.16 * L }); } else if (m === 'water') H({ d: 0.16, f: 900, to: 2400, q: 1.2, g: 0.2 * L }); else H({ d: 0.09, f: 900, to: 380, q: 0.8, g: 0.17 * L }); if (a === 'land') T({ f: 105, to: 46, d: 0.13, g: 0.4 }); break; }
       case 'roll': H({ d: 0.34, f: 480, to: 1100, q: 0.7, g: 0.24, a: 0.08 }); T({ f: 95, to: 50, d: 0.16, g: 0.25, at: 0.12 }); break; case 'whoosh': H({ d: 0.2, f: 700, to: 2200, q: 1.4, g: 0.16, a: 0.06 }); break; case 'bonk': T({ f: 170, to: 60, d: 0.2, type: 'triangle', g: 0.55 }); H({ d: 0.08, f: 700, g: 0.3 }); break; case 'grab': H({ d: 0.07, f: 1300, g: 0.2 }); T({ f: 160, to: 110, d: 0.06, g: 0.2 }); break;
       case 'splash': H({ d: 0.55, f: 1900, to: 420, q: 0.6, g: 0.45, a: 0.01 }); H({ d: 0.3, f: 500, to: 1500, q: 1, g: 0.2, at: 0.1 }); break; case 'swim': H({ d: 0.3, f: 520, to: 1100, q: 1.2, g: 0.15, a: 0.09 }); break;

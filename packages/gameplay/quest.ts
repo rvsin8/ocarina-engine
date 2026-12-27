@@ -8,6 +8,7 @@ export const quest = {
 };
 const inScene = (s: SaveData, scene: string, f: string) => s.flags[scene]?.includes(f) ?? false;
 export function objective(s: SaveData): string {
+  if (s.scene.startsWith('gate-')) return 'Who Held the Gate?   ·   C / R3 for checkpoint or return to portrait';
   if (s.won) return 'The ember is home. Enjoy the festival.';
   if (!quest.has(s, 'started')) return 'Ask the host beside the Great Lantern what went wrong.';
   const a = inScene(s, 'field', 'sunA'), b = inScene(s, 'field', 'sunB');

@@ -99,7 +99,7 @@ export class PushBlock extends Actor<Play> {
     if (this.left > 0) { const d = Math.min(this.left, 1.9); this.left -= d; const v = fromYaw(this.dir, d); this.pos.x += v.x; this.pos.z += v.z; this.mover.moveTo(this.pos); if (++this.step % 6 === 0) p.sfx('block.grind', this.pos, 0.7); if (this.left <= 0) this.delay = 4; }
     else if (this.delay > 0) this.delay--; const f = p.col.floor(this.pos.x, this.pos.y + 4, this.pos.z); void f;
   }
-  private shove(yaw: number, p: Play) {
+  shove(yaw: number, p: Play) {
     if (this.left > 0) return true; if (this.delay > 0) return false; const q = Math.round(yaw / (Math.PI / 2)) * (Math.PI / 2), c = { ...this.pos, y: this.pos.y + 20 }, r = this.size / 2;
     for (const s of [-r * 0.8, 0, r * 0.8]) { const o = fromYaw(q + Math.PI / 2, s), a = fromYaw(q, r + 1), b = fromYaw(q, r + this.unit + 1); if (p.col.ray({ x: c.x + o.x + a.x, y: c.y, z: c.z + o.z + a.z }, { x: c.x + o.x + b.x, y: c.y, z: c.z + o.z + b.z })) return false; }
     const n = fromYaw(q, this.unit), f = p.col.floor(this.pos.x + n.x, this.pos.y + 8, this.pos.z + n.z); if (!f || Math.abs(f.point.y - this.pos.y) > 6) return false; this.dir = q; this.left = this.unit; return true;
