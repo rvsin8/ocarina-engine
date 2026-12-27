@@ -66,9 +66,9 @@ export class Session {
   frame(dt: number) {
     const w = this.world, g = this.game; if (!w) return; const real = dt; dt = Math.min(dt, 0.25); this.frames++; this.frameMs += (real * 1000 - this.frameMs) * 0.08; this.worst = Math.max(this.worst * 0.985, real * 1000); this.fps = 1000 / this.frameMs;
     const screen = ui().screen, live = screen === 'play', menu = screen === 'title' || screen === 'slots'; this.input?.poll(dt); g.camera.follow = this.input?.lastDevice === 'pad' ? 1 : FOLLOW_KEYS; if (w.ready || !live) this.alpha = g.frame(dt, live ? () => this.latch.consume() : neutralInput); w.view = this.shot ?? (menu ? this.menuShot : null); for (const e of g.events.drain()) this.event(e as never, menu, w);
-    w.render(g, this.alpha, dt, live && w.ready ? this.latch.pendingLook : { x: 0, y: 0 });
+    w.render(g, this.alpha, dt, live && w.ready ? this.latch.pendingLook : { x: 0, y: 0 }, menu);
     if (w.warmup.phase === 'failed') { ui().set({ screen: 'error', error: w.warmup.error }); return; }
-    const status = w.warmup.phase === 'assets' ? `Loading scene assets (${this.assets.loaded}/${this.assets.pending} requests settled)` : w.warmup.phase === 'frames' ? 'Preparing the first frames…' : '';
+    const status = w.warmup.phase === 'assets' ? `Loading scene assets (${this.assets.loaded}/${this.assets.pending} requests settled)` : w.warmup.phase === 'frames' ? 'Preparing the first frames…' : menu && this.assets.loaded < this.assets.pending ? 'The village is gathering…' : '';
     if (ui().loadStatus !== status) ui().set({ loadStatus: status });
     const c = w.camera; if (live) { c.getWorldDirection(D); this.audio.listener(c.position, Math.atan2(D.x, D.z)); }
     const want = Math.max(g.fade, w.ready ? 0 : 1); this.veil = want >= 1 ? 1 : want > this.veil ? want : Math.max(want, this.veil - dt * 2.4); if (this.curtain) { this.curtain.style.opacity = this.veil.toFixed(3); this.curtain.dataset.wait = String(!w.ready); }
