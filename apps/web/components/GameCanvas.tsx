@@ -4,7 +4,7 @@ import type { PerspectiveCamera } from 'three';
 import { QUALITY } from '@engine/rendering/quality';
 import type { Session } from '@web/lib/session';
 import { useUI } from '@web/lib/store';
-const renderError = (e: unknown) => useUI.getState().set({ screen: 'error', error: e instanceof Error ? e.message : String(e) });
+const renderError = (e: unknown) => { console.error(e); useUI.getState().set({ screen: 'error', error: e instanceof Error ? e.message : String(e) }); };
 class RenderBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
@@ -23,7 +23,7 @@ function Stage({ session }: { session: Session }) {
 export function GameCanvas({ session }: { session: Session }) {
   const q = useUI((s) => s.quality), top = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 2);
   return (
-    <RenderBoundary><Canvas flat shadows="percentage" className="view" dpr={Math.min(QUALITY[q].dpr, Math.max(top, QUALITY[q].dpr < 1 ? 1 : top))} gl={{ antialias: true, powerPreference: 'high-performance', stencil: false }} onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', () => useUI.getState().set({ screen: 'error', error: 'The graphics driver reset. Reload the page to continue from your last save.' })); }}>
+    <RenderBoundary><Canvas flat shadows="percentage" className="view" dpr={Math.min(QUALITY[q].dpr, Math.max(top, QUALITY[q].dpr < 1 ? 1 : top))} gl={{ antialias: true, powerPreference: 'high-performance', stencil: false }} onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', () => { if (useUI.getState().screen === 'error') return; useUI.getState().set({ screen: 'error', error: 'The graphics driver reset. Reload the page to continue from your last save.' }); }); }}>
       <Stage session={session} />
     </Canvas></RenderBoundary>
   );

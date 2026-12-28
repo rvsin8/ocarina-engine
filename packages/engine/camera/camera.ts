@@ -49,6 +49,7 @@ export class CameraController {
   private clear = 210;
   private side = 1; private modeTicks = 0; private freeTicks = 0; private lookX = 0; private lookY = 0;
   private wantDist = 210; private userZoom = 1;
+  /** For anyone who is unwell with it: no shake, and the horizon stays level. */ calm = false;
   private shakePow = 0; private shakeLeft = 0; private shakeLen = 1;
   /** Scenes scale distances down for interiors. */
   roomScale = 1;
@@ -192,12 +193,12 @@ export class CameraController {
       dist: lerp(a.dist, b.dist, alpha), fov: lerp(a.fov, b.fov, alpha), roll: lerp(a.roll, b.roll, alpha),
     };
     const eye = eyeOf(s, s.dist);
-    if (this.shakeLeft > 0) {
+    if (this.shakeLeft > 0 && !this.calm) {
       const k = this.shakePow * (this.shakeLeft / this.shakeLen);
       const ox = Math.sin(time * 61) * k, oy = Math.sin(time * 83 + 1) * k;
       eye.x += Math.cos(s.yaw) * ox; eye.z -= Math.sin(s.yaw) * ox; eye.y += oy; s.at.y += oy * 0.6;
     }
-    return { eye, at: s.at, fov: s.fov, roll: s.roll, yaw: s.yaw, pitch: s.pitch, dist: s.dist };
+    return { eye, at: s.at, fov: s.fov, roll: this.calm ? 0 : s.roll, yaw: s.yaw, pitch: s.pitch, dist: s.dist };
   }
 }
 function copyState(d: State, s: State) { copy(d.at, s.at); d.yaw = s.yaw; d.pitch = s.pitch; d.dist = s.dist; d.fov = s.fov; d.roll = s.roll; }

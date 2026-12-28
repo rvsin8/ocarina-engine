@@ -199,7 +199,7 @@ export function court(festival: boolean) {
       walk(child, at(x, pl.z - 9), 3.8);
       if (pl.z < home && distXZ(child.pos, pl) < 95) {
         quest.set(p.save, 'who-held-the-gate');
-        leave(p);
+        leave(p, true);
       }
     }
   };

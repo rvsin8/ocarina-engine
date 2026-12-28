@@ -29,6 +29,7 @@ export class Game implements Play {
   sceneId = ''; scene!: SceneData; phase: Phase = 'play'; fade = 0; private fadeTicks = 0; private pending: { scene: string; spawn: string } | null = null;
   readonly loop: FixedLoop; private frameInput: () => InputFrame = neutralInput;
   /** Remaining frozen ticks after a heavy contact. */ private stop = 0;
+  panel: import('./papa/panel').Panel | null = null; hint: string | null = null;
   paused = false; cutscene: { ticks: number; run: (g: Game, t: number) => boolean } | null = null;
   /** Bumped on every scene change so renderers know to rebuild. */ sceneVersion = 0;
   stats = { simMs: 0, simMax: 0 };
@@ -43,7 +44,7 @@ export class Game implements Play {
   // ---------------------------------------------------------------- scene flow
   private load(id: string, spawn: string) {
     const make = this.scenes[id]; if (!make) throw new Error(`unknown scene ${id}`);
-    this.actors.clear(this); this.col?.dispose(); this.hits.clear(); this.temp.clear(); this.dialogue = new DialogueRunner(); this.cutscene = null;
+    this.actors.clear(this); this.col?.dispose(); this.hits.clear(); this.temp.clear(); this.dialogue = new DialogueRunner(); this.cutscene = null; this.panel = null; this.hint = null;
     this.save.scene = id; this.save.spawn = spawn; this.sceneId = id;
     this.scene = make(this.save); this.col = new CollisionWorld(); loadCollision(this.scene, this.col);
     const s = this.scene.spawns[spawn] ?? Object.values(this.scene.spawns)[0];
@@ -67,6 +68,7 @@ export class Game implements Play {
   saveGame(): boolean { this.save.health = this.player.health; const ok = this.store?.write(this.slot, this.save) ?? false; if (ok) this.events.push({ t: 'saved' }); return ok; }
 
   // ---------------------------------------------------------------- output
+  music(id: string) { this.events.push({ t: 'music', id }); }
   sfx(id: string, pos?: Vec3, gain?: number, pitch?: number) { this.events.push({ t: 'sfx', id, pos: pos && clone(pos), gain, pitch }); }
   fx(id: string, pos: Vec3, o: { yaw?: number; scale?: number; color?: string } = {}) { this.events.push({ t: 'fx', id, pos: clone(pos), ...o }); }
   say(lines: Line[], done: (() => void) | null = null) { this.dialogue.start(lines, null, done); }

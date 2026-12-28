@@ -39,20 +39,22 @@ const ROCK = 'vec3 cr = texture2D(tR, vWPos.zy / 260.).rgb * aw.x + texture2D(tR
 const TWO = 'return mix(texture2D(t, u).rgb, texture2D(t, u * .23 + .37).rgb, k);';
 
 /** Ground: warm clay instead of grey crag, tilled strips, brick canal lining, soft worn paths. */
-export function soil(material, { field, brick, high, night }) {
-  return extend(material, `karwal-soil${field}${high}${night}`, s => {
+export function soil(material, { field, brick, high, night, silt = false }) {
+  return extend(material, `karwal-soil${field}${high}${night}${silt}`, s => {
     s.uniforms.uBrick = { value: brick };
     let f = after(s.fragmentShader, 'common', 'vec3 kTilt = vec3(0.);' + (field ? LAND : '')).replace('void main() {', `${BRICK}\nvoid main() {`);
     if (!high) f = f.replace(TWO, 'return texture2D(t, u).rgb;');
     // Wind- and water-cut clay, banded by height. One noise read replaces three texture reads.
     f = f.replace(ROCK, `float band = vn3(vec3(vWPos.xz * .010, vWPos.y * .085)); vec3 cr = mix(${CLAY[0]}, ${CLAY[1]}, smoothstep(.18, .62, band)); cr = mix(cr, ${CLAY[2]}, smoothstep(.66, .92, band) * .7) * (.74 + .36 * vn3(vWPos * .06));`);
     f = f.replace('diffuseColor.rgb = al;', `
+      ${silt ? 'cd = texture2D(tD, tu * 1.15, 5.).rgb * (.80 + .22 * vn3(vWPos * .30) + .16 * vn3(vWPos * 1.1)) * (1. - .10 * smoothstep(.62, .70, vn3(vWPos * .085))); wS.x *= 1.;' : ''}
       float lum = dot(cd, vec3(.3, .55, .15)); cd = mix(cd, ${glsl('#b98a5c')} * (.55 + 1.15 * lum), .62);
       float dry = smoothstep(.42, .80, vn3(vec3(vWPos.xz * .0061, 3.)));
       cg = mix(cg, dot(cg, vec3(.35, .5, .15)) * ${glsl('#e2dd86')} * 1.55, ${field ? '.34' : '.30'} + .34 * dry);
       al = mix(cg, cd, wS.x); al = mix(al, cs, wS.z); al = mix(al, cr, wS.y);
       ${field ? STRIPS : ''}
       al *= 1. - .42 * wet; diffuseColor.rgb = al;`);
+    if (silt) f = f.replace('texture2D(nD, nu * 1.15)', 'texture2D(nD, nu * 1.15, 3.2)');
     f = f.replace('vec3(nx.x, 0., -nx.y) * .55)', 'vec3(nx.x, 0., -nx.y) * .55 + kTilt)');
     s.fragmentShader = f;
   });

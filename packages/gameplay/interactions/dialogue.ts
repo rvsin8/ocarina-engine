@@ -1,7 +1,9 @@
 import { Btn, InputFrame } from '@engine/input/input';
 import type { Actor } from '@engine/core/actor';
 
-export interface Line { who?: string; text: string; choices?: { label: string; to?: Line[]; do?: () => void }[]; do?: () => void; clip?: string }
+export type Mood = 'calm' | 'glad' | 'sad' | 'stern' | 'shy' | 'tired' | 'awe';
+export interface Choice { label: string; to?: Line[]; do?: () => void; /** Gurmukhi. */ pa?: string; /** Shown but closed, with the reason. */ shut?: string }
+export interface Line { who?: string; text: string; choices?: Choice[]; do?: () => void; clip?: string; /** The same line in Gurmukhi, which is what is being spoken. */ pa?: string; /** Portrait id, when the name alone does not say. */ face?: string; mood?: Mood }
 /** Message box state machine: reveal → wait → next / choose → close. UI only mirrors `view`. */
 export class DialogueRunner {
   private lines: Line[] = []; private i = 0; private done: (() => void) | null = null;
@@ -16,7 +18,7 @@ export class DialogueRunner {
     if (!this.complete) { if (go && this.ticks > 3) this.shown = l.text.length; else { this.shown = Math.min(l.text.length, this.shown + 2.4); if (this.ticks % 2 === 0) sfx('ui.text'); } return; }
     if (l.choices) { const y = Math.abs(inp.y) > 0.5 ? Math.sign(inp.y) : 0; if (y && !this.stickHeld) { this.choice = (this.choice - y + l.choices.length) % l.choices.length; sfx('ui.move'); } this.stickHeld = !!y; }
     if (!go) return; sfx('ui.ok');
-    if (l.choices) { const c = l.choices[this.choice]; this.choice = 0; c.do?.(); if (c.to?.length) { this.lines = c.to; this.i = 0; this.shown = 0; this.lines[0].do?.(); return; } this.close(); return; }
+    if (l.choices) { const c = l.choices[this.choice]; if (c.shut) { sfx('locked'); return; } this.choice = 0; c.do?.(); if (c.to?.length) { this.lines = c.to; this.i = 0; this.shown = 0; this.lines[0].do?.(); return; } this.close(); return; }
     if (this.i + 1 < this.lines.length) { this.i++; this.shown = 0; this.line!.do?.(); } else this.close();
   }
   pick(i: number) { if (this.line?.choices && this.complete) this.choice = i; }

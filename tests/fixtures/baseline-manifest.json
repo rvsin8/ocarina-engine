@@ -1,0 +1,2828 @@
+{
+ "scenes": {
+  "village/fresh": {
+   "name": "Lantern Cove",
+   "indoor": false,
+   "music": "village",
+   "spawns": {
+    "start": [
+     340.69,
+     0,
+     -239.21,
+     -0.96
+    ],
+    "longhouse": [
+     -349.74,
+     5,
+     174.87,
+     2.03
+    ],
+    "north": [
+     0,
+     34,
+     1330,
+     3.14
+    ],
+    "festival": [
+     0,
+     5,
+     -262,
+     0
+    ]
+   },
+   "collision": "54ba447b0f6887a9",
+   "geometry": "441298f588121113",
+   "props": {
+    "lantern": 21,
+    "flower": 598,
+    "ivy": 125,
+    "limo": 1,
+    "car-white": 1,
+    "car-black": 1,
+    "cake": 1,
+    "fern": 115,
+    "rock-b": 8,
+    "rock-a": 8,
+    "tree-oak": 50,
+    "tree-birch": 20,
+    "tree-blossom": 10,
+    "tree-pine": 60,
+    "bush": 90,
+    "mushroom": 16,
+    "rock-c": 7,
+    "reed": 60
+   },
+   "terrain": "c7ad5f4896a4e186",
+   "water": 1,
+   "lights": 21,
+   "exits": [
+    "field:south"
+   ],
+   "actors": [
+    "breakable|crate|-352|0|150|0||crate||\"\"|\"\"||",
+    "breakable|crate|-380|0|120|0||crate||\"\"|\"\"||",
+    "breakable|crate|-400|-0.02|-130|0||crate||\"\"|\"\"||",
+    "breakable|crate|-480|2|-584|0||crate||\"\"|\"\"||",
+    "breakable|crate|470|2|-578|0||crate||\"\"|\"\"||",
+    "breakable|crate|500|2|-582|0||crate||\"\"|\"\"||",
+    "breakable|crate|560|-1.52|236|0||crate||\"\"|\"\"||",
+    "breakable|pot|-1140|72|180|0||pot||\"\"|\"\"||",
+    "breakable|pot|-190|1.48|498|0||pot||\"\"|\"\"||",
+    "breakable|pot|-210|1.21|470|0||pot||\"\"|\"\"||",
+    "breakable|pot|-430|-0.12|-104|0||pot||\"\"|\"\"||",
+    "breakable|pot|-780|72|60|0||pot||\"\"|\"\"||",
+    "breakable|pot|230|2.18|520|0||pot||\"\"|\"\"||",
+    "breakable|pot|360|0|-214|0||pot||\"\"|\"\"||",
+    "breakable|pot|390|-0.05|-190|0||pot||\"\"|\"\"||",
+    "chest|chest|-1080|172|440|3.14|chest:steps|||{\"pick\":\"coin5\"}|\"\"||",
+    "chest|chest|-110|2|-1160|0|chest:pier|||{\"pick\":\"coin20\"}|\"\"||",
+    "chest|chest|1210|236.84|656|3.14|chest:grove|||{\"pick\":\"heartbit\"}|\"\"||",
+    "corgi|creature/corgi-red|369.42|-0.01|-198.29|0|||corgi-red|\"\"|\"\"||",
+    "corgi|creature/corgi-tri|311.96|-0.01|-280.13|0|||corgi-tri|\"\"|\"\"||",
+    "door|door|-398.04|5|199.02|2.03|door:longhouse|wood||\"\"|\"\"||",
+    "door|door|0|34|1440|0|door:north|gate||\"\"|\"\"||",
+    "dummy|dummy|-1030|72|190|1.57||||\"\"|\"\"||",
+    "dummy|dummy|-960|72|290|1.57||||\"\"|\"\"||",
+    "dummy|dummy|-960|72|90|1.57||||\"\"|\"\"||",
+    "npc|cast/birthday-baby|118|0|240|1.2|||birthday-baby|\"\"|\"\"||Ife",
+    "npc|cast/black-hoodie-hightops|881.09|56.97|272.3|-0.8|||black-hoodie-hightops|\"\"|\"\"||Tshepo",
+    "npc|cast/black-shirt-shades|-262|2|-594|2.8|||black-shirt-shades|\"\"|\"\"||Paz",
+    "npc|cast/black-sweater-khakis|-200|2|-594|3|||black-sweater-khakis|\"\"|\"\"||Lesedi",
+    "npc|cast/black-tux|-330|-2.38|-486|0.2|||black-tux|\"\"|\"\"||Ren",
+    "npc|cast/blue-polo-elder|520|3|232|-2.4|||blue-polo-elder|\"\"|\"\"||Raymi",
+    "npc|cast/blue-shirt-elder|-144.1|12.26|833.99|4.36|||blue-shirt-elder|\"\"|\"\"||Neo",
+    "npc|cast/coral-gown|-372|-3.39|-470|0.4|||coral-gown|\"\"|\"\"||Inti",
+    "npc|cast/corgi-dad|262|2|-632|3.14|||corgi-dad|\"\"|\"\"||Ayo",
+    "npc|cast/cream-kurta|389.28|21.29|881.61|-2.15|||cream-kurta|\"\"|\"\"||Tumelo",
+    "npc|cast/cream-windbreaker|-752|2.04|-306|1.2|||cream-windbreaker|\"\"|\"\"||Thando",
+    "npc|cast/glasses-sherwani|435.73|21.29|762.1|-1.75|||glasses-sherwani|\"\"|\"\"||Dara",
+    "npc|cast/gold-kurta|406.48|21.29|854.29|-2.05|||gold-kurta|\"\"|\"\"||Bao",
+    "npc|cast/graduate|-311.21|36.26|836.86|1.22|||graduate|\"\"|\"\"||Jun",
+    "npc|cast/graphic-tee|220|0|300|-2.6|||graphic-tee|\"\"|\"\"||Amaru",
+    "npc|cast/kid-blocks|300|0|-128|-0.7|||kid-blocks|\"\"|\"\"||Tendai",
+    "npc|cast/long-hair-kurta|369.15|21.29|907.59|-2.25|||long-hair-kurta|\"\"|\"\"||Ariel",
+    "npc|cast/mirror-vest|419.8|21.29|825.19|-1.95|||mirror-vest|\"\"|\"\"||Sol",
+    "npc|cast/navy-hoodie-shy|870.92|49.54|225.86|-1.1|||navy-hoodie-shy|\"\"|\"\"||Jae",
+    "npc|cast/navy-tee-cap|-820|72|190|1.57|||navy-tee-cap|\"\"|\"\"||Nuru",
+    "npc|cast/party-hat|160|0|318|-2.9|||party-hat|\"\"|\"\"||Tenzin",
+    "npc|cast/peach-turban|20|5|-136|2.74|||peach-turban|\"\"|\"\"||Min",
+    "npc|cast/red-lanyard|-916|4.45|-286|0.6|||red-lanyard|\"\"|\"\"||Yuki",
+    "npc|cast/salmon-kurta|429.23|21.29|794.32|-1.85|||salmon-kurta|\"\"|\"\"||Karabo",
+    "npc|cast/selfie-brows|-186|2|-40|-1.3|||selfie-brows|\"\"|\"\"||Sora",
+    "npc|cast/sky-hoodie|845.52|49.54|175.95|-1.1|||sky-hoodie|\"\"|\"\"||Nima",
+    "npc|cast/striped-dress|-174.63|12.26|929.3|4.36|||striped-dress|\"\"|\"\"||Sami",
+    "npc|cast/teal-salwar|338|0|-96|-2.4|||teal-salwar|\"\"|\"\"||Wayra",
+    "npc|cast/toast-friend|120|2|-636|-2.6|||toast-friend|\"\"|\"\"||Linh",
+    "npc|cast/track-pants|-872|5.04|-262|0.2|||track-pants|\"\"|\"\"||Jaci",
+    "npc|cast/white-shirt-host|440|3|178|-1.9|||white-shirt-host|\"\"|\"\"||Dayo",
+    "pickup|pickup|-1250|5.64|-440|0||coin5||\"\"|\"\"||",
+    "pickup|pickup|0|3.81|-480|0||coin||\"\"|\"\"||",
+    "pickup|pickup|0|3.99|-420|0||coin||\"\"|\"\"||",
+    "pickup|pickup|0|4.23|-540|0||coin||\"\"|\"\"||",
+    "pickup|pickup|40|5.46|600|0||coin||\"\"|\"\"||",
+    "pickup|pickup|560|6|-620|0||coin||\"\"|\"\"||",
+    "pickup|pickup|590|6|-620|0||coin||\"\"|\"\"||",
+    "pickup|pickup|60|10.31|720|0||coin||\"\"|\"\"||",
+    "pickup|pickup|66|7.54|660|0||coin||\"\"|\"\"||",
+    "pickup|pickup|900|67.36|420|0||coin||\"\"|\"\"||",
+    "pickup|pickup|940|77.38|470|0||coin||\"\"|\"\"||",
+    "pickup|pickup|980|84.43|520|0||coin||\"\"|\"\"||",
+    "player|player|340.69|-0.01|-239.21|-0.96||||\"\"|\"\"||",
+    "sign|sign|-120|0|300|0.2||||\"\"|[\"LANTERN COVE. Reunion festival tonight, as soon as there is a tonight worth having.\"]||",
+    "sign|sign|90|32.69|1290|3.44||||\"\"|[\"North gate. Beyond: AMBER DOWNS, the oak hill, the lake, and the old ruin.\",\"Travellers: lock on (Q) and raise your shield (right mouse). It is the difference between a walk and a story.\"]||",
+    "zone||330|0|-200|0||||\"\"|\"\"||"
+   ]
+  },
+  "village/started": {
+   "name": "Lantern Cove",
+   "indoor": false,
+   "music": "village",
+   "spawns": {
+    "start": [
+     340.69,
+     0,
+     -239.21,
+     -0.96
+    ],
+    "longhouse": [
+     -349.74,
+     5,
+     174.87,
+     2.03
+    ],
+    "north": [
+     0,
+     34,
+     1330,
+     3.14
+    ],
+    "festival": [
+     0,
+     5,
+     -262,
+     0
+    ]
+   },
+   "collision": "54ba447b0f6887a9",
+   "geometry": "441298f588121113",
+   "props": {
+    "lantern": 21,
+    "flower": 598,
+    "ivy": 125,
+    "limo": 1,
+    "car-white": 1,
+    "car-black": 1,
+    "cake": 1,
+    "fern": 115,
+    "rock-b": 8,
+    "rock-a": 8,
+    "tree-oak": 50,
+    "tree-birch": 20,
+    "tree-blossom": 10,
+    "tree-pine": 60,
+    "bush": 90,
+    "mushroom": 16,
+    "rock-c": 7,
+    "reed": 60
+   },
+   "terrain": "c7ad5f4896a4e186",
+   "water": 1,
+   "lights": 21,
+   "exits": [
+    "field:south"
+   ],
+   "actors": [
+    "breakable|crate|-352|0|150|0||crate||\"\"|\"\"||",
+    "breakable|crate|-380|0|120|0||crate||\"\"|\"\"||",
+    "breakable|crate|-400|-0.02|-130|0||crate||\"\"|\"\"||",
+    "breakable|crate|-480|2|-584|0||crate||\"\"|\"\"||",
+    "breakable|crate|470|2|-578|0||crate||\"\"|\"\"||",
+    "breakable|crate|500|2|-582|0||crate||\"\"|\"\"||",
+    "breakable|crate|560|-1.52|236|0||crate||\"\"|\"\"||",
+    "breakable|pot|-1140|72|180|0||pot||\"\"|\"\"||",
+    "breakable|pot|-190|1.48|498|0||pot||\"\"|\"\"||",
+    "breakable|pot|-210|1.21|470|0||pot||\"\"|\"\"||",
+    "breakable|pot|-430|-0.12|-104|0||pot||\"\"|\"\"||",
+    "breakable|pot|-780|72|60|0||pot||\"\"|\"\"||",
+    "breakable|pot|230|2.18|520|0||pot||\"\"|\"\"||",
+    "breakable|pot|360|0|-214|0||pot||\"\"|\"\"||",
+    "breakable|pot|390|-0.05|-190|0||pot||\"\"|\"\"||",
+    "chest|chest|-1080|172|440|3.14|chest:steps|||{\"pick\":\"coin5\"}|\"\"||",
+    "chest|chest|-110|2|-1160|0|chest:pier|||{\"pick\":\"coin20\"}|\"\"||",
+    "chest|chest|1210|236.84|656|3.14|chest:grove|||{\"pick\":\"heartbit\"}|\"\"||",
+    "corgi|creature/corgi-red|369.42|-0.01|-198.29|0|||corgi-red|\"\"|\"\"||",
+    "corgi|creature/corgi-tri|311.96|-0.01|-280.13|0|||corgi-tri|\"\"|\"\"||",
+    "door|door|-398.04|5|199.02|2.03|door:longhouse|wood||\"\"|\"\"||",
+    "door|door|0|34|1440|0|door:north|gate||\"\"|\"\"||",
+    "dummy|dummy|-1030|72|190|1.57||||\"\"|\"\"||",
+    "dummy|dummy|-960|72|290|1.57||||\"\"|\"\"||",
+    "dummy|dummy|-960|72|90|1.57||||\"\"|\"\"||",
+    "npc|cast/birthday-baby|118|0|240|1.2|||birthday-baby|\"\"|\"\"||Ife",
+    "npc|cast/black-hoodie-hightops|881.09|56.97|272.3|-0.8|||black-hoodie-hightops|\"\"|\"\"||Tshepo",
+    "npc|cast/black-shirt-shades|-262|2|-594|2.8|||black-shirt-shades|\"\"|\"\"||Paz",
+    "npc|cast/black-sweater-khakis|-200|2|-594|3|||black-sweater-khakis|\"\"|\"\"||Lesedi",
+    "npc|cast/black-tux|-330|-2.38|-486|0.2|||black-tux|\"\"|\"\"||Ren",
+    "npc|cast/blue-polo-elder|520|3|232|-2.4|||blue-polo-elder|\"\"|\"\"||Raymi",
+    "npc|cast/blue-shirt-elder|-144.1|12.26|833.99|4.36|||blue-shirt-elder|\"\"|\"\"||Neo",
+    "npc|cast/coral-gown|-372|-3.39|-470|0.4|||coral-gown|\"\"|\"\"||Inti",
+    "npc|cast/corgi-dad|262|2|-632|3.14|||corgi-dad|\"\"|\"\"||Ayo",
+    "npc|cast/cream-kurta|389.28|21.29|881.61|-2.15|||cream-kurta|\"\"|\"\"||Tumelo",
+    "npc|cast/cream-windbreaker|-752|2.04|-306|1.2|||cream-windbreaker|\"\"|\"\"||Thando",
+    "npc|cast/glasses-sherwani|435.73|21.29|762.1|-1.75|||glasses-sherwani|\"\"|\"\"||Dara",
+    "npc|cast/gold-kurta|406.48|21.29|854.29|-2.05|||gold-kurta|\"\"|\"\"||Bao",
+    "npc|cast/graduate|-311.21|36.26|836.86|1.22|||graduate|\"\"|\"\"||Jun",
+    "npc|cast/graphic-tee|220|0|300|-2.6|||graphic-tee|\"\"|\"\"||Amaru",
+    "npc|cast/kid-blocks|300|0|-128|-0.7|||kid-blocks|\"\"|\"\"||Tendai",
+    "npc|cast/long-hair-kurta|369.15|21.29|907.59|-2.25|||long-hair-kurta|\"\"|\"\"||Ariel",
+    "npc|cast/mirror-vest|419.8|21.29|825.19|-1.95|||mirror-vest|\"\"|\"\"||Sol",
+    "npc|cast/navy-hoodie-shy|870.92|49.54|225.86|-1.1|||navy-hoodie-shy|\"\"|\"\"||Jae",
+    "npc|cast/navy-tee-cap|-820|72|190|1.57|||navy-tee-cap|\"\"|\"\"||Nuru",
+    "npc|cast/party-hat|160|0|318|-2.9|||party-hat|\"\"|\"\"||Tenzin",
+    "npc|cast/peach-turban|20|5|-136|2.74|||peach-turban|\"\"|\"\"||Min",
+    "npc|cast/red-lanyard|-916|4.45|-286|0.6|||red-lanyard|\"\"|\"\"||Yuki",
+    "npc|cast/salmon-kurta|429.23|21.29|794.32|-1.85|||salmon-kurta|\"\"|\"\"||Karabo",
+    "npc|cast/selfie-brows|-186|2|-40|-1.3|||selfie-brows|\"\"|\"\"||Sora",
+    "npc|cast/sky-hoodie|845.52|49.54|175.95|-1.1|||sky-hoodie|\"\"|\"\"||Nima",
+    "npc|cast/striped-dress|-174.63|12.26|929.3|4.36|||striped-dress|\"\"|\"\"||Sami",
+    "npc|cast/teal-salwar|338|0|-96|-2.4|||teal-salwar|\"\"|\"\"||Wayra",
+    "npc|cast/toast-friend|120|2|-636|-2.6|||toast-friend|\"\"|\"\"||Linh",
+    "npc|cast/track-pants|-872|5.04|-262|0.2|||track-pants|\"\"|\"\"||Jaci",
+    "npc|cast/white-shirt-host|440|3|178|-1.9|||white-shirt-host|\"\"|\"\"||Dayo",
+    "pickup|pickup|-1250|5.64|-440|0||coin5||\"\"|\"\"||",
+    "pickup|pickup|0|3.81|-480|0||coin||\"\"|\"\"||",
+    "pickup|pickup|0|3.99|-420|0||coin||\"\"|\"\"||",
+    "pickup|pickup|0|4.23|-540|0||coin||\"\"|\"\"||",
+    "pickup|pickup|40|5.46|600|0||coin||\"\"|\"\"||",
+    "pickup|pickup|560|6|-620|0||coin||\"\"|\"\"||",
+    "pickup|pickup|590|6|-620|0||coin||\"\"|\"\"||",
+    "pickup|pickup|60|10.31|720|0||coin||\"\"|\"\"||",
+    "pickup|pickup|66|7.54|660|0||coin||\"\"|\"\"||",
+    "pickup|pickup|900|67.36|420|0||coin||\"\"|\"\"||",
+    "pickup|pickup|940|77.38|470|0||coin||\"\"|\"\"||",
+    "pickup|pickup|980|84.43|520|0||coin||\"\"|\"\"||",
+    "player|player|340.69|-0.01|-239.21|-0.96||||\"\"|\"\"||",
+    "sign|sign|-120|0|300|0.2||||\"\"|[\"LANTERN COVE. Reunion festival tonight, as soon as there is a tonight worth having.\"]||",
+    "sign|sign|90|32.69|1290|3.44||||\"\"|[\"North gate. Beyond: AMBER DOWNS, the oak hill, the lake, and the old ruin.\",\"Travellers: lock on (Q) and raise your shield (right mouse). It is the difference between a walk and a story.\"]||",
+    "zone||330|0|-200|0||||\"\"|\"\"||"
+   ]
+  },
+  "village/won": {
+   "name": "Lantern Cove",
+   "indoor": false,
+   "music": "festival",
+   "spawns": {
+    "start": [
+     340.69,
+     0,
+     -239.21,
+     -0.96
+    ],
+    "longhouse": [
+     -349.74,
+     5,
+     174.87,
+     2.03
+    ],
+    "north": [
+     0,
+     34,
+     1330,
+     3.14
+    ],
+    "festival": [
+     0,
+     5,
+     -262,
+     0
+    ]
+   },
+   "collision": "54ba447b0f6887a9",
+   "geometry": "0fa74f7295a48a7b",
+   "props": {
+    "lantern": 21,
+    "flower": 598,
+    "ivy": 125,
+    "limo": 1,
+    "car-white": 1,
+    "car-black": 1,
+    "cake": 1,
+    "fern": 115,
+    "rock-b": 8,
+    "rock-a": 8,
+    "tree-oak": 50,
+    "tree-birch": 20,
+    "tree-blossom": 10,
+    "tree-pine": 60,
+    "bush": 90,
+    "mushroom": 16,
+    "rock-c": 7,
+    "reed": 60
+   },
+   "terrain": "c7ad5f4896a4e186",
+   "water": 1,
+   "lights": 22,
+   "exits": [
+    "field:south"
+   ],
+   "actors": [
+    "breakable|crate|-352|0|150|0||crate||\"\"|\"\"||",
+    "breakable|crate|-380|0|120|0||crate||\"\"|\"\"||",
+    "breakable|crate|-400|-0.02|-130|0||crate||\"\"|\"\"||",
+    "breakable|crate|-480|2|-584|0||crate||\"\"|\"\"||",
+    "breakable|crate|470|2|-578|0||crate||\"\"|\"\"||",
+    "breakable|crate|500|2|-582|0||crate||\"\"|\"\"||",
+    "breakable|crate|560|-1.52|236|0||crate||\"\"|\"\"||",
+    "breakable|pot|-1140|72|180|0||pot||\"\"|\"\"||",
+    "breakable|pot|-190|1.48|498|0||pot||\"\"|\"\"||",
+    "breakable|pot|-210|1.21|470|0||pot||\"\"|\"\"||",
+    "breakable|pot|-430|-0.12|-104|0||pot||\"\"|\"\"||",
+    "breakable|pot|-780|72|60|0||pot||\"\"|\"\"||",
+    "breakable|pot|230|2.18|520|0||pot||\"\"|\"\"||",
+    "breakable|pot|360|0|-214|0||pot||\"\"|\"\"||",
+    "breakable|pot|390|-0.05|-190|0||pot||\"\"|\"\"||",
+    "chest|chest|-1080|172|440|3.14|chest:steps|||{\"pick\":\"coin5\"}|\"\"||",
+    "chest|chest|-110|2|-1160|0|chest:pier|||{\"pick\":\"coin20\"}|\"\"||",
+    "chest|chest|1210|236.84|656|3.14|chest:grove|||{\"pick\":\"heartbit\"}|\"\"||",
+    "corgi|creature/corgi-red|369.42|-0.01|-198.29|0|||corgi-red|\"\"|\"\"||",
+    "corgi|creature/corgi-tri|311.96|-0.01|-280.13|0|||corgi-tri|\"\"|\"\"||",
+    "door|door|-398.04|5|199.02|2.03|door:longhouse|wood||\"\"|\"\"||",
+    "door|door|0|34|1440|0|door:north|gate||\"\"|\"\"||",
+    "dummy|dummy|-1030|72|190|1.57||||\"\"|\"\"||",
+    "dummy|dummy|-960|72|290|1.57||||\"\"|\"\"||",
+    "dummy|dummy|-960|72|90|1.57||||\"\"|\"\"||",
+    "npc|cast/birthday-baby|118|0|240|1.2|||birthday-baby|\"\"|\"\"||Ife",
+    "npc|cast/black-hoodie-glasses|-264.56|2|-141.44|7.36|||black-hoodie-glasses|\"\"|\"\"||Temi",
+    "npc|cast/black-hoodie-hightops|-148.78|2|260.51|8.91|||black-hoodie-hightops|\"\"|\"\"||Tshepo",
+    "npc|cast/black-shirt-shades|-262|2|-588|2.8|||black-shirt-shades|\"\"|\"\"||Paz",
+    "npc|cast/black-sweater-khakis|-200|2|-588|3|||black-sweater-khakis|\"\"|\"\"||Lesedi",
+    "npc|cast/black-tux|142.88|5|147|3.91|||black-tux|\"\"|\"\"||Ren",
+    "npc|cast/blue-cardigan|-298.34|2|-31.52|7.75|||blue-cardigan|\"\"|\"\"||Lupe",
+    "npc|cast/blue-polo-elder|340|0|30|-1.6|||blue-polo-elder|\"\"|\"\"||Raymi",
+    "npc|cast/blue-shirt-elder|-96|2|-186|0.4|||blue-shirt-elder|\"\"|\"\"||Neo",
+    "npc|cast/camo-sweater|-91.06|2|-285.85|6.59|||camo-sweater|\"\"|\"\"||Cruz",
+    "npc|cast/coral-gown|40.73|5|200.91|3.34|||coral-gown|\"\"|\"\"||Inti",
+    "npc|cast/corgi-dad|0|0|-300|0|||corgi-dad|\"\"|\"\"||Ayo",
+    "npc|cast/cream-kurta|204.49|2|219.51|3.89|||cream-kurta|\"\"|\"\"||Tumelo",
+    "npc|cast/cream-windbreaker|199.68|5|46.42|4.48|||cream-windbreaker|\"\"|\"\"||Thando",
+    "npc|cast/glasses-sherwani|-178.51|5|-100.79|7.34|||glasses-sherwani|\"\"|\"\"||Dara",
+    "npc|cast/gold-kurta|-74.36|5|191.04|9.05|||gold-kurta|\"\"|\"\"||Bao",
+    "npc|cast/graduate|125.17|5|-162.35|5.63|||graduate|\"\"|\"\"||Jun",
+    "npc|cast/graphic-tee|220|0|300|-2.6|||graphic-tee|\"\"|\"\"||Amaru",
+    "npc|cast/ivory-headscarf|-150|0|340|2.7|||ivory-headscarf|\"\"|\"\"||Farai",
+    "npc|cast/ivory-turban|-190|0|330|2.6|||ivory-turban|\"\"|\"\"||Kusi",
+    "npc|cast/kid-blocks|90|2|-170|3|||kid-blocks|\"\"|\"\"||Tendai",
+    "npc|cast/long-hair-kurta|272.05|2|126.45|4.28|||long-hair-kurta|\"\"|\"\"||Ariel",
+    "npc|cast/mirror-vest|-165.84|5|120.51|8.48|||mirror-vest|\"\"|\"\"||Sol",
+    "npc|cast/navy-hoodie-cap|-191.91|2|-230.58|6.98|||navy-hoodie-cap|\"\"|\"\"||Hikaru",
+    "npc|cast/navy-hoodie-shy|330|0|-20|-1.7|||navy-hoodie-shy|\"\"|\"\"||Jae",
+    "npc|cast/navy-tee-cap|283.19|2|-99.01|5.05|||navy-tee-cap|\"\"|\"\"||Nuru",
+    "npc|cast/party-hat|160|0|318|-2.9|||party-hat|\"\"|\"\"||Tenzin",
+    "npc|cast/peach-turban|40|5|-118|3.14|||peach-turban|\"\"|\"\"||Min",
+    "npc|cast/red-cap|134|2|-268.41|5.82|||red-cap|\"\"|\"\"||Wei",
+    "npc|cast/red-hoodie|-288.28|2|83.04|8.13|||red-hoodie|\"\"|\"\"||Akira",
+    "npc|cast/red-lanyard|299.63|2|14.8|4.66|||red-lanyard|\"\"|\"\"||Yuki",
+    "npc|cast/salmon-kurta|-204.66|5|11.72|7.91|||salmon-kurta|\"\"|\"\"||Karabo",
+    "npc|cast/selfie-brows|17.53|5|-204.25|6.2|||selfie-brows|\"\"|\"\"||Sora",
+    "npc|cast/sky-hoodie|-235.86|2|185.4|8.52|||sky-hoodie|\"\"|\"\"||Nima",
+    "npc|cast/striped-dress|193.07|5|-68.91|5.06|||striped-dress|\"\"|\"\"||Sami",
+    "npc|cast/striped-sweater|23.17|2|-299.1|6.21|||striped-sweater|\"\"|\"\"||Kagiso",
+    "npc|cast/teal-salwar|126|2|-186|3|||teal-salwar|\"\"|\"\"||Wayra",
+    "npc|cast/toast-friend|60|0|-330|0|||toast-friend|\"\"|\"\"||Linh",
+    "npc|cast/track-pants|225.13|2|-198.28|5.43|||track-pants|\"\"|\"\"||Jaci",
+    "npc|cast/white-shirt-host|-95.68|5|-181.3|6.77|||white-shirt-host|\"\"|\"\"||Dayo",
+    "pickup|pickup|-1250|5.64|-440|0||coin5||\"\"|\"\"||",
+    "pickup|pickup|0|3.81|-480|0||coin||\"\"|\"\"||",
+    "pickup|pickup|0|3.99|-420|0||coin||\"\"|\"\"||",
+    "pickup|pickup|0|4.23|-540|0||coin||\"\"|\"\"||",
+    "pickup|pickup|40|5.46|600|0||coin||\"\"|\"\"||",
+    "pickup|pickup|560|6|-620|0||coin||\"\"|\"\"||",
+    "pickup|pickup|590|6|-620|0||coin||\"\"|\"\"||",
+    "pickup|pickup|60|10.31|720|0||coin||\"\"|\"\"||",
+    "pickup|pickup|66|7.54|660|0||coin||\"\"|\"\"||",
+    "pickup|pickup|900|67.36|420|0||coin||\"\"|\"\"||",
+    "pickup|pickup|940|77.38|470|0||coin||\"\"|\"\"||",
+    "pickup|pickup|980|84.43|520|0||coin||\"\"|\"\"||",
+    "player|player|340.69|-0.01|-239.21|-0.96||||\"\"|\"\"||",
+    "sign|sign|-120|0|300|0.2||||\"\"|[\"LANTERN COVE. Reunion festival tonight, as soon as there is a tonight worth having.\"]||",
+    "sign|sign|90|32.69|1290|3.44||||\"\"|[\"North gate. Beyond: AMBER DOWNS, the oak hill, the lake, and the old ruin.\",\"Travellers: lock on (Q) and raise your shield (right mouse). It is the difference between a walk and a story.\"]||",
+    "zone||0|0|0|0||||\"\"|\"\"||",
+    "zone||330|0|-200|0||||\"\"|\"\"||"
+   ]
+  },
+  "longhouse/fresh": {
+   "name": "The Long House",
+   "indoor": true,
+   "music": "village",
+   "spawns": {
+    "portrait": [
+     0,
+     0,
+     -133,
+     3.14
+    ],
+    "door": [
+     0,
+     0,
+     130,
+     3.14
+    ]
+   },
+   "collision": "6b379be4abe7ad60",
+   "geometry": "3fc21cea0515215c",
+   "props": {
+    "lantern": 1
+   },
+   "terrain": null,
+   "water": 0,
+   "lights": 2,
+   "exits": [
+    "village:longhouse"
+   ],
+   "actors": [
+    "breakable|pot|186|0|156|0||pot||\"\"|\"\"||",
+    "breakable|pot|210|0|140|0||pot||\"\"|\"\"||",
+    "breakable|pot|214|0|112|0||pot||\"\"|\"\"||",
+    "chest|chest|-190|0|130|2.36|chest:pantry|||{\"pick\":\"snack\"}|\"\"||",
+    "npc|cast/ivory-headscarf|40|0|-120|0.1|||ivory-headscarf|\"\"|\"\"||Farai",
+    "npc|cast/ivory-turban|-34|0|-122|-0.1|||ivory-turban|\"\"|\"\"||Kusi",
+    "player|player|0|0|-133|3.14||||\"\"|\"\"||",
+    "sign||0|0|-170|0||||\"\"|[]||"
+   ]
+  },
+  "longhouse/started": {
+   "name": "The Long House",
+   "indoor": true,
+   "music": "village",
+   "spawns": {
+    "portrait": [
+     0,
+     0,
+     -133,
+     3.14
+    ],
+    "door": [
+     0,
+     0,
+     130,
+     3.14
+    ]
+   },
+   "collision": "6b379be4abe7ad60",
+   "geometry": "3fc21cea0515215c",
+   "props": {
+    "lantern": 1
+   },
+   "terrain": null,
+   "water": 0,
+   "lights": 2,
+   "exits": [
+    "village:longhouse"
+   ],
+   "actors": [
+    "breakable|pot|186|0|156|0||pot||\"\"|\"\"||",
+    "breakable|pot|210|0|140|0||pot||\"\"|\"\"||",
+    "breakable|pot|214|0|112|0||pot||\"\"|\"\"||",
+    "chest|chest|-190|0|130|2.36|chest:pantry|||{\"pick\":\"snack\"}|\"\"||",
+    "npc|cast/ivory-headscarf|40|0|-120|0.1|||ivory-headscarf|\"\"|\"\"||Farai",
+    "npc|cast/ivory-turban|-34|0|-122|-0.1|||ivory-turban|\"\"|\"\"||Kusi",
+    "player|player|0|0|-133|3.14||||\"\"|\"\"||",
+    "sign||0|0|-170|0||||\"\"|[]||"
+   ]
+  },
+  "longhouse/won": {
+   "name": "The Long House",
+   "indoor": true,
+   "music": "village",
+   "spawns": {
+    "portrait": [
+     0,
+     0,
+     -133,
+     3.14
+    ],
+    "door": [
+     0,
+     0,
+     130,
+     3.14
+    ]
+   },
+   "collision": "6b379be4abe7ad60",
+   "geometry": "3fc21cea0515215c",
+   "props": {
+    "lantern": 1
+   },
+   "terrain": null,
+   "water": 0,
+   "lights": 2,
+   "exits": [
+    "village:longhouse"
+   ],
+   "actors": [
+    "breakable|pot|186|0|156|0||pot||\"\"|\"\"||",
+    "breakable|pot|210|0|140|0||pot||\"\"|\"\"||",
+    "breakable|pot|214|0|112|0||pot||\"\"|\"\"||",
+    "chest|chest|-190|0|130|2.36|chest:pantry|||{\"pick\":\"snack\"}|\"\"||",
+    "player|player|0|0|-133|3.14||||\"\"|\"\"||",
+    "sign||0|0|-170|0||||\"\"|[]||"
+   ]
+  },
+  "field/fresh": {
+   "name": "Amber Downs",
+   "indoor": false,
+   "music": "field",
+   "spawns": {
+    "south": [
+     0,
+     -3.42,
+     -2060,
+     0
+    ],
+    "hollow": [
+     600,
+     42,
+     1990,
+     3.14
+    ]
+   },
+   "collision": "49e98e9e27b59488",
+   "geometry": "c2856325049084f0",
+   "props": {
+    "lantern": 4,
+    "tree-oak": 90,
+    "rock-b": 23,
+    "tree-blossom": 12,
+    "rock-c": 26,
+    "ivy": 56,
+    "tree-birch": 33,
+    "tree-pine": 130,
+    "bush": 150,
+    "rock-a": 16,
+    "flower": 900,
+    "reed": 163,
+    "fern": 160,
+    "mustard": 293
+   },
+   "terrain": "37c2f52609616548",
+   "water": 1,
+   "lights": 5,
+   "exits": [
+    "hollow:entry",
+    "village:north"
+   ],
+   "actors": [
+    "breakable|pot|-1110|64|632|0||pot||\"\"|\"\"||",
+    "breakable|pot|-1130|64|600|0||pot||\"\"|\"\"||",
+    "breakable|pot|-1260|63.91|1072|0||pot||\"\"|\"\"||",
+    "breakable|pot|-1290|64|1060|0||pot||\"\"|\"\"||",
+    "breakable|pot|-1440|62.41|1090|0||pot||\"\"|\"\"||",
+    "breakable|pot|350|40|2000|0||pot||\"\"|\"\"||",
+    "breakable|pot|370|40|1970|0||pot||\"\"|\"\"||",
+    "breakable|pot|810|40|1960|0||pot||\"\"|\"\"||",
+    "burr|burr|-1044.99|21.24|-173.85|-996.86||||\"\"|\"\"|2|",
+    "burr|burr|-112.34|-0.4|279.63|-117.91||||\"\"|\"\"|2|",
+    "burr|burr|-1290|64|1080|2||||\"\"|\"\"|2|",
+    "burr|burr|-192.79|-0.63|166.82|-115.81||||\"\"|\"\"|2|",
+    "burr|burr|-375|27.71|-1583.86|-420||||\"\"|\"\"|2|",
+    "burr|burr|-465|31|-1716.15|-416.86||||\"\"|\"\"|2|",
+    "burr|burr|-54.87|0.91|153.55|-120||||\"\"|\"\"|2|",
+    "burr|burr|-540.14|12.32|1495.28|-615.81||||\"\"|\"\"|2|",
+    "burr|burr|-655.84|27.06|1571.52|-620||||\"\"|\"\"|2|",
+    "burr|burr|-664.02|20.23|1433.2|-617.91||||\"\"|\"\"|2|",
+    "burr|burr|-955.01|19.3|-306.15|-1000||||\"\"|\"\"|2|",
+    "burr|burr|1058.75|14.23|785.92|980||||\"\"|\"\"|2|",
+    "burr|burr|1234.86|0.85|1546.44|1303.14||||\"\"|\"\"|2|",
+    "burr|burr|1365.14|5.13|1453.56|1300||||\"\"|\"\"|2|",
+    "burr|burr|1440|16|-490|0||||\"\"|\"\"|2|",
+    "burr|burr|928.43|28.32|738.84|984.19||||\"\"|\"\"|2|",
+    "burr|burr|952.82|13.03|875.24|982.09||||\"\"|\"\"|2|",
+    "chest|chest|-1320|310|780|2.51|chest:tower|||{\"pick\":\"heartbit\"}|\"\"||",
+    "chest|chest|1350|16|-354|-2.4|chest:island|||{\"pick\":\"coin20\"}|\"\"||",
+    "chest|chest|520|6.1|760|-2.2|chest:ambush|||{\"pick\":\"snack\"}|\"\"||",
+    "corgi|creature/corgi-red|50|1.76|-2060|0|||corgi-red|\"\"|\"\"||",
+    "corgi|creature/corgi-tri|-50|1.76|-2060|0|||corgi-tri|\"\"|\"\"||",
+    "crystal|crystal|-980|222|-1090|0|sunA|||\"\"|\"\"||",
+    "crystal|crystal|1400|33|-420|0|sunB|||\"\"|\"\"||",
+    "door|door|600|41|2120|0|door:hollow|stone||\"\"|\"\"||",
+    "npc|cast/black-hoodie-glasses|866|6|-1414|-1.9|||black-hoodie-glasses|\"\"|\"\"||Temi",
+    "npc|cast/blue-cardigan|748|6|-1512|0.7|||blue-cardigan|\"\"|\"\"||Lupe",
+    "npc|cast/camo-sweater|620|6|-1336|2.9|||camo-sweater|\"\"|\"\"||Cruz",
+    "npc|cast/navy-hoodie-cap|544|6|-1472|0.9|||navy-hoodie-cap|\"\"|\"\"||Hikaru",
+    "npc|cast/red-cap|718|6|-1394|-1.9|||red-cap|\"\"|\"\"||Wei",
+    "npc|cast/red-hoodie|680|6|-1504|-0.5|||red-hoodie|\"\"|\"\"||Akira",
+    "npc|cast/striped-sweater|566|6|-1380|2.1|||striped-sweater|\"\"|\"\"||Kagiso",
+    "pickup|pickup|-1240|67|560|0||coin||\"\"|\"\"||",
+    "pickup|pickup|-1800|-5|1700|0||coin20||\"\"|\"\"||",
+    "pickup|pickup|-1900|-5|-1500|0||coin5||\"\"|\"\"||",
+    "pickup|pickup|-54|40.33|-470|0||coin||\"\"|\"\"||",
+    "pickup|pickup|-62|38.06|-500|0||coin||\"\"|\"\"||",
+    "pickup|pickup|-70|33.55|-530|0||coin||\"\"|\"\"||",
+    "pickup|pickup|1005|-5|-470|0||coin||\"\"|\"\"||",
+    "pickup|pickup|1130|5|-440|0||coin5||\"\"|\"\"||",
+    "pickup|pickup|1900|-5|1100|0||coin5||\"\"|\"\"||",
+    "pickup|pickup|560|3.26|1300|0||coin||\"\"|\"\"||",
+    "pickup|pickup|590|3.53|1360|0||coin||\"\"|\"\"||",
+    "pickup|pickup|600|1.85|1420|0||coin||\"\"|\"\"||",
+    "pickup|pickup|882|0|-500|0||coin||\"\"|\"\"||",
+    "player|player|0|1.76|-2060|0||||\"\"|\"\"||",
+    "room||300|0|840|0|ambush|||\"\"|\"\"||",
+    "sign|sign|718|40|2030|3.14||||\"\"|[\"Carved over the door: TWO SUNS WATCH THIS ROAD. WAKE THEM BOTH AND BE LET IN.\",\"One sits under the great oak. One sits where the water is all around it.\"]||",
+    "sign|sign|92|1.09|-1960|2.84||||\"\"|[\"AMBER DOWNS. Oak hill to the west, lake to the east, old ruin due north.\",\"Somebody has scratched underneath: THE CAMP HAS SNACKS.\"]||",
+    "thornguard|thornguard-elite|560|40|1730|3.14||||\"\"|\"\"|9|",
+    "thornguard|thornguard|-1090|64|700|1.4||||\"\"|\"\"|5|",
+    "thornguard|thornguard|-980|205|-960|0.8||||\"\"|\"\"|5|",
+    "zone||0|-3.42|-2000|0||||\"\"|\"\"||"
+   ]
+  },
+  "field/started": {
+   "name": "Amber Downs",
+   "indoor": false,
+   "music": "field",
+   "spawns": {
+    "south": [
+     0,
+     -3.42,
+     -2060,
+     0
+    ],
+    "hollow": [
+     600,
+     42,
+     1990,
+     3.14
+    ]
+   },
+   "collision": "49e98e9e27b59488",
+   "geometry": "c2856325049084f0",
+   "props": {
+    "lantern": 4,
+    "tree-oak": 90,
+    "rock-b": 23,
+    "tree-blossom": 12,
+    "rock-c": 26,
+    "ivy": 56,
+    "tree-birch": 33,
+    "tree-pine": 130,
+    "bush": 150,
+    "rock-a": 16,
+    "flower": 900,
+    "reed": 163,
+    "fern": 160,
+    "mustard": 293
+   },
+   "terrain": "37c2f52609616548",
+   "water": 1,
+   "lights": 5,
+   "exits": [
+    "hollow:entry",
+    "village:north"
+   ],
+   "actors": [
+    "breakable|pot|-1110|64|632|0||pot||\"\"|\"\"||",
+    "breakable|pot|-1130|64|600|0||pot||\"\"|\"\"||",
+    "breakable|pot|-1260|63.91|1072|0||pot||\"\"|\"\"||",
+    "breakable|pot|-1290|64|1060|0||pot||\"\"|\"\"||",
+    "breakable|pot|-1440|62.41|1090|0||pot||\"\"|\"\"||",
+    "breakable|pot|350|40|2000|0||pot||\"\"|\"\"||",
+    "breakable|pot|370|40|1970|0||pot||\"\"|\"\"||",
+    "breakable|pot|810|40|1960|0||pot||\"\"|\"\"||",
+    "burr|burr|-1044.99|21.24|-173.85|-996.86||||\"\"|\"\"|2|",
+    "burr|burr|-112.34|-0.4|279.63|-117.91||||\"\"|\"\"|2|",
+    "burr|burr|-1290|64|1080|2||||\"\"|\"\"|2|",
+    "burr|burr|-192.79|-0.63|166.82|-115.81||||\"\"|\"\"|2|",
+    "burr|burr|-375|27.71|-1583.86|-420||||\"\"|\"\"|2|",
+    "burr|burr|-465|31|-1716.15|-416.86||||\"\"|\"\"|2|",
+    "burr|burr|-54.87|0.91|153.55|-120||||\"\"|\"\"|2|",
+    "burr|burr|-540.14|12.32|1495.28|-615.81||||\"\"|\"\"|2|",
+    "burr|burr|-655.84|27.06|1571.52|-620||||\"\"|\"\"|2|",
+    "burr|burr|-664.02|20.23|1433.2|-617.91||||\"\"|\"\"|2|",
+    "burr|burr|-955.01|19.3|-306.15|-1000||||\"\"|\"\"|2|",
+    "burr|burr|1058.75|14.23|785.92|980||||\"\"|\"\"|2|",
+    "burr|burr|1234.86|0.85|1546.44|1303.14||||\"\"|\"\"|2|",
+    "burr|burr|1365.14|5.13|1453.56|1300||||\"\"|\"\"|2|",
+    "burr|burr|1440|16|-490|0||||\"\"|\"\"|2|",
+    "burr|burr|928.43|28.32|738.84|984.19||||\"\"|\"\"|2|",
+    "burr|burr|952.82|13.03|875.24|982.09||||\"\"|\"\"|2|",
+    "chest|chest|-1320|310|780|2.51|chest:tower|||{\"pick\":\"heartbit\"}|\"\"||",
+    "chest|chest|1350|16|-354|-2.4|chest:island|||{\"pick\":\"coin20\"}|\"\"||",
+    "chest|chest|520|6.1|760|-2.2|chest:ambush|||{\"pick\":\"snack\"}|\"\"||",
+    "corgi|creature/corgi-red|50|1.76|-2060|0|||corgi-red|\"\"|\"\"||",
+    "corgi|creature/corgi-tri|-50|1.76|-2060|0|||corgi-tri|\"\"|\"\"||",
+    "crystal|crystal|-980|222|-1090|0|sunA|||\"\"|\"\"||",
+    "crystal|crystal|1400|33|-420|0|sunB|||\"\"|\"\"||",
+    "door|door|600|41|2120|0|door:hollow|stone||\"\"|\"\"||",
+    "npc|cast/black-hoodie-glasses|866|6|-1414|-1.9|||black-hoodie-glasses|\"\"|\"\"||Temi",
+    "npc|cast/blue-cardigan|748|6|-1512|0.7|||blue-cardigan|\"\"|\"\"||Lupe",
+    "npc|cast/camo-sweater|620|6|-1336|2.9|||camo-sweater|\"\"|\"\"||Cruz",
+    "npc|cast/navy-hoodie-cap|544|6|-1472|0.9|||navy-hoodie-cap|\"\"|\"\"||Hikaru",
+    "npc|cast/red-cap|718|6|-1394|-1.9|||red-cap|\"\"|\"\"||Wei",
+    "npc|cast/red-hoodie|680|6|-1504|-0.5|||red-hoodie|\"\"|\"\"||Akira",
+    "npc|cast/striped-sweater|566|6|-1380|2.1|||striped-sweater|\"\"|\"\"||Kagiso",
+    "pickup|pickup|-1240|67|560|0||coin||\"\"|\"\"||",
+    "pickup|pickup|-1800|-5|1700|0||coin20||\"\"|\"\"||",
+    "pickup|pickup|-1900|-5|-1500|0||coin5||\"\"|\"\"||",
+    "pickup|pickup|-54|40.33|-470|0||coin||\"\"|\"\"||",
+    "pickup|pickup|-62|38.06|-500|0||coin||\"\"|\"\"||",
+    "pickup|pickup|-70|33.55|-530|0||coin||\"\"|\"\"||",
+    "pickup|pickup|1005|-5|-470|0||coin||\"\"|\"\"||",
+    "pickup|pickup|1130|5|-440|0||coin5||\"\"|\"\"||",
+    "pickup|pickup|1900|-5|1100|0||coin5||\"\"|\"\"||",
+    "pickup|pickup|560|3.26|1300|0||coin||\"\"|\"\"||",
+    "pickup|pickup|590|3.53|1360|0||coin||\"\"|\"\"||",
+    "pickup|pickup|600|1.85|1420|0||coin||\"\"|\"\"||",
+    "pickup|pickup|882|0|-500|0||coin||\"\"|\"\"||",
+    "player|player|0|1.76|-2060|0||||\"\"|\"\"||",
+    "room||300|0|840|0|ambush|||\"\"|\"\"||",
+    "sign|sign|718|40|2030|3.14||||\"\"|[\"Carved over the door: TWO SUNS WATCH THIS ROAD. WAKE THEM BOTH AND BE LET IN.\",\"One sits under the great oak. One sits where the water is all around it.\"]||",
+    "sign|sign|92|1.09|-1960|2.84||||\"\"|[\"AMBER DOWNS. Oak hill to the west, lake to the east, old ruin due north.\",\"Somebody has scratched underneath: THE CAMP HAS SNACKS.\"]||",
+    "thornguard|thornguard-elite|560|40|1730|3.14||||\"\"|\"\"|9|",
+    "thornguard|thornguard|-1090|64|700|1.4||||\"\"|\"\"|5|",
+    "thornguard|thornguard|-980|205|-960|0.8||||\"\"|\"\"|5|",
+    "zone||0|-3.42|-2000|0||||\"\"|\"\"||"
+   ]
+  },
+  "field/won": {
+   "name": "Amber Downs",
+   "indoor": false,
+   "music": "field",
+   "spawns": {
+    "south": [
+     0,
+     -3.42,
+     -2060,
+     0
+    ],
+    "hollow": [
+     600,
+     42,
+     1990,
+     3.14
+    ]
+   },
+   "collision": "49e98e9e27b59488",
+   "geometry": "c2856325049084f0",
+   "props": {
+    "lantern": 4,
+    "tree-oak": 90,
+    "rock-b": 23,
+    "tree-blossom": 12,
+    "rock-c": 26,
+    "ivy": 56,
+    "tree-birch": 33,
+    "tree-pine": 130,
+    "bush": 150,
+    "rock-a": 16,
+    "flower": 900,
+    "reed": 163,
+    "fern": 160,
+    "mustard": 293
+   },
+   "terrain": "37c2f52609616548",
+   "water": 1,
+   "lights": 5,
+   "exits": [
+    "hollow:entry",
+    "village:north"
+   ],
+   "actors": [
+    "breakable|pot|-1110|64|632|0||pot||\"\"|\"\"||",
+    "breakable|pot|-1130|64|600|0||pot||\"\"|\"\"||",
+    "breakable|pot|-1260|63.91|1072|0||pot||\"\"|\"\"||",
+    "breakable|pot|-1290|64|1060|0||pot||\"\"|\"\"||",
+    "breakable|pot|-1440|62.41|1090|0||pot||\"\"|\"\"||",
+    "breakable|pot|350|40|2000|0||pot||\"\"|\"\"||",
+    "breakable|pot|370|40|1970|0||pot||\"\"|\"\"||",
+    "breakable|pot|810|40|1960|0||pot||\"\"|\"\"||",
+    "burr|burr|-1044.99|21.24|-173.85|-996.86||||\"\"|\"\"|2|",
+    "burr|burr|-112.34|-0.4|279.63|-117.91||||\"\"|\"\"|2|",
+    "burr|burr|-1290|64|1080|2||||\"\"|\"\"|2|",
+    "burr|burr|-192.79|-0.63|166.82|-115.81||||\"\"|\"\"|2|",
+    "burr|burr|-375|27.71|-1583.86|-420||||\"\"|\"\"|2|",
+    "burr|burr|-465|31|-1716.15|-416.86||||\"\"|\"\"|2|",
+    "burr|burr|-54.87|0.91|153.55|-120||||\"\"|\"\"|2|",
+    "burr|burr|-540.14|12.32|1495.28|-615.81||||\"\"|\"\"|2|",
+    "burr|burr|-655.84|27.06|1571.52|-620||||\"\"|\"\"|2|",
+    "burr|burr|-664.02|20.23|1433.2|-617.91||||\"\"|\"\"|2|",
+    "burr|burr|-955.01|19.3|-306.15|-1000||||\"\"|\"\"|2|",
+    "burr|burr|1058.75|14.23|785.92|980||||\"\"|\"\"|2|",
+    "burr|burr|1234.86|0.85|1546.44|1303.14||||\"\"|\"\"|2|",
+    "burr|burr|1365.14|5.13|1453.56|1300||||\"\"|\"\"|2|",
+    "burr|burr|1440|16|-490|0||||\"\"|\"\"|2|",
+    "burr|burr|928.43|28.32|738.84|984.19||||\"\"|\"\"|2|",
+    "burr|burr|952.82|13.03|875.24|982.09||||\"\"|\"\"|2|",
+    "chest|chest|-1320|310|780|2.51|chest:tower|||{\"pick\":\"heartbit\"}|\"\"||",
+    "chest|chest|1350|16|-354|-2.4|chest:island|||{\"pick\":\"coin20\"}|\"\"||",
+    "chest|chest|520|6.1|760|-2.2|chest:ambush|||{\"pick\":\"snack\"}|\"\"||",
+    "corgi|creature/corgi-red|50|1.76|-2060|0|||corgi-red|\"\"|\"\"||",
+    "corgi|creature/corgi-tri|-50|1.76|-2060|0|||corgi-tri|\"\"|\"\"||",
+    "crystal|crystal|-980|222|-1090|0|sunA|||\"\"|\"\"||",
+    "crystal|crystal|1400|33|-420|0|sunB|||\"\"|\"\"||",
+    "door|door|600|41|2120|0|door:hollow|stone||\"\"|\"\"||",
+    "pickup|pickup|-1240|67|560|0||coin||\"\"|\"\"||",
+    "pickup|pickup|-1800|-5|1700|0||coin20||\"\"|\"\"||",
+    "pickup|pickup|-1900|-5|-1500|0||coin5||\"\"|\"\"||",
+    "pickup|pickup|-54|40.33|-470|0||coin||\"\"|\"\"||",
+    "pickup|pickup|-62|38.06|-500|0||coin||\"\"|\"\"||",
+    "pickup|pickup|-70|33.55|-530|0||coin||\"\"|\"\"||",
+    "pickup|pickup|1005|-5|-470|0||coin||\"\"|\"\"||",
+    "pickup|pickup|1130|5|-440|0||coin5||\"\"|\"\"||",
+    "pickup|pickup|1900|-5|1100|0||coin5||\"\"|\"\"||",
+    "pickup|pickup|560|3.26|1300|0||coin||\"\"|\"\"||",
+    "pickup|pickup|590|3.53|1360|0||coin||\"\"|\"\"||",
+    "pickup|pickup|600|1.85|1420|0||coin||\"\"|\"\"||",
+    "pickup|pickup|882|0|-500|0||coin||\"\"|\"\"||",
+    "player|player|0|1.76|-2060|0||||\"\"|\"\"||",
+    "room||300|0|840|0|ambush|||\"\"|\"\"||",
+    "sign|sign|718|40|2030|3.14||||\"\"|[\"Carved over the door: TWO SUNS WATCH THIS ROAD. WAKE THEM BOTH AND BE LET IN.\",\"One sits under the great oak. One sits where the water is all around it.\"]||",
+    "sign|sign|92|1.09|-1960|2.84||||\"\"|[\"AMBER DOWNS. Oak hill to the west, lake to the east, old ruin due north.\",\"Somebody has scratched underneath: THE CAMP HAS SNACKS.\"]||",
+    "thornguard|thornguard-elite|560|40|1730|3.14||||\"\"|\"\"|9|",
+    "thornguard|thornguard|-1090|64|700|1.4||||\"\"|\"\"|5|",
+    "thornguard|thornguard|-980|205|-960|0.8||||\"\"|\"\"|5|",
+    "zone||0|-3.42|-2000|0||||\"\"|\"\"||"
+   ]
+  },
+  "hollow/fresh": {
+   "name": "The Hollow",
+   "indoor": true,
+   "music": "hollow",
+   "spawns": {
+    "entry": [
+     0,
+     0,
+     -170,
+     0
+    ]
+   },
+   "collision": "6ebf6da47c29c28d",
+   "geometry": "76e2c01a1d55eab7",
+   "props": {
+    "rock-c": 4,
+    "fern": 30,
+    "ivy": 90
+   },
+   "terrain": null,
+   "water": 0,
+   "lights": 26,
+   "exits": [
+    "field:hollow"
+   ],
+   "actors": [
+    "breakable|pot|-222|0|460|0||pot||\"\"|\"\"||",
+    "breakable|pot|-250|0|470|0||pot||\"\"|\"\"||",
+    "breakable|pot|-250|0|970|0||pot||\"\"|\"\"||",
+    "breakable|pot|-500|0|520|0||pot||\"\"|\"\"||",
+    "breakable|pot|-740|0|520|0||pot||\"\"|\"\"||",
+    "breakable|pot|-740|0|550|0||pot||\"\"|\"\"||",
+    "breakable|pot|250|0|470|0||pot||\"\"|\"\"||",
+    "breakable|pot|250|0|970|0||pot||\"\"|\"\"||",
+    "bridge|platform|760|-150|1725|0|bridge|||\"\"|\"\"||",
+    "burr|burr|-70|0|70|2.6||||\"\"|\"\"|2|",
+    "burr|burr|670|0|1910|3.14||||\"\"|\"\"|2|",
+    "burr|burr|80|0|130|3.4||||\"\"|\"\"|2|",
+    "burr|burr|850|0|1910|3.14||||\"\"|\"\"|2|",
+    "chest|chest|-950|0|720|1.57|chest:w-key|||{\"key\":\"hollow\"}|\"\"||",
+    "chest|chest|344|0|0|-1.57|chest:alcove|||{\"pick\":\"heartbit\"}|\"\"||",
+    "chest|chest|760|0|1950|3.14|chest:sunkey|||{\"bossKey\":\"hollow\"}|\"\"||",
+    "chest|chest|760|0|560|0|chest:disc|||{\"item\":\"disc\"}|\"\"||",
+    "crystal|crystal|-218|142|-150|0|secret|||\"\"|\"\"||",
+    "crystal|crystal|982|72|1725|0|bridge|||\"\"|\"\"||",
+    "door|door|-780|0|720|1.57|door:w|bars||\"\"|\"\"||",
+    "door|door|0|0|1020|0|door:sun|boss||\"\"|\"\"||",
+    "door|door|0|0|1210|0|door:arena|bars||\"\"|\"\"||",
+    "door|door|0|0|220|0|door:e|bars||\"\"|\"\"||",
+    "door|door|240|0|0|1.57|door:secret|bars||\"\"|\"\"||",
+    "door|door|300|0|720|1.57|door:east|locked||\"\"|\"\"||",
+    "door|door|460|0|720|1.57|door:x-trap|bars||\"\"|\"\"||",
+    "door|door|760|0|960|0|door:x-north|bars||\"\"|\"\"||",
+    "floor-switch|floor-switch|-560|0|580|0|w-plate|||\"\"|\"\"||",
+    "floor-switch|floor-switch|120|0|40|0|e-plate|||\"\"|\"\"||",
+    "pickup|pickup|660|3|1470|0||coin5||\"\"|\"\"||",
+    "pickup|pickup|860|3|1470|0||heart||\"\"|\"\"||",
+    "platform|platform|760|0|1198|0||||\"\"|\"\"||",
+    "player|player|0|0|-170|0||||\"\"|\"\"||",
+    "push-block|push-block|-560|0|720|0||||\"\"|\"\"||",
+    "room||-890|0|720|0|w-clear|||\"\"|\"\"||",
+    "room||760|0|720|0|x-clear|||\"\"|\"\"||",
+    "sign|sign|-60|0|480|0||||\"\"|[\"Three doors. West asks for weight. East asks for a key. North asks for the sun.\"]||",
+    "sign|sign|840|0|1130|3.14||||\"\"|[\"Carved in the step: WAIT FOR THE STONE, THEN RUN. THE EYE BEYOND WANTS A LONG ARM.\"]||",
+    "sign||-640|0|500|0||||\"\"|[\"Set into the wall: LEAN ON WHAT WILL NOT MOVE. IT WILL.\"]||",
+    "sign||212|0|70|-1.57||||\"\"|[\"Scratched low on the wall: THE EYE IS ACROSS THE ROOM AND HIGHER THAN A SWORD.\"]||",
+    "spikes|spikes|760|0|1520|0||||\"\"|\"\"||",
+    "warden|warden|0|0|1760|3.14||||\"\"|\"\"|14|",
+    "zone||0|0|1640|0||||\"\"|\"\"||",
+    "zone||760|0|1080|0||||\"\"|\"\"||"
+   ]
+  },
+  "hollow/started": {
+   "name": "The Hollow",
+   "indoor": true,
+   "music": "hollow",
+   "spawns": {
+    "entry": [
+     0,
+     0,
+     -170,
+     0
+    ]
+   },
+   "collision": "6ebf6da47c29c28d",
+   "geometry": "76e2c01a1d55eab7",
+   "props": {
+    "rock-c": 4,
+    "fern": 30,
+    "ivy": 90
+   },
+   "terrain": null,
+   "water": 0,
+   "lights": 26,
+   "exits": [
+    "field:hollow"
+   ],
+   "actors": [
+    "breakable|pot|-222|0|460|0||pot||\"\"|\"\"||",
+    "breakable|pot|-250|0|470|0||pot||\"\"|\"\"||",
+    "breakable|pot|-250|0|970|0||pot||\"\"|\"\"||",
+    "breakable|pot|-500|0|520|0||pot||\"\"|\"\"||",
+    "breakable|pot|-740|0|520|0||pot||\"\"|\"\"||",
+    "breakable|pot|-740|0|550|0||pot||\"\"|\"\"||",
+    "breakable|pot|250|0|470|0||pot||\"\"|\"\"||",
+    "breakable|pot|250|0|970|0||pot||\"\"|\"\"||",
+    "bridge|platform|760|-150|1725|0|bridge|||\"\"|\"\"||",
+    "burr|burr|-70|0|70|2.6||||\"\"|\"\"|2|",
+    "burr|burr|670|0|1910|3.14||||\"\"|\"\"|2|",
+    "burr|burr|80|0|130|3.4||||\"\"|\"\"|2|",
+    "burr|burr|850|0|1910|3.14||||\"\"|\"\"|2|",
+    "chest|chest|-950|0|720|1.57|chest:w-key|||{\"key\":\"hollow\"}|\"\"||",
+    "chest|chest|344|0|0|-1.57|chest:alcove|||{\"pick\":\"heartbit\"}|\"\"||",
+    "chest|chest|760|0|1950|3.14|chest:sunkey|||{\"bossKey\":\"hollow\"}|\"\"||",
+    "chest|chest|760|0|560|0|chest:disc|||{\"item\":\"disc\"}|\"\"||",
+    "crystal|crystal|-218|142|-150|0|secret|||\"\"|\"\"||",
+    "crystal|crystal|982|72|1725|0|bridge|||\"\"|\"\"||",
+    "door|door|-780|0|720|1.57|door:w|bars||\"\"|\"\"||",
+    "door|door|0|0|1020|0|door:sun|boss||\"\"|\"\"||",
+    "door|door|0|0|1210|0|door:arena|bars||\"\"|\"\"||",
+    "door|door|0|0|220|0|door:e|bars||\"\"|\"\"||",
+    "door|door|240|0|0|1.57|door:secret|bars||\"\"|\"\"||",
+    "door|door|300|0|720|1.57|door:east|locked||\"\"|\"\"||",
+    "door|door|460|0|720|1.57|door:x-trap|bars||\"\"|\"\"||",
+    "door|door|760|0|960|0|door:x-north|bars||\"\"|\"\"||",
+    "floor-switch|floor-switch|-560|0|580|0|w-plate|||\"\"|\"\"||",
+    "floor-switch|floor-switch|120|0|40|0|e-plate|||\"\"|\"\"||",
+    "pickup|pickup|660|3|1470|0||coin5||\"\"|\"\"||",
+    "pickup|pickup|860|3|1470|0||heart||\"\"|\"\"||",
+    "platform|platform|760|0|1198|0||||\"\"|\"\"||",
+    "player|player|0|0|-170|0||||\"\"|\"\"||",
+    "push-block|push-block|-560|0|720|0||||\"\"|\"\"||",
+    "room||-890|0|720|0|w-clear|||\"\"|\"\"||",
+    "room||760|0|720|0|x-clear|||\"\"|\"\"||",
+    "sign|sign|-60|0|480|0||||\"\"|[\"Three doors. West asks for weight. East asks for a key. North asks for the sun.\"]||",
+    "sign|sign|840|0|1130|3.14||||\"\"|[\"Carved in the step: WAIT FOR THE STONE, THEN RUN. THE EYE BEYOND WANTS A LONG ARM.\"]||",
+    "sign||-640|0|500|0||||\"\"|[\"Set into the wall: LEAN ON WHAT WILL NOT MOVE. IT WILL.\"]||",
+    "sign||212|0|70|-1.57||||\"\"|[\"Scratched low on the wall: THE EYE IS ACROSS THE ROOM AND HIGHER THAN A SWORD.\"]||",
+    "spikes|spikes|760|0|1520|0||||\"\"|\"\"||",
+    "warden|warden|0|0|1760|3.14||||\"\"|\"\"|14|",
+    "zone||0|0|1640|0||||\"\"|\"\"||",
+    "zone||760|0|1080|0||||\"\"|\"\"||"
+   ]
+  },
+  "hollow/won": {
+   "name": "The Hollow",
+   "indoor": true,
+   "music": "hollow",
+   "spawns": {
+    "entry": [
+     0,
+     0,
+     -170,
+     0
+    ]
+   },
+   "collision": "6ebf6da47c29c28d",
+   "geometry": "76e2c01a1d55eab7",
+   "props": {
+    "rock-c": 4,
+    "fern": 30,
+    "ivy": 90
+   },
+   "terrain": null,
+   "water": 0,
+   "lights": 26,
+   "exits": [
+    "field:hollow"
+   ],
+   "actors": [
+    "breakable|pot|-222|0|460|0||pot||\"\"|\"\"||",
+    "breakable|pot|-250|0|470|0||pot||\"\"|\"\"||",
+    "breakable|pot|-250|0|970|0||pot||\"\"|\"\"||",
+    "breakable|pot|-500|0|520|0||pot||\"\"|\"\"||",
+    "breakable|pot|-740|0|520|0||pot||\"\"|\"\"||",
+    "breakable|pot|-740|0|550|0||pot||\"\"|\"\"||",
+    "breakable|pot|250|0|470|0||pot||\"\"|\"\"||",
+    "breakable|pot|250|0|970|0||pot||\"\"|\"\"||",
+    "bridge|platform|760|-150|1725|0|bridge|||\"\"|\"\"||",
+    "burr|burr|-70|0|70|2.6||||\"\"|\"\"|2|",
+    "burr|burr|670|0|1910|3.14||||\"\"|\"\"|2|",
+    "burr|burr|80|0|130|3.4||||\"\"|\"\"|2|",
+    "burr|burr|850|0|1910|3.14||||\"\"|\"\"|2|",
+    "chest|chest|-950|0|720|1.57|chest:w-key|||{\"key\":\"hollow\"}|\"\"||",
+    "chest|chest|344|0|0|-1.57|chest:alcove|||{\"pick\":\"heartbit\"}|\"\"||",
+    "chest|chest|760|0|1950|3.14|chest:sunkey|||{\"bossKey\":\"hollow\"}|\"\"||",
+    "chest|chest|760|0|560|0|chest:disc|||{\"item\":\"disc\"}|\"\"||",
+    "crystal|crystal|-218|142|-150|0|secret|||\"\"|\"\"||",
+    "crystal|crystal|982|72|1725|0|bridge|||\"\"|\"\"||",
+    "door|door|-780|0|720|1.57|door:w|bars||\"\"|\"\"||",
+    "door|door|0|0|1020|0|door:sun|boss||\"\"|\"\"||",
+    "door|door|0|0|1210|0|door:arena|bars||\"\"|\"\"||",
+    "door|door|0|0|220|0|door:e|bars||\"\"|\"\"||",
+    "door|door|240|0|0|1.57|door:secret|bars||\"\"|\"\"||",
+    "door|door|300|0|720|1.57|door:east|locked||\"\"|\"\"||",
+    "door|door|460|0|720|1.57|door:x-trap|bars||\"\"|\"\"||",
+    "door|door|760|0|960|0|door:x-north|bars||\"\"|\"\"||",
+    "floor-switch|floor-switch|-560|0|580|0|w-plate|||\"\"|\"\"||",
+    "floor-switch|floor-switch|120|0|40|0|e-plate|||\"\"|\"\"||",
+    "pickup|pickup|660|3|1470|0||coin5||\"\"|\"\"||",
+    "pickup|pickup|860|3|1470|0||heart||\"\"|\"\"||",
+    "platform|platform|760|0|1198|0||||\"\"|\"\"||",
+    "player|player|0|0|-170|0||||\"\"|\"\"||",
+    "push-block|push-block|-560|0|720|0||||\"\"|\"\"||",
+    "room||-890|0|720|0|w-clear|||\"\"|\"\"||",
+    "room||760|0|720|0|x-clear|||\"\"|\"\"||",
+    "sign|sign|-60|0|480|0||||\"\"|[\"Three doors. West asks for weight. East asks for a key. North asks for the sun.\"]||",
+    "sign|sign|840|0|1130|3.14||||\"\"|[\"Carved in the step: WAIT FOR THE STONE, THEN RUN. THE EYE BEYOND WANTS A LONG ARM.\"]||",
+    "sign||-640|0|500|0||||\"\"|[\"Set into the wall: LEAN ON WHAT WILL NOT MOVE. IT WILL.\"]||",
+    "sign||212|0|70|-1.57||||\"\"|[\"Scratched low on the wall: THE EYE IS ACROSS THE ROOM AND HIGHER THAN A SWORD.\"]||",
+    "spikes|spikes|760|0|1520|0||||\"\"|\"\"||",
+    "warden|warden|0|0|1760|3.14||||\"\"|\"\"|14|",
+    "zone||0|0|1640|0||||\"\"|\"\"||",
+    "zone||760|0|1080|0||||\"\"|\"\"||"
+   ]
+  },
+  "lab/fresh": {
+   "name": "Movement Lab",
+   "indoor": false,
+   "music": "village",
+   "spawns": {
+    "start": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "duel": [
+     0,
+     0,
+     2000,
+     0
+    ]
+   },
+   "collision": "e03033a780e1dc43",
+   "geometry": "3de7a648cd7b21a0",
+   "props": {},
+   "terrain": null,
+   "water": 1,
+   "lights": 0,
+   "exits": [],
+   "actors": [
+    "player|player|0|0|0|0||||\"\"|\"\"||"
+   ]
+  },
+  "lab/started": {
+   "name": "Movement Lab",
+   "indoor": false,
+   "music": "village",
+   "spawns": {
+    "start": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "duel": [
+     0,
+     0,
+     2000,
+     0
+    ]
+   },
+   "collision": "e03033a780e1dc43",
+   "geometry": "3de7a648cd7b21a0",
+   "props": {},
+   "terrain": null,
+   "water": 1,
+   "lights": 0,
+   "exits": [],
+   "actors": [
+    "player|player|0|0|0|0||||\"\"|\"\"||"
+   ]
+  },
+  "lab/won": {
+   "name": "Movement Lab",
+   "indoor": false,
+   "music": "village",
+   "spawns": {
+    "start": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "duel": [
+     0,
+     0,
+     2000,
+     0
+    ]
+   },
+   "collision": "e03033a780e1dc43",
+   "geometry": "3de7a648cd7b21a0",
+   "props": {},
+   "terrain": null,
+   "water": 1,
+   "lights": 0,
+   "exits": [],
+   "actors": [
+    "player|player|0|0|0|0||||\"\"|\"\"||"
+   ]
+  },
+  "gate-court/fresh": {
+   "name": "Karwal · The reunion courtyard",
+   "indoor": false,
+   "music": "",
+   "spawns": {
+    "start": [
+     0,
+     0,
+     173,
+     3.14
+    ],
+    "together": [
+     0,
+     0,
+     -40,
+     3.14
+    ]
+   },
+   "collision": "a270e86f8daceecc",
+   "geometry": "e53c5e4156a0c057",
+   "props": {
+    "lantern": 25,
+    "tree-blossom": 8,
+    "flower": 220,
+    "tree-oak": 4
+   },
+   "terrain": null,
+   "water": 0,
+   "lights": 24,
+   "exits": [],
+   "actors": [
+    "door|door|0|0|-185|0|door:court|gate||\"\"|\"\"||",
+    "floor-switch|floor-switch|0|0|0|0|weight|||\"\"|\"\"||",
+    "gate-direction||0|0|0|0||||\"\"|\"\"||",
+    "npc|cast/kid-blocks|-70|0|50|0|||kid-blocks|\"\"|\"\"||",
+    "player|cast/orange-turban-elder|0|0|173|3.14||||\"\"|\"\"||"
+   ]
+  },
+  "gate-court/started": {
+   "name": "Karwal · The reunion courtyard",
+   "indoor": false,
+   "music": "",
+   "spawns": {
+    "start": [
+     0,
+     0,
+     173,
+     3.14
+    ],
+    "together": [
+     0,
+     0,
+     -40,
+     3.14
+    ]
+   },
+   "collision": "a270e86f8daceecc",
+   "geometry": "e53c5e4156a0c057",
+   "props": {
+    "lantern": 25,
+    "tree-blossom": 8,
+    "flower": 220,
+    "tree-oak": 4
+   },
+   "terrain": null,
+   "water": 0,
+   "lights": 24,
+   "exits": [],
+   "actors": [
+    "door|door|0|0|-185|0|door:court|gate||\"\"|\"\"||",
+    "floor-switch|floor-switch|0|0|0|0|weight|||\"\"|\"\"||",
+    "gate-direction||0|0|0|0||||\"\"|\"\"||",
+    "npc|cast/kid-blocks|-70|0|50|0|||kid-blocks|\"\"|\"\"||",
+    "player|cast/orange-turban-elder|0|0|173|3.14||||\"\"|\"\"||"
+   ]
+  },
+  "gate-court/won": {
+   "name": "Karwal · The reunion courtyard",
+   "indoor": false,
+   "music": "",
+   "spawns": {
+    "start": [
+     0,
+     0,
+     173,
+     3.14
+    ],
+    "together": [
+     0,
+     0,
+     -40,
+     3.14
+    ]
+   },
+   "collision": "a270e86f8daceecc",
+   "geometry": "e53c5e4156a0c057",
+   "props": {
+    "lantern": 25,
+    "tree-blossom": 8,
+    "flower": 220,
+    "tree-oak": 4
+   },
+   "terrain": null,
+   "water": 0,
+   "lights": 24,
+   "exits": [],
+   "actors": [
+    "door|door|0|0|-185|0|door:court|gate||\"\"|\"\"||",
+    "floor-switch|floor-switch|0|0|0|0|weight|||\"\"|\"\"||",
+    "gate-direction||0|0|0|0||||\"\"|\"\"||",
+    "npc|cast/kid-blocks|-70|0|50|0|||kid-blocks|\"\"|\"\"||",
+    "player|cast/orange-turban-elder|0|0|173|3.14||||\"\"|\"\"||"
+   ]
+  },
+  "gate-light/fresh": {
+   "name": "The lantern crossing",
+   "indoor": false,
+   "music": "",
+   "spawns": {
+    "1": [
+     0,
+     0,
+     -1500,
+     3.14
+    ],
+    "2": [
+     0,
+     0,
+     -3000,
+     3.14
+    ],
+    "3": [
+     0,
+     0,
+     -4500,
+     3.14
+    ],
+    "4": [
+     0,
+     0,
+     -6000,
+     3.14
+    ],
+    "5": [
+     0,
+     0,
+     -7500,
+     3.14
+    ],
+    "start": [
+     0,
+     0,
+     0,
+     3.14
+    ]
+   },
+   "collision": "af912d05e4476ac3",
+   "geometry": "e7e8af2d22efae60",
+   "props": {
+    "lantern": 68,
+    "tree-birch": 9,
+    "flower": 80,
+    "tree-blossom": 11
+   },
+   "terrain": null,
+   "water": 1,
+   "lights": 62,
+   "exits": [],
+   "actors": [
+    "canal-beam|canal-beam|0|40|0|0||||\"\"|\"\"||",
+    "door|door|0|0|-1300|0|door:sluice0|gate||\"\"|\"\"||",
+    "door|door|0|0|-2800|0|door:sluice1|gate||\"\"|\"\"||",
+    "door|door|0|0|-4300|0|door:sluice2|gate||\"\"|\"\"||",
+    "door|door|0|0|-5800|0|door:sluice3|gate||\"\"|\"\"||",
+    "door|door|0|0|-7300|0|door:sluice4|gate||\"\"|\"\"||",
+    "door|door|0|0|-8800|0|door:sluice5|gate||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-1230|0|foot0|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-2730|0|foot1|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-4230|0|foot2|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-5730|0|foot3|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-7230|0|foot4|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-8730|0|foot5|||\"\"|\"\"||",
+    "gate-direction||0|0|0|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-2060|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-3200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-3560|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-5420|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-6200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-6680|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-8420|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-1700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-2420|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-3920|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-4700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-5060|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-6440|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-6920|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-7700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-920|0||||\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-1138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-2638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-4138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-5638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-7138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-8638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-1291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-2791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-4291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-5791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-7291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-8791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-1189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-2689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-4189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-5689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-7189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-8689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-1342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-2842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-4342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-5842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-7342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-8842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-1240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-2740|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-4240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-5740|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-7240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-8740|1.57|||striped-dress|\"\"|\"\"||",
+    "player|cast/peach-turban|0|0|0|3.14||||\"\"|\"\"||"
+   ]
+  },
+  "gate-light/started": {
+   "name": "The lantern crossing",
+   "indoor": false,
+   "music": "",
+   "spawns": {
+    "1": [
+     0,
+     0,
+     -1500,
+     3.14
+    ],
+    "2": [
+     0,
+     0,
+     -3000,
+     3.14
+    ],
+    "3": [
+     0,
+     0,
+     -4500,
+     3.14
+    ],
+    "4": [
+     0,
+     0,
+     -6000,
+     3.14
+    ],
+    "5": [
+     0,
+     0,
+     -7500,
+     3.14
+    ],
+    "start": [
+     0,
+     0,
+     0,
+     3.14
+    ]
+   },
+   "collision": "af912d05e4476ac3",
+   "geometry": "e7e8af2d22efae60",
+   "props": {
+    "lantern": 68,
+    "tree-birch": 9,
+    "flower": 80,
+    "tree-blossom": 11
+   },
+   "terrain": null,
+   "water": 1,
+   "lights": 62,
+   "exits": [],
+   "actors": [
+    "canal-beam|canal-beam|0|40|0|0||||\"\"|\"\"||",
+    "door|door|0|0|-1300|0|door:sluice0|gate||\"\"|\"\"||",
+    "door|door|0|0|-2800|0|door:sluice1|gate||\"\"|\"\"||",
+    "door|door|0|0|-4300|0|door:sluice2|gate||\"\"|\"\"||",
+    "door|door|0|0|-5800|0|door:sluice3|gate||\"\"|\"\"||",
+    "door|door|0|0|-7300|0|door:sluice4|gate||\"\"|\"\"||",
+    "door|door|0|0|-8800|0|door:sluice5|gate||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-1230|0|foot0|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-2730|0|foot1|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-4230|0|foot2|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-5730|0|foot3|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-7230|0|foot4|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-8730|0|foot5|||\"\"|\"\"||",
+    "gate-direction||0|0|0|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-2060|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-3200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-3560|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-5420|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-6200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-6680|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-8420|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-1700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-2420|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-3920|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-4700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-5060|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-6440|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-6920|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-7700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-920|0||||\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-1138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-2638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-4138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-5638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-7138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-8638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-1291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-2791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-4291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-5791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-7291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-8791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-1189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-2689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-4189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-5689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-7189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-8689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-1342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-2842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-4342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-5842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-7342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-8842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-1240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-2740|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-4240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-5740|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-7240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-8740|1.57|||striped-dress|\"\"|\"\"||",
+    "player|cast/peach-turban|0|0|0|3.14||||\"\"|\"\"||"
+   ]
+  },
+  "gate-light/won": {
+   "name": "The lantern crossing",
+   "indoor": false,
+   "music": "",
+   "spawns": {
+    "1": [
+     0,
+     0,
+     -1500,
+     3.14
+    ],
+    "2": [
+     0,
+     0,
+     -3000,
+     3.14
+    ],
+    "3": [
+     0,
+     0,
+     -4500,
+     3.14
+    ],
+    "4": [
+     0,
+     0,
+     -6000,
+     3.14
+    ],
+    "5": [
+     0,
+     0,
+     -7500,
+     3.14
+    ],
+    "start": [
+     0,
+     0,
+     0,
+     3.14
+    ]
+   },
+   "collision": "af912d05e4476ac3",
+   "geometry": "e7e8af2d22efae60",
+   "props": {
+    "lantern": 68,
+    "tree-birch": 9,
+    "flower": 80,
+    "tree-blossom": 11
+   },
+   "terrain": null,
+   "water": 1,
+   "lights": 62,
+   "exits": [],
+   "actors": [
+    "canal-beam|canal-beam|0|40|0|0||||\"\"|\"\"||",
+    "door|door|0|0|-1300|0|door:sluice0|gate||\"\"|\"\"||",
+    "door|door|0|0|-2800|0|door:sluice1|gate||\"\"|\"\"||",
+    "door|door|0|0|-4300|0|door:sluice2|gate||\"\"|\"\"||",
+    "door|door|0|0|-5800|0|door:sluice3|gate||\"\"|\"\"||",
+    "door|door|0|0|-7300|0|door:sluice4|gate||\"\"|\"\"||",
+    "door|door|0|0|-8800|0|door:sluice5|gate||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-1230|0|foot0|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-2730|0|foot1|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-4230|0|foot2|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-5730|0|foot3|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-7230|0|foot4|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-8730|0|foot5|||\"\"|\"\"||",
+    "gate-direction||0|0|0|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-2060|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-3200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-3560|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-5420|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-6200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-6680|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-8420|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-1700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-2420|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-3920|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-4700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-5060|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-6440|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-6920|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-7700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-920|0||||\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-1138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-2638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-4138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-5638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-7138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-8638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-1291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-2791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-4291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-5791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-7291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-8791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-1189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-2689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-4189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-5689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-7189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-8689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-1342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-2842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-4342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-5842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-7342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-8842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-1240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-2740|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-4240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-5740|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-7240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-8740|1.57|||striped-dress|\"\"|\"\"||",
+    "player|cast/peach-turban|0|0|0|3.14||||\"\"|\"\"||"
+   ]
+  },
+  "gate-wall/fresh": {
+   "name": "Behind the wall",
+   "indoor": false,
+   "music": "",
+   "spawns": {
+    "1": [
+     310,
+     0,
+     -1500,
+     3.14
+    ],
+    "2": [
+     310,
+     0,
+     -3000,
+     3.14
+    ],
+    "3": [
+     310,
+     0,
+     -4500,
+     3.14
+    ],
+    "4": [
+     310,
+     0,
+     -6000,
+     3.14
+    ],
+    "5": [
+     310,
+     0,
+     -7500,
+     3.14
+    ],
+    "start": [
+     310,
+     0,
+     0,
+     3.14
+    ]
+   },
+   "collision": "af912d05e4476ac3",
+   "geometry": "642ea00347b4b8c6",
+   "props": {
+    "lantern": 68,
+    "tree-birch": 9,
+    "flower": 80,
+    "tree-blossom": 11
+   },
+   "terrain": null,
+   "water": 1,
+   "lights": 62,
+   "exits": [],
+   "actors": [
+    "canal-beam|canal-beam|0|40|0|0||||\"\"|\"\"||",
+    "door|door|0|0|-1300|0|door:sluice0|gate||\"\"|\"\"||",
+    "door|door|0|0|-2800|0|door:sluice1|gate||\"\"|\"\"||",
+    "door|door|0|0|-4300|0|door:sluice2|gate||\"\"|\"\"||",
+    "door|door|0|0|-5800|0|door:sluice3|gate||\"\"|\"\"||",
+    "door|door|0|0|-7300|0|door:sluice4|gate||\"\"|\"\"||",
+    "door|door|0|0|-8800|0|door:sluice5|gate||\"\"|\"\"||",
+    "door|door|332|0|-3440|0|door:drum20|bars||\"\"|\"\"||",
+    "door|door|332|0|-4940|0|door:drum30|bars||\"\"|\"\"||",
+    "door|door|332|0|-6440|0|door:drum40|bars||\"\"|\"\"||",
+    "door|door|332|0|-6810|0|door:drum41|bars||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-1230|0|foot0|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-2730|0|foot1|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-4230|0|foot2|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-5730|0|foot3|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-7230|0|foot4|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-8730|0|foot5|||\"\"|\"\"||",
+    "floor-switch|floor-switch|263|0|-4820|0|drum30|||\"\"|\"\"||",
+    "floor-switch|floor-switch|263|0|-6690|0|drum41|||\"\"|\"\"||",
+    "floor-switch|floor-switch|391|0|-3320|0|drum20|||\"\"|\"\"||",
+    "floor-switch|floor-switch|391|0|-6320|0|drum40|||\"\"|\"\"||",
+    "gate-direction||0|0|0|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-2060|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-3200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-3560|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-5420|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-6200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-6680|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-8420|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-1700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-2420|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-3920|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-4700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-5060|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-6440|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-6920|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-7700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-920|0||||\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-1138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-2638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-4138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-5638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-7138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-8638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-1291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-2791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-4291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-5791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-7291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-8791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-1189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-2689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-4189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-5689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-7189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-8689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-1342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-2842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-4342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-5842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-7342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-8842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/peach-turban|0|0|0|3.14|||peach-turban|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-1240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-2740|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-4240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-5740|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-7240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-8740|1.57|||striped-dress|\"\"|\"\"||",
+    "player|cast/teal-salwar|310|0|0|3.14||||\"\"|\"\"||",
+    "push-block|push-block|327|0|-3320|0||||\"\"|\"\"||",
+    "push-block|push-block|327|0|-4820|0||||\"\"|\"\"||",
+    "push-block|push-block|327|0|-6320|0||||\"\"|\"\"||",
+    "push-block|push-block|327|0|-6690|0||||\"\"|\"\"||"
+   ]
+  },
+  "gate-wall/started": {
+   "name": "Behind the wall",
+   "indoor": false,
+   "music": "",
+   "spawns": {
+    "1": [
+     310,
+     0,
+     -1500,
+     3.14
+    ],
+    "2": [
+     310,
+     0,
+     -3000,
+     3.14
+    ],
+    "3": [
+     310,
+     0,
+     -4500,
+     3.14
+    ],
+    "4": [
+     310,
+     0,
+     -6000,
+     3.14
+    ],
+    "5": [
+     310,
+     0,
+     -7500,
+     3.14
+    ],
+    "start": [
+     310,
+     0,
+     0,
+     3.14
+    ]
+   },
+   "collision": "af912d05e4476ac3",
+   "geometry": "642ea00347b4b8c6",
+   "props": {
+    "lantern": 68,
+    "tree-birch": 9,
+    "flower": 80,
+    "tree-blossom": 11
+   },
+   "terrain": null,
+   "water": 1,
+   "lights": 62,
+   "exits": [],
+   "actors": [
+    "canal-beam|canal-beam|0|40|0|0||||\"\"|\"\"||",
+    "door|door|0|0|-1300|0|door:sluice0|gate||\"\"|\"\"||",
+    "door|door|0|0|-2800|0|door:sluice1|gate||\"\"|\"\"||",
+    "door|door|0|0|-4300|0|door:sluice2|gate||\"\"|\"\"||",
+    "door|door|0|0|-5800|0|door:sluice3|gate||\"\"|\"\"||",
+    "door|door|0|0|-7300|0|door:sluice4|gate||\"\"|\"\"||",
+    "door|door|0|0|-8800|0|door:sluice5|gate||\"\"|\"\"||",
+    "door|door|332|0|-3440|0|door:drum20|bars||\"\"|\"\"||",
+    "door|door|332|0|-4940|0|door:drum30|bars||\"\"|\"\"||",
+    "door|door|332|0|-6440|0|door:drum40|bars||\"\"|\"\"||",
+    "door|door|332|0|-6810|0|door:drum41|bars||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-1230|0|foot0|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-2730|0|foot1|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-4230|0|foot2|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-5730|0|foot3|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-7230|0|foot4|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-8730|0|foot5|||\"\"|\"\"||",
+    "floor-switch|floor-switch|263|0|-4820|0|drum30|||\"\"|\"\"||",
+    "floor-switch|floor-switch|263|0|-6690|0|drum41|||\"\"|\"\"||",
+    "floor-switch|floor-switch|391|0|-3320|0|drum20|||\"\"|\"\"||",
+    "floor-switch|floor-switch|391|0|-6320|0|drum40|||\"\"|\"\"||",
+    "gate-direction||0|0|0|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-2060|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-3200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-3560|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-5420|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-6200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-6680|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-8420|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-1700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-2420|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-3920|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-4700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-5060|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-6440|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-6920|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-7700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-920|0||||\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-1138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-2638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-4138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-5638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-7138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-8638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-1291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-2791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-4291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-5791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-7291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-8791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-1189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-2689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-4189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-5689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-7189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-8689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-1342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-2842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-4342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-5842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-7342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-8842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/peach-turban|0|0|0|3.14|||peach-turban|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-1240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-2740|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-4240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-5740|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-7240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-8740|1.57|||striped-dress|\"\"|\"\"||",
+    "player|cast/teal-salwar|310|0|0|3.14||||\"\"|\"\"||",
+    "push-block|push-block|327|0|-3320|0||||\"\"|\"\"||",
+    "push-block|push-block|327|0|-4820|0||||\"\"|\"\"||",
+    "push-block|push-block|327|0|-6320|0||||\"\"|\"\"||",
+    "push-block|push-block|327|0|-6690|0||||\"\"|\"\"||"
+   ]
+  },
+  "gate-wall/won": {
+   "name": "Behind the wall",
+   "indoor": false,
+   "music": "",
+   "spawns": {
+    "1": [
+     310,
+     0,
+     -1500,
+     3.14
+    ],
+    "2": [
+     310,
+     0,
+     -3000,
+     3.14
+    ],
+    "3": [
+     310,
+     0,
+     -4500,
+     3.14
+    ],
+    "4": [
+     310,
+     0,
+     -6000,
+     3.14
+    ],
+    "5": [
+     310,
+     0,
+     -7500,
+     3.14
+    ],
+    "start": [
+     310,
+     0,
+     0,
+     3.14
+    ]
+   },
+   "collision": "af912d05e4476ac3",
+   "geometry": "642ea00347b4b8c6",
+   "props": {
+    "lantern": 68,
+    "tree-birch": 9,
+    "flower": 80,
+    "tree-blossom": 11
+   },
+   "terrain": null,
+   "water": 1,
+   "lights": 62,
+   "exits": [],
+   "actors": [
+    "canal-beam|canal-beam|0|40|0|0||||\"\"|\"\"||",
+    "door|door|0|0|-1300|0|door:sluice0|gate||\"\"|\"\"||",
+    "door|door|0|0|-2800|0|door:sluice1|gate||\"\"|\"\"||",
+    "door|door|0|0|-4300|0|door:sluice2|gate||\"\"|\"\"||",
+    "door|door|0|0|-5800|0|door:sluice3|gate||\"\"|\"\"||",
+    "door|door|0|0|-7300|0|door:sluice4|gate||\"\"|\"\"||",
+    "door|door|0|0|-8800|0|door:sluice5|gate||\"\"|\"\"||",
+    "door|door|332|0|-3440|0|door:drum20|bars||\"\"|\"\"||",
+    "door|door|332|0|-4940|0|door:drum30|bars||\"\"|\"\"||",
+    "door|door|332|0|-6440|0|door:drum40|bars||\"\"|\"\"||",
+    "door|door|332|0|-6810|0|door:drum41|bars||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-1230|0|foot0|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-2730|0|foot1|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-4230|0|foot2|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-5730|0|foot3|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-7230|0|foot4|||\"\"|\"\"||",
+    "floor-switch|floor-switch|243|0|-8730|0|foot5|||\"\"|\"\"||",
+    "floor-switch|floor-switch|263|0|-4820|0|drum30|||\"\"|\"\"||",
+    "floor-switch|floor-switch|263|0|-6690|0|drum41|||\"\"|\"\"||",
+    "floor-switch|floor-switch|391|0|-3320|0|drum20|||\"\"|\"\"||",
+    "floor-switch|floor-switch|391|0|-6320|0|drum40|||\"\"|\"\"||",
+    "gate-direction||0|0|0|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-2060|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-3200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-3560|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-5420|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-6200|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-6680|0||||\"\"|\"\"||",
+    "glass-float|crystal|-158|-20|-8420|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-1700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-2420|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-3920|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-4700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-5060|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-6440|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-6920|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-7700|0||||\"\"|\"\"||",
+    "glass-float|crystal|158|-20|-920|0||||\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-1138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-2638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-4138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-5638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-7138|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/black-tux|-256|0|-8638|1.57|||black-tux|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-1291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-2791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-4291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-5791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-7291|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-256|0|-8791|1.57|||coral-gown|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-1189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-2689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-4189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-5689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-7189|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-256|0|-8689|1.57|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-1342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-2842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-4342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-5842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-7342|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/gold-kurta|-256|0|-8842|1.57|||gold-kurta|\"\"|\"\"||",
+    "npc|cast/peach-turban|0|0|0|3.14|||peach-turban|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-1240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-2740|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-4240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-5740|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-7240|1.57|||striped-dress|\"\"|\"\"||",
+    "npc|cast/striped-dress|-256|0|-8740|1.57|||striped-dress|\"\"|\"\"||",
+    "player|cast/teal-salwar|310|0|0|3.14||||\"\"|\"\"||",
+    "push-block|push-block|327|0|-3320|0||||\"\"|\"\"||",
+    "push-block|push-block|327|0|-4820|0||||\"\"|\"\"||",
+    "push-block|push-block|327|0|-6320|0||||\"\"|\"\"||",
+    "push-block|push-block|327|0|-6690|0||||\"\"|\"\"||"
+   ]
+  },
+  "gate-home/fresh": {
+   "name": "Reunion night",
+   "indoor": false,
+   "music": "",
+   "spawns": {
+    "start": [
+     0,
+     0,
+     173,
+     3.14
+    ],
+    "together": [
+     0,
+     0,
+     -40,
+     3.14
+    ]
+   },
+   "collision": "a270e86f8daceecc",
+   "geometry": "088be92f7ebb130d",
+   "props": {
+    "lantern": 25,
+    "tree-blossom": 8,
+    "flower": 220,
+    "tree-oak": 4
+   },
+   "terrain": null,
+   "water": 0,
+   "lights": 24,
+   "exits": [],
+   "actors": [
+    "canal-beam|canal-beam|-70|28|50|0||||\"\"|\"\"||",
+    "door|door|0|0|-185|0|door:court|gate||\"\"|\"\"||",
+    "floor-switch|floor-switch|0|0|0|0|weight|||\"\"|\"\"||",
+    "gate-direction||0|0|0|0||||\"\"|\"\"||",
+    "npc|cast/coral-gown|-163|0|-1192|1.5|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-163|0|-624|1.5|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|163|0|-1192|-1.5|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|163|0|-624|-1.5|||coral-gown|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-163|0|-1476|1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-163|0|-340|1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-163|0|-908|1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|163|0|-1476|-1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|163|0|-340|-1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|163|0|-908|-1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/kid-blocks|-70|0|50|0|||kid-blocks|\"\"|\"\"||",
+    "player|cast/orange-turban-elder|0|0|173|3.14||||\"\"|\"\"||",
+    "push-block|push-block|66|0|-269|0||||\"\"|\"\"||"
+   ]
+  },
+  "gate-home/started": {
+   "name": "Reunion night",
+   "indoor": false,
+   "music": "",
+   "spawns": {
+    "start": [
+     0,
+     0,
+     173,
+     3.14
+    ],
+    "together": [
+     0,
+     0,
+     -40,
+     3.14
+    ]
+   },
+   "collision": "a270e86f8daceecc",
+   "geometry": "088be92f7ebb130d",
+   "props": {
+    "lantern": 25,
+    "tree-blossom": 8,
+    "flower": 220,
+    "tree-oak": 4
+   },
+   "terrain": null,
+   "water": 0,
+   "lights": 24,
+   "exits": [],
+   "actors": [
+    "canal-beam|canal-beam|-70|28|50|0||||\"\"|\"\"||",
+    "door|door|0|0|-185|0|door:court|gate||\"\"|\"\"||",
+    "floor-switch|floor-switch|0|0|0|0|weight|||\"\"|\"\"||",
+    "gate-direction||0|0|0|0||||\"\"|\"\"||",
+    "npc|cast/coral-gown|-163|0|-1192|1.5|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-163|0|-624|1.5|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|163|0|-1192|-1.5|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|163|0|-624|-1.5|||coral-gown|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-163|0|-1476|1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-163|0|-340|1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-163|0|-908|1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|163|0|-1476|-1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|163|0|-340|-1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|163|0|-908|-1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/kid-blocks|-70|0|50|0|||kid-blocks|\"\"|\"\"||",
+    "player|cast/orange-turban-elder|0|0|173|3.14||||\"\"|\"\"||",
+    "push-block|push-block|66|0|-269|0||||\"\"|\"\"||"
+   ]
+  },
+  "gate-home/won": {
+   "name": "Reunion night",
+   "indoor": false,
+   "music": "",
+   "spawns": {
+    "start": [
+     0,
+     0,
+     173,
+     3.14
+    ],
+    "together": [
+     0,
+     0,
+     -40,
+     3.14
+    ]
+   },
+   "collision": "a270e86f8daceecc",
+   "geometry": "088be92f7ebb130d",
+   "props": {
+    "lantern": 25,
+    "tree-blossom": 8,
+    "flower": 220,
+    "tree-oak": 4
+   },
+   "terrain": null,
+   "water": 0,
+   "lights": 24,
+   "exits": [],
+   "actors": [
+    "canal-beam|canal-beam|-70|28|50|0||||\"\"|\"\"||",
+    "door|door|0|0|-185|0|door:court|gate||\"\"|\"\"||",
+    "floor-switch|floor-switch|0|0|0|0|weight|||\"\"|\"\"||",
+    "gate-direction||0|0|0|0||||\"\"|\"\"||",
+    "npc|cast/coral-gown|-163|0|-1192|1.5|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|-163|0|-624|1.5|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|163|0|-1192|-1.5|||coral-gown|\"\"|\"\"||",
+    "npc|cast/coral-gown|163|0|-624|-1.5|||coral-gown|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-163|0|-1476|1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-163|0|-340|1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|-163|0|-908|1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|163|0|-1476|-1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|163|0|-340|-1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/cream-kurta|163|0|-908|-1.5|||cream-kurta|\"\"|\"\"||",
+    "npc|cast/kid-blocks|-70|0|50|0|||kid-blocks|\"\"|\"\"||",
+    "player|cast/orange-turban-elder|0|0|173|3.14||||\"\"|\"\"||",
+    "push-block|push-block|66|0|-269|0||||\"\"|\"\"||"
+   ]
+  }
+ },
+ "lines": {
+  "birthday-baby": [
+   "Ife",
+   [
+    "Ba!",
+    "...Ba?"
+   ],
+   [
+    "BAAA!"
+   ]
+  ],
+  "black-hoodie-glasses": [
+   "Temi",
+   [
+    "The third thing in the Hollow is a door with a sun on it. Second thing is a hole. First thing is also a hole."
+   ],
+   [
+    "Statistically, you should not have made that jump."
+   ]
+  ],
+  "black-hoodie-hightops": [
+   "Tshepo",
+   [
+    "If I step in that puddle, it is over.",
+    "You can climb those vines, you know. Grey wall, green vines, up you go."
+   ],
+   [
+    "Still clean."
+   ]
+  ],
+  "black-shirt-shades": [
+   "Paz",
+   [
+    "I wear these at night so I am ready when it stops being night."
+   ],
+   [
+    "Told you I would need them."
+   ]
+  ],
+  "black-sweater-khakis": [
+   "Lesedi",
+   [
+    "Red cups are on the left, slightly redder cups are on the right.",
+    "We hung every bulb on this boardwalk. We did not check if any of them work without the ember."
+   ],
+   [
+    "They work! Every single one works!"
+   ]
+  ],
+  "black-tux": [
+   "Ren",
+   [
+    "Tie matches the dress. That part was not optional.",
+    "Tip from someone in stiff shoes: hold your shield up and let the other fellow get tired first."
+   ],
+   [
+    "I can finally take these shoes off."
+   ]
+  ],
+  "blue-cardigan": [
+   "Lupe",
+   [
+    "Is it nearly sunset, or has my watch stopped? With the lantern out nobody can tell."
+   ],
+   [
+    "Exactly on time."
+   ]
+  ],
+  "blue-polo-elder": [
+   "Raymi",
+   [
+    "Sandals are correct footwear for every occasion.",
+    "Not for the lake, though. Take a breath before you swim to that island."
+   ],
+   [
+    "Still wearing the sandals. Still correct."
+   ]
+  ],
+  "blue-shirt-elder": [
+   "Neo",
+   [
+    "I walked a long way to see somebody walk across a stage.",
+    "You look like a person about to do the same thing, only with more running."
+   ],
+   [
+    "Now that was worth the walk."
+   ]
+  ],
+  "camo-sweater": [
+   "Cruz",
+   [
+    "You cannot see me. Fine, you can see me. I am holding a sandwich."
+   ],
+   [
+    "I ate the sandwich. No regrets."
+   ]
+  ],
+  "coral-gown": [
+   "Inti",
+   [
+    "We rehearsed the entrance for a month. The limo, the dress, the big light coming up behind us.",
+    "So you can see why I would like the big light back."
+   ],
+   [
+    "That was worth every rehearsal. Come on, one more dance!"
+   ]
+  ],
+  "corgi-dad": [
+   "Ayo",
+   [
+    "Best seat on the boardwalk. The dogs would rather walk with you today, and I cannot blame them.",
+    "If a corgi runs ahead of you and barks at nothing, it is never nothing."
+   ],
+   [
+    "They have not stopped wagging since the lantern came back on."
+   ]
+  ],
+  "cream-kurta": [
+   "Tumelo",
+   [
+    "Quick feet win on a dance floor. Lock on to someone and hop sideways, you will see what I mean."
+   ],
+   [
+    "Told you. Quick feet."
+   ]
+  ],
+  "cream-windbreaker": [
+   "Thando",
+   [
+    "I parked here for five minutes and somehow it became the car park.",
+    "The north road is lovely this time of day. Mind the round things in the long grass, they bite."
+   ],
+   [
+    "I am not driving anywhere tonight."
+   ]
+  ],
+  "glasses-sherwani": [
+   "Dara",
+   [
+    "We are six people trying to stand in one straight line. It has been twenty minutes.",
+    "If you see the photographer, tell them we are getting better at it."
+   ],
+   [
+    "We stood in a line! For almost a second!"
+   ]
+  ],
+  "gold-kurta": [
+   "Bao",
+   [
+    "I wore gold to match the lantern. The lantern has let me down."
+   ],
+   [
+    "We match! Finally!"
+   ]
+  ],
+  "graduate": [
+   "Jun",
+   [
+    "Four years of studying and today I learned that this hat does not survive wind.",
+    "Here is a lesson for free: press attack three times and the third cut lands twice as hard."
+   ],
+   [
+    "Best commencement speaker ever: a lantern."
+   ]
+  ],
+  "graphic-tee": [
+   "Amaru",
+   [
+    "The cake is guarded. By me. Until the candle is lit.",
+    "And the candle is waiting for the lantern, so no pressure."
+   ],
+   [
+    "Candle lit, cake cut. We saved you a corner piece."
+   ]
+  ],
+  "ivory-headscarf": [
+   "Farai",
+   [
+    "That portrait on the wall is older than the wall. We had the house built around it.",
+    "Sit as long as you like. The door has never been locked."
+   ],
+   [
+    "We heard it before we saw it. The whole street went quiet, then loud."
+   ]
+  ],
+  "ivory-turban": [
+   "Kusi",
+   [
+    "A long journey is only a short one, repeated.",
+    "When you jump a gap out there, run at it. Your feet know when to leave the ground."
+   ],
+   [
+    "Come, sit. Tell us all of it from the beginning."
+   ]
+  ],
+  "kid-blocks": [
+   "Tendai",
+   [
+    "I made a tower. Then I made it fall down. That is the best part!",
+    "Knights made of sticks are the same. They fall down best right after they miss you."
+   ],
+   [
+    "The big light is the same colour as my blue one! No. The yellow one!"
+   ]
+  ],
+  "long-hair-kurta": [
+   "Ariel",
+   [
+    "I tied my hair back for the dancing, and now there is no dancing.",
+    "Bring it home and I will teach you the shoulder move."
+   ],
+   [
+    "Shoulders! Up! Up! There it is!"
+   ]
+  ],
+  "mirror-vest": [
+   "Sol",
+   [
+    "Every little mirror on this throws a light somewhere. Imagine it under the Great Lantern."
+   ],
+   [
+    "Do not look straight at me. I am mostly reflections now."
+   ]
+  ],
+  "navy-hoodie-cap": [
+   "Hikaru",
+   [
+    "One crystal is up on the oak hill. There is a guard, and it does not get bored.",
+    "The other one is out on the island. Swim, or be very good at jumping."
+   ],
+   [
+    "Saw the beam from here. Whole sky went gold."
+   ]
+  ],
+  "navy-hoodie-shy": [
+   "Jae",
+   [
+    "No photos.",
+    "...The dogs can stay."
+   ],
+   [
+    "...Okay. One photo."
+   ]
+  ],
+  "navy-tee-cap": [
+   "Nuru",
+   [],
+   [
+    "You did the thing! You did all of the things!"
+   ]
+  ],
+  "orange-turban-elder": [
+   "Papa",
+   [],
+   []
+  ],
+  "party-hat": [
+   "Tenzin",
+   [],
+   [
+    "Second slice? The hat says yes."
+   ]
+  ],
+  "peach-turban": [
+   "Min",
+   [],
+   [
+    "You brought it home. Tonight the whole cove gets to say so."
+   ]
+  ],
+  "red-cap": [
+   "Wei",
+   [
+    "We came out here to study. We brought nine bags of snacks and one book."
+   ],
+   [
+    "We passed. Do not ask what subject."
+   ]
+  ],
+  "red-hoodie": [
+   "Akira",
+   [
+    "Sorry, what? I had a song on.",
+    "There are pots in every ruin around here and most have something in them. Just saying."
+   ],
+   [
+    "Now THIS is the song."
+   ]
+  ],
+  "red-lanyard": [
+   "Yuki",
+   [
+    "The lanyard means I am with the car. The car is with nobody. It has not moved.",
+    "Hold the attack button, let go, and you spin. Clears a crowd."
+   ],
+   [
+    "Now it is a night out."
+   ]
+  ],
+  "salmon-kurta": [
+   "Karabo",
+   [
+    "The secret to a good entrance is to arrive as if the music was already playing."
+   ],
+   [
+    "See? The music was already playing."
+   ]
+  ],
+  "selfie-brows": [
+   "Sora",
+   [
+    "Hold still. No, the other still. Perfect.",
+    "I got the whole ruin tower in one shot this morning. There are vines up the back of it. Something was glinting on top."
+   ],
+   [
+    "Everyone squeeze in! More! MORE!"
+   ]
+  ],
+  "sky-hoodie": [
+   "Nima",
+   [
+    "Same bench, same fence, same three of us. It is a good system."
+   ],
+   [
+    "We moved benches. Big day."
+   ]
+  ],
+  "striped-dress": [
+   "Sami",
+   [
+    "Front row, camera ready, tissues ready.",
+    "They said a few words would be said. I was not told how few."
+   ],
+   [
+    "I got the photo. Everybody in it, everybody lit."
+   ]
+  ],
+  "striped-sweater": [
+   "Kagiso",
+   [
+    "Thornwood knights raise their shield when they see you swing. Wait for them to miss, then go.",
+    "A block at the very last moment rattles them, too."
+   ],
+   [
+    "I am putting that fight in my notes."
+   ]
+  ],
+  "teal-salwar": [
+   "Wayra",
+   [
+    "Someone has built the same tower eleven times since breakfast.",
+    "If you are heading out, eat first. A snack puts two hearts back on you."
+   ],
+   [
+    "Look at everyone. Nobody wants to go home, and neither do I."
+   ]
+  ],
+  "toast-friend": [
+   "Linh",
+   [
+    "Peace! Also, cheers. Also, careful, this is sparkling.",
+    "I am saving the good toast for when the lantern is lit."
+   ],
+   [
+    "To you! To everyone! To whoever brought ice!"
+   ]
+  ],
+  "track-pants": [
+   "Jaci",
+   [
+    "These are not for running. People see stripes and assume.",
+    "You, though. Try rolling into the crates. Very satisfying."
+   ],
+   [
+    "Fine. I will dance. But I will not run."
+   ]
+  ],
+  "white-shirt-host": [
+   "Dayo",
+   [
+    "The patio is open, the chairs are out, and the dogs have already chosen their favourites.",
+    "The disc game out here got a bit serious. Somebody threw one all the way to the Hollow."
+   ],
+   [
+    "This is what the patio was for."
+   ]
+  ]
+ },
+ "clips": [
+  "armsCrossed",
+  "backflip",
+  "blown",
+  "bow",
+  "charge",
+  "cheer",
+  "clap",
+  "climbUp",
+  "dance",
+  "die",
+  "doorOpen",
+  "eat",
+  "fall",
+  "finishH",
+  "finishV",
+  "getUp",
+  "guard",
+  "handsPockets",
+  "hang",
+  "heavyRoar",
+  "heavySlam",
+  "heavyStuck",
+  "heavySweep",
+  "heavyWalk",
+  "hopL",
+  "hopR",
+  "hurt",
+  "idle",
+  "idleLook",
+  "idleStretch",
+  "itemGet",
+  "jump",
+  "jumpSlash",
+  "jumpSlashLand",
+  "ladder",
+  "land",
+  "landHard",
+  "open",
+  "push",
+  "ready",
+  "recoil",
+  "roll",
+  "run",
+  "shieldHit",
+  "sit",
+  "sitGround",
+  "slashL",
+  "slashR",
+  "slashV",
+  "sneakBack",
+  "spin",
+  "strafeL",
+  "strafeR",
+  "swim",
+  "talk",
+  "thrust",
+  "toast",
+  "tread",
+  "vault",
+  "walk",
+  "wave"
+ ],
+ "dog": [
+  "dogIdle",
+  "dogRun",
+  "dogSit",
+  "dogTrot"
+ ],
+ "scores": {
+  "title": "5d73de6d9021c85b",
+  "village": "0bf680ed8d3c6ba2",
+  "festival": "1808512367d1663e",
+  "field": "d4edd9fd4d1aec0c",
+  "hollow": "ac904082d9934747",
+  "boss": "e17bc5c3a7ba8009"
+ },
+ "buttons": {
+  "Attack": 1,
+  "Guard": 2,
+  "Action": 4,
+  "Target": 8,
+  "Item": 16,
+  "NextItem": 32,
+  "Recenter": 64,
+  "Snack": 128
+ },
+ "sounds": [
+  "bark",
+  "block",
+  "bonk",
+  "boss",
+  "burr",
+  "canal",
+  "charge",
+  "chest",
+  "clang",
+  "coin",
+  "crate",
+  "crystal",
+  "disc",
+  "door",
+  "dummy",
+  "fanfare",
+  "foe",
+  "grab",
+  "heal",
+  "heart",
+  "hit",
+  "key",
+  "land",
+  "leaves",
+  "lock",
+  "locked",
+  "poof",
+  "pot",
+  "roll",
+  "scene",
+  "secret",
+  "shield",
+  "spikes",
+  "splash",
+  "step",
+  "swim",
+  "switch",
+  "sword",
+  "tick",
+  "ui",
+  "unlock",
+  "voice",
+  "voidout",
+  "whoosh"
+ ],
+ "saveKeys": [
+  "bossKey",
+  "coins",
+  "equipped",
+  "flags",
+  "health",
+  "heartBits",
+  "hero",
+  "items",
+  "keys",
+  "maxHealth",
+  "met",
+  "scene",
+  "snacks",
+  "spawn",
+  "ticks",
+  "v",
+  "won"
+ ],
+ "saveVersion": 3,
+ "models": [
+  "cast/birthday-baby.glb",
+  "cast/black-hoodie-glasses.glb",
+  "cast/black-hoodie-hightops.glb",
+  "cast/black-shirt-shades.glb",
+  "cast/black-sweater-khakis.glb",
+  "cast/black-tux.glb",
+  "cast/blue-cardigan.glb",
+  "cast/blue-polo-elder.glb",
+  "cast/blue-shirt-elder.glb",
+  "cast/camo-sweater.glb",
+  "cast/coral-gown.glb",
+  "cast/corgi-dad.glb",
+  "cast/cream-kurta.glb",
+  "cast/cream-windbreaker.glb",
+  "cast/glasses-sherwani.glb",
+  "cast/gold-kurta.glb",
+  "cast/graduate.glb",
+  "cast/graphic-tee.glb",
+  "cast/ivory-headscarf.glb",
+  "cast/ivory-turban.glb",
+  "cast/kid-blocks.glb",
+  "cast/long-hair-kurta.glb",
+  "cast/mirror-vest.glb",
+  "cast/navy-hoodie-cap.glb",
+  "cast/navy-hoodie-shy.glb",
+  "cast/navy-tee-cap.glb",
+  "cast/orange-turban-elder.glb",
+  "cast/party-hat.glb",
+  "cast/peach-turban.glb",
+  "cast/red-cap.glb",
+  "cast/red-hoodie.glb",
+  "cast/red-lanyard.glb",
+  "cast/salmon-kurta.glb",
+  "cast/selfie-brows.glb",
+  "cast/sky-hoodie.glb",
+  "cast/striped-dress.glb",
+  "cast/striped-sweater.glb",
+  "cast/teal-salwar.glb",
+  "cast/toast-friend.glb",
+  "cast/track-pants.glb",
+  "cast/white-shirt-host.glb",
+  "creature/burr.glb",
+  "creature/corgi-red.glb",
+  "creature/corgi-tri.glb",
+  "creature/thornguard-elite.glb",
+  "creature/thornguard.glb",
+  "creature/warden.glb",
+  "prop/blade-elite.glb",
+  "prop/blade-thorn.glb",
+  "prop/bosskey.glb",
+  "prop/cake.glb",
+  "prop/car-black.glb",
+  "prop/car-white.glb",
+  "prop/disc.glb",
+  "prop/dummy.glb",
+  "prop/key.glb",
+  "prop/lantern.glb",
+  "prop/limo.glb",
+  "prop/mushroom.glb",
+  "prop/pot.glb",
+  "prop/rock-a.glb",
+  "prop/rock-b.glb",
+  "prop/rock-c.glb",
+  "prop/shield-thorn.glb",
+  "prop/shield.glb",
+  "prop/sword.glb"
+ ],
+ "textures": [
+  "bark-n.webp",
+  "bark.webp",
+  "brick-n.webp",
+  "brick.webp",
+  "c-fern.webp",
+  "c-flower.webp",
+  "c-ivy.webp",
+  "c-leaf.webp",
+  "c-leaf2.webp",
+  "c-pine.webp",
+  "c-reed.webp",
+  "cloth-n.webp",
+  "cloth.webp",
+  "cobble-n.webp",
+  "cobble.webp",
+  "dirt-n.webp",
+  "dirt.webp",
+  "ember-n.webp",
+  "ember.webp",
+  "gold-n.webp",
+  "gold.webp",
+  "grass-n.webp",
+  "grass.webp",
+  "metal-n.webp",
+  "metal.webp",
+  "moss-n.webp",
+  "moss.webp",
+  "paint-n.webp",
+  "paint.webp",
+  "photo.webp",
+  "planks-n.webp",
+  "planks.webp",
+  "plaster-n.webp",
+  "plaster.webp",
+  "rock-n.webp",
+  "rock.webp",
+  "roof-n.webp",
+  "roof.webp",
+  "sand-n.webp",
+  "sand.webp",
+  "stone-n.webp",
+  "stone.webp",
+  "thatch-n.webp",
+  "thatch.webp",
+  "tile-n.webp",
+  "tile.webp",
+  "timber-n.webp",
+  "timber.webp"
+ ],
+ "routes": [
+  "/",
+  "/papa-preview"
+ ]
+}

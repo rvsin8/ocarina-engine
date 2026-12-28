@@ -23,7 +23,9 @@ export class WorldRenderer {
     this.lib = new MaterialLib(assets); this.kit = new FoliageKit(assets); this.views = new ActorViews(assets, this.lib, this.kit, this.overlay); scene.add(this.views.group, this.overlay, this.particles.mesh, this.actorsRoot); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.info.autoReset = false; camera.near = 6; camera.far = 24000;
   }
   setQuality(q: Quality, g: Game) { this.quality = q; this.build(g, this.menu); }
+  /** Called before a scene's meshes are replaced, so anything mounted on them can let go. */ onBuild: (() => void) | null = null;
   private build(g: Game, menu: boolean) {
+    this.onBuild?.();
     const s = g.scene, q = this.quality, started = performance.now(); this.warmup.cancel(); this.moteT = 0; this.views.clear(); if (this.world) { this.scene.remove(this.world.group); this.world.dispose(); } if (this.grass) { this.scene.remove(this.grass.group); this.grass.dispose(); this.grass = null; } if (this.lights) this.scene.remove(this.lights.group); this.air?.dispose(this.scene); this.post?.dispose(); this.post = null;
     this.air = new Atmosphere(s.env, this.gl, { size: q.shadow, radius: q.shadowRadius }, q.post); this.air.attach(this.scene); this.world = new WorldMesh(s, this.assets, this.lib, this.kit, { far: q.plantFar, trees: q.treeFar }); this.scene.add(this.world.group); if (s.grass && q.grassFar > 0) { this.grass = new Grass(s, q.grassStep, q.grassFar); this.scene.add(this.grass.group); }
     const day = s.env.sky === 'day' || s.env.sky === 'gold'; this.lights = new LightPool(s.lights, day ? 2 : q.lights, day ? 0.5 : 1); this.scene.add(this.lights.group); this.gl.toneMappingExposure = look.uExposure.value = s.env.exposure; look.uHdr.value = q.post ? 1 : 0; this.gl.toneMapping = q.post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; if (q.post) this.post = new Post(this.gl, this.scene, this.camera, q, s.indoor); this.shown = g; this.version = g.sceneVersion; this.menu = menu;
@@ -31,7 +33,7 @@ export class WorldRenderer {
     // the same actors arrive after the first frames. Real gameplay must still
     // wait for every required model, so no invisible NPCs/colliders are accepted.
     const required = [this.world.ready] as Promise<unknown>[];
-    if (!menu) required.push(this.views.preload(g.actors.all() as never, g.save.hero));
+    if (!menu) required.push(this.views.preload(g.actors.all() as never, g.save.hero, s.preload ?? []));
     this.warmup.begin(required, started);
   }
   handle(events: GameEvent[]) { for (const e of events) if (e.t === 'fx') this.particles.emit(e.id, e.pos, e); }

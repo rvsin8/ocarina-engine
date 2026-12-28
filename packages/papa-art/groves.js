@@ -14,6 +14,7 @@ const Q = new T.Quaternion(), E = new T.Euler(), P = new T.Vector3(), S = new T.
 const place = (x, y, z, yaw, s, sy, tilt = 0) => new T.Matrix4().compose(P.set(x, y, z), Q.setFromEuler(E.set(tilt, yaw, 0, 'YXZ')), S.set(s, sy, s));
 
 function speciesFor(kind, i, canal) {
+  if (i.species) return i.species; // the campaign names its trees
   const h = hash(i.x, i.z);
   if (kind === 'tree-oak') return i.s > 2 ? 'bohr' : canal && Math.abs(i.z - canal(i.x)) < 430 ? (h < .82 ? 'tahli' : 'kikar') : h < .50 ? 'tahli' : 'neem';
   if (kind === 'tree-birch') return h < .74 ? 'kikar' : 'tahli';
@@ -33,9 +34,9 @@ function hazed(material) {
   };
   material.customProgramCacheKey = () => key.call(material) + ':hazed'; return material;
 }
-export function createKit(gl, quality = 'high') {
+export function createKit(gl, quality = 'high', { hills = true } = {}) {
   const high = quality === 'high', atlas = leafAtlas(high ? 384 : 224), msaa = !!gl.getContextAttributes()?.antialias && high;
-  const material = hazed(treeMaterial(atlas, { msaa })), low = treeMaterial(atlas, { msaa, clear: [30, 62] }), depth = treeDepth(atlas), meshes = new Map(), plants = new Map();
+  const material = hills ? hazed(treeMaterial(atlas, { msaa })) : treeMaterial(atlas, { msaa }), low = treeMaterial(atlas, { msaa, clear: [30, 62] }), depth = treeDepth(atlas), meshes = new Map(), plants = new Map();
   const tree = (kind, variant, far) => {
     const id = `${kind}${variant}${far ? 'f' : 'n'}`;
     if (!meshes.has(id)) meshes.set(id, growTree(kind, variant + 1, far));
@@ -47,7 +48,7 @@ export function createKit(gl, quality = 'high') {
     get brick() { return brick ??= brickRelief(high ? 512 : 256); },
     get ripple() { return ripple ??= rippleRelief(high ? 256 : 128); },
     quality, atlas, material, low, depth, tree, plant,
-    get cards() { return cards ??= bakeCards(gl, atlas, tree, high ? 256 : 160, msaa); },
+    get cards() { return cards ??= bakeCards(gl, atlas, tree, high ? 256 : 160, msaa, hills); },
     dispose() {
       for (const g of [...meshes.values(), ...plants.values()]) g.dispose();
       cards?.dispose(); brick?.dispose(); ripple?.dispose(); atlas.dispose(); material.dispose(); low.dispose(); depth.dispose();
@@ -57,7 +58,7 @@ export function createKit(gl, quality = 'high') {
 
 // Each species photographed from two sides with the game's renderer, so a distant tree has
 // exactly the outline of the near one for two triangles.
-function bakeCards(gl, atlas, tree, cell, msaa) {
+function bakeCards(gl, atlas, tree, cell, msaa, hills = true) {
   const list = Object.keys(VARIANTS).flatMap(kind => [0, 1].map(side => ({ kind, side, variant: side % VARIANTS[kind] })));
   const cols = 4, rows = Math.ceil(list.length / cols);
   const target = new T.WebGLRenderTarget(cols * cell, rows * cell * 1.5, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthBuffer: true, colorSpace: T.NoColorSpace });
@@ -101,7 +102,7 @@ function bakeCards(gl, atlas, tree, cell, msaa) {
   };
   look.customProgramCacheKey = () => key.call(look) + ':karwal-card';
   if (msaa) Object.assign(look, { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
-  return { material: hazed(look), geometry: card, frames, dispose() { target.dispose(); look.dispose(); card.dispose(); } };
+  return { material: hills ? hazed(look) : look, geometry: card, frames, dispose() { target.dispose(); look.dispose(); card.dispose(); } };
 }
 
 // ---------------------------------------------------------------- one instanced draw
@@ -138,7 +139,7 @@ export function groves(world, data, { kit, canal = null, frames }) {
   for (const kind of data.instances.keys()) if (swapped(kind)) for (const part of world.kit.get(kind)) known.add(part.g);
   world.world.group.traverse(o => { if (o.isInstancedMesh && known.has(o.geometry)) { const mask = o.layers.mask; o.layers.mask = 0; undo.push(() => { o.layers.mask = mask; }); } });
 
-  kit.material.userData.uNight.value = kit.cards.material.userData.uNight.value = data.env.sky === 'dusk' ? 1 : 0;
+  for (const m of [kit.material, kit.cards.material]) if (m.userData.uNight) m.userData.uNight.value = data.env.sky === 'dusk' ? 1 : 0;
   const trees = [], plants = new Map(), color = new T.Color();
   for (const [kind, list] of data.instances) {
     if (kind.startsWith('tree-')) for (const i of list) {

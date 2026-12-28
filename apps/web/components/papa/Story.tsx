@@ -1,0 +1,24 @@
+import type { Session } from '@web/lib/session';
+import { useUI } from '@web/lib/store';
+import { PanelView } from './Panels';
+
+const Key = ({ k }: { k: string }) => <kbd className="cap">{k}</kbd>;
+/** What stands over the picture in the campaign: one line of purpose, one line of what the button does, and whatever is being said. */
+export function StoryHud({ session }: { session: Session }) {
+  const h = useUI((s) => s.hud), notes = useUI((s) => s.toasts), talk = useUI((s) => s.talk), banner = useUI((s) => s.banner), subs = useUI((s) => s.settings.subs), size = useUI((s) => s.settings.text), touch = useUI((s) => s.touch), pad = touch ? 'the button' : h.device === 'pad' ? 'A' : 'Space', p = h.panel, full = p && ['end', 'book', 'roof', 'memory', 'card'].includes(p.kind);
+  return <div className="story" data-text={size} data-touch={touch}>
+    {!talk && !full && h.objective && <p className="purpose" data-testid="objective">{h.objective}</p>}
+    {banner?.text === 'chapter:3' && !p && <div className="passing" key={banner.id}><PanelView p={{ kind: 'card', ch: 3, left: 99 }} pad={pad} /></div>}
+    {p && !(talk && ['card', 'cab', 'day', 'memory'].includes(p.kind)) && <PanelView p={p} pad={pad} />}
+    {h.prompt && h.prompt !== 'Roll' && !talk && !touch && !full && <p className="act" data-testid="prompt"><Key k={pad} />{h.prompt}</p>}
+    {!talk && <div className="notes" aria-live="polite">{notes.map((t) => <p key={t.id}><b>{t.text}</b>{t.sub && <span>{t.sub}</span>}</p>)}</div>}
+    {talk && <section className="spoken talk-line" data-testid="dialogue" aria-live="polite" onClick={() => session.press()}>
+      {talk.face && <img src={`portraits/${talk.face}.webp`} alt="" width={120} height={120} />}
+      <div>{talk.who && <h3>{talk.who}</h3>}
+        {talk.pa && subs !== 'en' && <p className="pa" lang="pa">{talk.pa}</p>}
+        {(subs !== 'pa' || !talk.pa) && <p className="en">{talk.text.slice(0, talk.shown)}<span className="ghost">{talk.text.slice(talk.shown)}</span></p>}
+        {talk.done && talk.choices.length > 0 && <ul>{talk.choices.map((c, i) => <li key={c.label + i}><button className={i === talk.choice ? 'on' : ''} disabled={!!c.shut} aria-current={i === talk.choice} onClick={(e) => { e.stopPropagation(); session.choose(i); }}>{c.pa && subs !== 'en' && <b lang="pa">{c.pa}</b>}{(subs !== 'pa' || !c.pa) && <span>{c.label}</span>}{c.shut && <em>{c.shut}</em>}</button></li>)}</ul>}
+        {talk.done && !talk.choices.length && <span className="go-on" aria-hidden="true">{touch ? 'Tap to go on' : <Key k={pad} />}</span>}</div>
+    </section>}
+  </div>;
+}

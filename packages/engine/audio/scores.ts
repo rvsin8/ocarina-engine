@@ -1,5 +1,6 @@
+import { KARWAL_SCORES } from './karwal-scores';
 /** Original tunes as sixteenth-note grids. '-' holds, '.' rests, '+' stacks. */
-export interface Part { inst: 'harp' | 'pad' | 'flute' | 'bass' | 'drum' | 'brass' | 'string'; notes: (string | null)[]; gain: number; swing?: number }
+export interface Part { inst: 'harp' | 'pad' | 'flute' | 'bass' | 'drum' | 'brass' | 'string' | 'tumbi' | 'algoza' | 'dhol'; notes: (string | null)[]; gain: number; swing?: number }
 export interface Score { bpm: number; wet?: number; parts: Part[] }
 const g = (s: string) => s.trim().split(/\s+/).map((x) => (x === '.' ? null : x));
 /** Hold each token for n sixteenths. */
@@ -23,4 +24,5 @@ export const SCORES: Record<string, Score> = {
     { inst: 'harp', gain: 0.05, notes: w(16, 'F#5+A5 D5+B5 D5+G5 E5+A5 F#5+D6 D5+F#5 D5+G5 E5+C#5') }, { inst: 'drum', gain: 0.17, notes: g('k . . h t . k h k . . h t h t t') }] },
   hollow: { bpm: 58, wet: 0.7, parts: [{ inst: 'pad', gain: 0.045, notes: w(32, 'C3+G3 Ab2+Eb3 F2+C3 G2+D3') }, { inst: 'harp', gain: 0.085, notes: [...w(2, 'C5 . . . Eb5 . . . . . D5 . . . . . Ab4 . . . C5 . . . B4 . . . . . . .'), ...w(2, 'F4 . . Ab4 . . C5 . . . . . G5 . . . F5 . . D5 . . B4 . . . . . . . . .')] }, { inst: 'flute', gain: 0.045, notes: w(8, '. . . . G4 - F4 Eb4 . . . . D4 - - .') }, { inst: 'drum', gain: 0.16, notes: w(4, 'k . . . . . t .') }] },
   boss: { bpm: 138, wet: 0.25, parts: [{ inst: 'string', gain: 0.075, notes: arp('D3 D3 F3 A3|D3 D3 F3 Bb3|C3 C3 E3 G3|A2 A2 C#3 E3', [0, 1, 0, 2, 0, 3, 0, 2, 0, 1, 0, 2, 3, 2, 1, 2], 2) }, { inst: 'brass', gain: 0.085, notes: [...w(2, 'D4 - - . F4 - E4 - D4 - A3 - - - . .'), ...w(2, 'D4 - F4 - Bb4 - A4 - F4 - - - E4 - D4 -'), ...w(2, 'C4 - - . E4 - G4 - C5 - B4 G4 - - . .'), ...w(2, 'A4 - - - G4 - F4 E4 C#4 - - - E4 - - .')] }, { inst: 'bass', gain: 0.2, notes: w(4, 'D2 D2 . D2 D2 D2 F2 E2 D2 D2 . D2 Bb1 Bb1 C2 D2 C2 C2 . C2 C2 C2 E2 G2 A1 A1 . A1 A1 C#2 E2 A2') }, { inst: 'drum', gain: 0.34, notes: g('k . h . s . h k k . h k s . t t') }] },
+  ...KARWAL_SCORES,
 };
