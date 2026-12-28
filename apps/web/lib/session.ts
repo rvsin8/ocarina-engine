@@ -24,7 +24,7 @@ const ui = () => useUI.getState();
 function storage(): KV { try { localStorage.setItem('ocarina-engine/probe', '1'); localStorage.removeItem('ocarina-engine/probe'); return localStorage; } catch { return new MemoryStore(); } }
 
 /** Joins simulation, renderer, sound and devices. React shows the menus; this class runs the game. */
-const QUIET: never[] = [];
+const QUIET: never[] = []; const OFF = (q: URLSearchParams) => new Set((q.get('off') ?? '').split(',').filter(Boolean));
 export class Session {
   game!: Game; world: WorldRenderer | null = null; readonly audio = new AudioEngine(); readonly latch = new InputLatch(); /** Thumbs. Kept apart from keys and pads so neither can cancel the other. */ readonly touch = new InputLatch(); private photo: string | null = null; input: DeviceInput | null = null; readonly store = new SaveStore(storage()); assets!: Assets;
   /** Per-frame DOM work (reticle, labels) that would be wasteful as React state. */ readonly hooks = new Set<(s: Session) => void>(); curtain: HTMLElement | null = null;
@@ -80,7 +80,7 @@ export class Session {
   private paint(dt: number) {
     const w = this.world!, g = this.game, q = ui().quality, menu = ui().screen === 'title' || ui().screen === 'slots', key = `${g.sceneId}:${g.sceneVersion}:${q}:${menu}`; this.artTime += dt; if (this.artFor === key || !w.ready || this.artBusy) { this.art?.update(this.artTime); return; }
     if (q === 'probe' || this.query.has('plain') || !(g.sceneId.startsWith('k-') || ['village', 'field'].includes(g.sceneId))) { this.artFor = key; return; } this.artBusy = true; const level = q === 'low' ? 'low' : 'high';
-    void (g.sceneId.startsWith('k-') ? import('../../../packages/papa-art/karwal.js').then((m) => m.mountKarwal) : import('../../../packages/papa-art/art.js').then((m) => m.mountArt)).then((mount) => { this.artBusy = false; if (this.game !== g || !w.ready || key !== `${g.sceneId}:${g.sceneVersion}:${ui().quality}:${menu}`) return; this.art?.dispose(); this.art = null; this.artFor = key; this.art = mount(w, g, level); }).catch((e: unknown) => { this.artBusy = false; this.artFor = key; console.warn('The scene keeps its plain finish', e); });
+    void (g.sceneId.startsWith('k-') ? import('../../../packages/papa-art/karwal.js').then((m) => m.mountKarwal) : import('../../../packages/papa-art/art.js').then((m) => m.mountArt)).then((mount) => { this.artBusy = false; if (this.game !== g || !w.ready || key !== `${g.sceneId}:${g.sceneVersion}:${ui().quality}:${menu}`) return; this.art?.dispose(); this.art = null; this.artFor = key; this.art = mount(w, g, level, null, OFF(this.query)); }).catch((e: unknown) => { this.artBusy = false; this.artFor = key; console.warn('The scene keeps its plain finish', e); });
   }
   // ------------------------------------------------------------ frame
   frame(dt: number) {

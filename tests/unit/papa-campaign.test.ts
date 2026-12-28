@@ -4,6 +4,7 @@ import { CollisionWorld } from '@engine/physics/collision-world';
 import { MemoryStore, newCampaign, SaveStore } from '@gameplay/inventory/save';
 import { CHAPTERS } from '@gameplay/papa/stage';
 import { PapaBot, type Pick } from '../support/papa-bot';
+import { Eye } from '../support/eye';
 
 beforeAll(async () => { await CollisionWorld.init(); });
 /** Three people who would not make the same choices. All of them play with a stick and buttons only. */
@@ -15,9 +16,11 @@ const PLAYERS: Record<string, { pick: Pick; expect: Record<string, string> }> = 
 };
 describe('PAPA — The Last Light of Karwal, start to finish', () => {
   for (const [name, who] of Object.entries(PLAYERS)) it(`can be played to the reunion by ${name}`, () => {
-    const store = new SaveStore(new MemoryStore()), b = new PapaBot(newCampaign(), who.pick, store), t0 = Date.now(), ok = b.until((g) => g.save.papa!.ch > 8, 90000);
+    const store = new SaveStore(new MemoryStore()), b = new PapaBot(newCampaign(), who.pick, store), eye = new Eye(b.g), step = b.g.step.bind(b.g), t0 = Date.now(); b.g.step = (i) => { step(i); eye.look(); }; const ok = b.until((g) => g.save.papa!.ch > 8, 90000);
     if (process.env.PAPA_LOG) appendFileSync(process.env.PAPA_LOG, JSON.stringify({ name, ticks: b.ticks, wall: Date.now() - t0, log: b.log, papa: b.g.save.papa }) + '\n');
     expect(ok, b.report).toBe(true); const p = b.g.save.papa!; for (const [k, v] of Object.entries(who.expect)) expect(p.bits, k).toContain(`${k}:${v}`);
+    // Whoever has the stick can see what they are doing: the view is on them, over the ground, and no wall hides them for three seconds.
+    expect(eye.worst.away, `view elsewhere: ${eye.where.away}`).toBeLessThan(90); expect(eye.worst.under, eye.where.under).toBe(0); expect(eye.worst.hidden, `hidden: ${eye.where.hidden}`).toBeLessThan(60 * 1.5); expect(eye.hiddenTicks / eye.ticks).toBeLessThan(0.02);
     // Every chapter was visited in order, and the finished game settles by the Lohri fire.
     const order = [...new Set(b.log.map((l) => Number(l.split('.')[0])))]; expect(order).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]); expect(b.until((g) => g.sceneId === 'k-lohri' && g.phase === 'play', 400), b.report).toBe(true); expect(store.read(0)?.papa?.ch).toBe(9);
   }, 240000);

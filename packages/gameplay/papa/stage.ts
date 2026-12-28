@@ -74,7 +74,7 @@ export class Stage extends Actor<Play> {
   next() { this.finished = true; }
   // ------------------------------------------------------------- time
   private begin(cold: boolean) {
-    const b = this.beat; this.t = 0; this.cold = cold; this.finished = false; this.actions = []; for (const f of Object.values(this.folk)) f.after = null; this.mode?.end?.(this); this.mode = null; this.memo = {}; this.memo2 = null; if (!b) return; if (!this.flash) this.p.panel = null; const key = `in:${this.papa.ch}.${b.id}`, first = !this.has(key); this.mark(key); if (first) b.enter?.(this); b.on?.(this); this.p.save.spawn = b.id; if (!cold) this.p.saveQuiet?.();
+    const b = this.beat; this.t = 0; this.cold = cold; this.finished = false; this.actions = []; for (const f of Object.values(this.folk)) f.after = null; this.mode?.end?.(this); this.mode = null; this.p.camera.clearShot(); /* whatever the last beat was looking at, the view comes back to whoever you are now */ this.memo = {}; this.memo2 = null; if (!b) return; if (!this.flash) this.p.panel = null; const key = `in:${this.papa.ch}.${b.id}`, first = !this.has(key); this.mark(key); if (first) b.enter?.(this); b.on?.(this); this.p.save.spawn = b.id; if (!cold) this.p.saveQuiet?.();
   }
   private advance() {
     const q = this.papa, c = this.chapter!; q.beat = this.idx + 1; let fresh = false; if (q.beat >= c.beats.length) { q.bits = q.bits.filter((b) => !b.startsWith('in:')); q.ch++; q.beat = 0; fresh = true; }
