@@ -26,7 +26,7 @@ export class PapaBot {
   /** Labels the bot should leave alone. */ skip: RegExp = /story|Listen/; private wants(l: string) { return !this.skip.test(l); }
   walk(q: { x: number; z: number }, near = 30, held = 0): InputFrame {
     const p = this.g.player.pos, nav = this.stage?.nav; if (Math.hypot(q.x - this.to.x, q.z - this.to.z) > 50 || this.idle > 60) { this.to = { ...q }; this.route = nav?.path(p, q) ?? [{ ...q }]; this.route.push({ ...q }); this.idle = 0; }
-    while (this.route.length > 1 && Math.hypot(this.route[0].x - p.x, this.route[0].z - p.z) < 34) this.route.shift(); const w = this.route[0]; if (!w || Math.hypot(q.x - p.x, q.z - p.z) < near) return this.steer(q.x, q.z, 0.2, held); if (Math.hypot(p.x - this.seen.x, p.z - this.seen.z) < 0.8) this.idle++; else this.idle = Math.max(0, this.idle - 1); this.seen = { x: p.x, z: p.z }; if (this.idle > 40 && this.back <= 0) this.back = 14; if (this.back > 0) { this.back--; return this.steer(p.x * 2 - w.x + (this.back % 2 ? 60 : -60), p.z * 2 - w.z, 1, held); } return this.steer(w.x, w.z, 1, held);
+    while (this.route.length > 1) { const d = Math.hypot(this.route[0].x - p.x, this.route[0].z - p.z); if (d < 9 || (d < 40 && (!nav || nav.clear(p, this.route[1])))) this.route.shift(); else break; } const w = this.route[0]; if (!w || Math.hypot(q.x - p.x, q.z - p.z) < near) return this.steer(q.x, q.z, 0.2, held); if (Math.hypot(p.x - this.seen.x, p.z - this.seen.z) < 0.8) this.idle++; else this.idle = Math.max(0, this.idle - 1); this.seen = { x: p.x, z: p.z }; if (this.idle > 40 && this.back <= 0) this.back = 14; if (this.back > 0) { this.back--; return this.steer(p.x * 2 - w.x + (this.back % 2 ? 60 : -60), p.z * 2 - w.z, 1, held); } return this.steer(w.x, w.z, 1, held);
   }
   /** Whatever has hold of the controls. */
   private play(s: Stage): InputFrame {
@@ -45,6 +45,6 @@ export class PapaBot {
   }
   /** Run until a condition or a limit; says where it stopped when it fails. */
   until(f: (g: Game) => boolean, limit: number) { for (let i = 0; i < limit; i++) { if (f(this.g)) return true; this.step(); } return f(this.g); }
-  get report() { const p = this.g.player.pos, q = beatOf(this.g.save)?.at?.(this.stage!); return `${this.where} at ${(p.x / 36).toFixed(1)},${(-p.z / 36).toFixed(1)} → ${q ? `${(q.x / 36).toFixed(1)},${(-q.z / 36).toFixed(1)}` : 'nowhere'} scene ${this.g.sceneId} state ${this.g.player.state} dialogue ${this.g.dialogue.line?.text ?? '-'} panel ${this.g.panel?.kind ?? '-'} log ${this.log.slice(-5).join(' ')}`; }
+  get report() { const p = this.g.player.pos, q = this.stage?.ready ? beatOf(this.g.save)?.at?.(this.stage) : null; return `${this.where} at ${(p.x / 36).toFixed(1)},${(-p.z / 36).toFixed(1)} → ${q ? `${(q.x / 36).toFixed(1)},${(-q.z / 36).toFixed(1)}` : 'nowhere'} scene ${this.g.sceneId} state ${this.g.player.state} dialogue ${this.g.dialogue.line?.text ?? '-'} panel ${this.g.panel?.kind ?? '-'} log ${this.log.slice(-5).join(' ')}`; }
 }
 void angleDelta;

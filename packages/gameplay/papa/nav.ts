@@ -15,7 +15,7 @@ export class Nav {
     }
   }
   line(p: { x: number; z: number }[], half: number, on: boolean) { for (let k = 0; k + 1 < p.length; k++) { const a = p[k], b = p[k + 1], L = Math.hypot(b.x - a.x, b.z - a.z); this.rect((a.x + b.x) / 2, (a.z + b.z) / 2, half * 2, L + half, Math.atan2(b.x - a.x, b.z - a.z), 0, on); } }
-  near(x: number, z: number): number { let i = this.i(x, z); if (i >= 0 && !this.blocked[i]) return i; const a = Math.floor((x - this.x0) / this.cell), b = Math.floor((z - this.z0) / this.cell); for (let r = 1; r < 14; r++) for (let q = -r; q <= r; q++) for (const [u, v] of [[a + q, b - r], [a + q, b + r], [a - r, b + q], [a + r, b + q]]) if (u >= 0 && v >= 0 && u < this.w && v < this.h && !this.blocked[(i = v * this.w + u)]) return i; return -1; }
+  near(x: number, z: number): number { let i = this.i(x, z); if (i >= 0 && !this.blocked[i]) return i; const a = Math.floor((x - this.x0) / this.cell), b = Math.floor((z - this.z0) / this.cell); for (let r = 1; r < 14; r++) { let best = -1, d = 1e9; for (let q = -r; q <= r; q++) for (const [u, v] of [[a + q, b - r], [a + q, b + r], [a - r, b + q], [a + r, b + q]]) if (u >= 0 && v >= 0 && u < this.w && v < this.h && !this.blocked[(i = v * this.w + u)]) { const k = Math.hypot(this.x0 + (u + 0.5) * this.cell - x, this.z0 + (v + 0.5) * this.cell - z); if (k < d) { d = k; best = i; } } if (best >= 0) return best; } return -1; }
   /** A* over eight neighbours, then pulled straight. Empty when there is no way. */
   path(from: { x: number; z: number }, to: { x: number; z: number }, max = 260000): Vec3[] {
     const s = this.near(from.x, from.z), g = this.near(to.x, to.z); if (s < 0 || g < 0) return []; const W = this.w, gx = g % W, gz = (g / W) | 0, cost = new Map<number, number>([[s, 0]]), came = new Map<number, number>(), done = new Set<number>();
@@ -27,7 +27,9 @@ export class Nav {
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dz) continue; const a = x + dx, b = z + dz; if (a < 0 || b < 0 || a >= W || b >= this.h) continue; const q = b * W + a; if (this.blocked[q] || done.has(q)) continue; if (dx && dz && (this.blocked[z * W + a] || this.blocked[b * W + x])) continue; const k = c + (dx && dz ? 1.414 : 1); if (k < (cost.get(q) ?? 1e9)) { cost.set(q, k); came.set(q, n); push(k + h(q), q); } }
     }
     if (s !== g && !came.has(g)) return []; const cells: number[] = [g]; while (cells[cells.length - 1] !== s) cells.push(came.get(cells[cells.length - 1])!); cells.reverse();
-    const p = cells.map((n) => ({ x: this.x0 + ((n % W) + 0.5) * this.cell, y: 0, z: this.z0 + (((n / W) | 0) + 0.5) * this.cell })), out: Vec3[] = []; let i = 0; while (i < p.length - 1) { let j = Math.min(p.length - 1, i + 60); while (j > i + 1 && !this.clear(p[i], p[j])) j--; out.push(p[j]); i = j; } return out.length ? out : [p[p.length - 1]];
+    const p = cells.map((n) => ({ x: this.x0 + ((n % W) + 0.5) * this.cell, y: 0, z: this.z0 + (((n / W) | 0) + 0.5) * this.cell })), out: Vec3[] = []; let i = 0; while (i < p.length - 1) { let j = Math.min(p.length - 1, i + 60); while (j > i + 1 && !this.clear(p[i], p[j])) j--; out.push(p[j]); i = j; }
+    // Standing too close to a wall: step off it first, or the straight line may run along the other side.
+    if (!this.free(from.x, from.z)) out.unshift(p[0]); return out.length ? out : [p[p.length - 1]];
   }
   clear(a: { x: number; z: number }, b: { x: number; z: number }) { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / (this.cell * 0.4)); for (let i = 0; i <= n; i++) if (!this.free(a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n)) return false; return true; }
 }

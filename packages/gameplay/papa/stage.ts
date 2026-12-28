@@ -52,7 +52,7 @@ export class Stage extends Actor<Play> {
   num(k: string) { return this.papa.n[k] ?? 0; }
   add(k: string, v: number) { this.papa.n[k] = this.num(k) + v; return this.papa.n[k]; }
   set(k: string, v: number) { this.papa.n[k] = v; }
-  /** True once the scene has been dressed. */ get ready() { return this.idx !== -1; }
+  /** True once the scene has been dressed. */ get ready() { return this.idx >= 0 || this.idx === -3; }
   get chapter(): Chapter | null { return CHAPTERS[this.papa.ch - 1] ?? null; }
   get beat(): Beat | null { return this.chapter?.beats[this.idx] ?? null; }
   // ------------------------------------------------------------- the stage
@@ -72,7 +72,7 @@ export class Stage extends Actor<Play> {
   next() { this.finished = true; }
   // ------------------------------------------------------------- time
   private begin(cold: boolean) {
-    const b = this.beat; this.t = 0; this.cold = cold; this.finished = false; this.actions = []; this.mode?.end?.(this); this.mode = null; this.memo = {}; if (!b) return; if (!this.flash) this.p.panel = null; const key = `in:${this.papa.ch}.${b.id}`, first = !this.has(key); this.mark(key); if (first) b.enter?.(this); b.on?.(this); this.p.save.spawn = b.id; if (!cold) this.p.saveQuiet?.();
+    const b = this.beat; this.t = 0; this.cold = cold; this.finished = false; this.actions = []; for (const f of Object.values(this.folk)) f.after = null; this.mode?.end?.(this); this.mode = null; this.memo = {}; if (!b) return; if (!this.flash) this.p.panel = null; const key = `in:${this.papa.ch}.${b.id}`, first = !this.has(key); this.mark(key); if (first) b.enter?.(this); b.on?.(this); this.p.save.spawn = b.id; if (!cold) this.p.saveQuiet?.();
   }
   private advance() {
     const q = this.papa, c = this.chapter!; q.beat = this.idx + 1; let fresh = false; if (q.beat >= c.beats.length) { q.bits = q.bits.filter((b) => !b.startsWith('in:')); q.ch++; q.beat = 0; fresh = true; }
