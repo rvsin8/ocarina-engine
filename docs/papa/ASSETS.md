@@ -13,6 +13,7 @@ Nothing was bought, and no model, texture, sound, tune, line or picture was take
 | Coarser versions of people and creatures, `public/models/far/` | Made from the models by `tools/papa/coarse.ts`. The models themselves are unchanged | This project |
 | New York house fronts, `tex/front.webp`, `front-l.webp` | Drawn by `tools/papa/fronts.py`. The shops are kinds of shop, not real businesses. Lettering set in Poppins and Gelasio, both under the SIL Open Font Licence | This project |
 | `tex/brick-pale.webp` | This project's own brick texture with its colour taken out | This project |
+| What stands outside the houses: motorbikes, tractors, trolleys, cots, buffalo, fodder cutters, washing, dishes, small fires | Geometry in code, `packages/world/karwal/lived.ts`. Invented, with no maker's name | This project |
 | Portraits | Rendered from the models by `tools/preview/sheet.mjs` | This project |
 | Sound effects, ambience, the tubewell and the flour mill | Synthesised when heard, `packages/engine/audio/karwal.ts`. **No recording was made in Karwal** | This project |
 | Music: `karwal`, `lohri`, `mela`, `memory`, `city`, `last`, `home` | Written as note grids in `karwal-scores.ts`. The tune is new. It is not a folk song and is not presented as one | This project |

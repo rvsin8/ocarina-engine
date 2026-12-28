@@ -80,3 +80,7 @@ python3 tools/karwal/extract.py <captures> packages/world/karwal/karwal.json    
 npx tsx tools/karwal/compare.ts compare.json grid.bin
 python3 tools/karwal/figure.py grid.bin compare.json overlay.png [mask.npz]
 ```
+
+## Dressing is not survey
+
+Everything left outside the houses (vehicles, animals, cots, washing, fires) is invented. It is placed only on the strip between a wall and its lane, so it narrows no surveyed way and is no part of any 1:1 claim.

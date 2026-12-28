@@ -7,17 +7,17 @@ Base `ac503cc4f95a30f3bdb370f87689a63d410448c1`. Everything below ran on 28 Dece
 
 | Check | Result |
 |---|---|
-| Unit, preservation and campaign tests | 168 of 168 |
+| Unit, preservation and campaign tests | 169 of 169 |
 | Original game against a manifest taken at the base commit: scenes, spawns, actors, chests, flags, bosses, lines, colliders | Nothing missing, and no original public asset changed |
 | Whole campaign, new journey to the reunion, by three bots who choose differently | All three finish, with stick and buttons only |
 | Saves taken at every beat, and every 800 ticks of a full run, then reloaded cold | All continue |
-| 61,846 recorded inputs, played in Node and then in the production build in Chromium | Same ending |
+| 58,015 recorded inputs, played in Node and then in the production build in Chromium | Same ending |
 | Browser: title, walking, talking, saving, reloading, fighting, doors, sound, the canal gate, campaign, phone | All pass |
 | Phone layout, emulated: walk, look and press with three fingers at once; both ways up; target sizes; nothing cut off | Pass |
 | Painted layer mounts in all 12 campaign places, at low and high | Pass |
 | Twice through seven scene changes, textures held at the end of each round | 100 and 100 |
 
-The first bot's run is about 51 minutes of game time. A person who reads and looks around will take longer.
+The first bot's run is about 48 minutes of game time. A person who reads and looks around will take longer.
 
 ## Faults found by looking, and fixed
 
@@ -36,6 +36,8 @@ The first bot's run is about 51 minutes of game time. A person who reads and loo
 | Papa's dastar was drawn with 85 of its 1,544 triangles from ten steps away | A second look at the same film. Still pictures missed it, because they were taken before the reduction had run | Dastar, beard and shawl are never reduced, and a test holds that |
 | The second line of a note vanished against pale haze | The filmed run of Chapter 7 | Notes stand on a soft dark ground |
 | New York was bare brick with square holes for windows, and its park was in full green leaf in January | Looking at the cab chapter on its own | Painted windows, doors and eight kinds of shop on proper storeys; bare plane trees and snow |
+| In Chapter 1 the children slowed to a crawl whenever the player got ahead of them. Three of the first five minutes were spent waiting at gates | Stills of the opening, then `tools/papa/pacing.ts`, which counts time spent standing still | They run, wait for someone behind and hurry after someone ahead. Standing still over the whole campaign fell from 281 seconds to 91. A test holds it |
+| The lanes were empty on Lohri night, and strings of bulbs hung from nothing | The same stills | Motorbikes, tractors, cots, buffalo, washing and small fires, set only between a wall and its lane. The bulbs have poles |
 | Cab directions over the meter, notes over pictures, one note stacked three deep, a technical line in Chapter 3 | A contact sheet of the filmed run | Fixed |
 | Tab closed the pause letter instead of moving through it | Browser test | Fixed |
 | "Calmer camera" changed only the pages | Reading the code | It now stops shake and keeps the horizon level, and follows the device's reduced-motion setting |
@@ -46,14 +48,14 @@ The first bot's run is about 51 minutes of game time. A person who reads and loo
 
 | Scene | Low | Medium | High | Triangles, low to high | Draw calls, high |
 |---|---|---|---|---|---|
-| `k-lohri` | 404 ms | 438 ms | 463 ms | 95,600 to 108,258 | 197 |
-| `k-then` | 310 ms | 407 ms | 480 ms | 48,429 to 97,322 | 107 |
-| `k-return` | 360 ms | 389 ms | 428 ms | 93,349 to 149,070 | 241 |
-| `k-mela` | 464 ms | 469 ms | 485 ms | 104,921 to 145,814 | 128 |
-| `k-cab` | 205 ms | 387 ms | 414 ms | 100,030 to 103,163 | 253 |
-| `k-last` | 301 ms | 491 ms | 559 ms | 68,355 to 152,996 | 104 |
+| `k-lohri` | 403 ms | 431 ms | 458 ms | 135,540 to 148,246 | 221 |
+| `k-then` | 307 ms | 405 ms | 450 ms | 48,427 to 97,330 | 107 |
+| `k-return` | 377 ms | 400 ms | 436 ms | 110,561 to 169,529 | 258 |
+| `k-mela` | 438 ms | 448 ms | 457 ms | 120,977 to 175,814 | 128 |
+| `k-cab` | 199 ms | 367 ms | 391 ms | 99,798 to 102,931 | 253 |
+| `k-last` | 299 ms | 468 ms | 535 ms | 72,371 to 163,138 | 106 |
 
-One thing left out at a time, at high quality:
+One thing left out at a time, at high quality. These were taken before the lanes were dressed, so the `k-return` counts are lower than above:
 
 | Scene | Left out | Median | Triangles | Draw calls |
 |---|---|---|---|---|
@@ -91,7 +93,7 @@ Measured on all 60 people from four sides at 120 points tall. "Wrong" means a po
 | Before | 9.67% | 1,029 |
 | After | 0.73% | 1,263 |
 
-The reducer now weighs texture position and surface direction as well as outline, then leaves out what rays show to be under cloth. That took too long to do while playing: a first attempt spread it over many frames, and the fair ran with 543,000 triangles until it caught up. So the versions are now made once by `tools/papa/coarse.ts` and shipped beside the models, 33 KB each. The fair starts at 105,000 triangles at low and 146,000 at high, from the first frame. `tests/unit/figures.test.ts` checks what is shipped.
+The reducer now weighs texture position and surface direction as well as outline, then leaves out what rays show to be under cloth. That took too long to do while playing: a first attempt spread it over many frames, and the fair ran with 543,000 triangles until it caught up. So the versions are now made once by `tools/papa/coarse.ts` and shipped beside the models, 33 KB each. The fair now draws about 121,000 triangles at low and 176,000 at high, from the first frame. `tests/unit/figures.test.ts` checks what is shipped.
 
 These figures were checked standing with arms out. Bent poses were checked by eye in recorded frames.
 
