@@ -3,6 +3,8 @@ import { Nav } from '@gameplay/papa/nav';
 import type { Env } from '../scenes/builder';
 import { SceneBuilder } from '../scenes/builder';
 import { M } from '../karwal/geo';
+import { Rng } from '@engine/core/rng';
+import { bags, fireEscape, hydrant, kerbside, postbox, ridge, stoop } from './street';
 
 /** New York the way a man remembers the inside of a cab: an invented grid, not a map of anywhere. Metres, blocks of 74 by 52 with 14 m streets. */
 export const BX = 88, BZ = 66, NX = 6, NZ = 6, HALF = 7;
@@ -17,6 +19,7 @@ export interface City { b: SceneBuilder; nav: Nav }
 export function city(seed = 19): City {
   const b = new SceneBuilder(seed), r = b.rng, X = (NX / 2 + 0.6) * BX * M, Z = (NZ / 2 + 0.6) * BZ * M, nav = new Nav(-X, -Z, X, Z, 40);
   b.box(0, -30, 0, X * 2 + 4000, 30, Z * 2 + 4000, { mat: 'dirt', tint: '#55545c', bevel: 0, uv: 300 });
+  const d8 = new Rng(48); // the street's own dice, so dressing it never moves a building
   const WALLS = ['#a4503f', '#8d5a48', '#b79a7e', '#7c6a66', '#9a8472', '#6f5a55', '#c0a58a'];
   for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) {
     const [e0, n0] = cross(i, j), e = e0 + BX / 2, n = n0 + BZ / 2, W = BX - HALF * 2, D = BZ - HALF * 2, q = C(e, n); b.region = `@c${i},${j}`;
@@ -24,11 +27,16 @@ export function city(seed = 19): City {
     if ((i === 3 && j === 3) || (i === 1 && j === 4)) { // A small park: the only dark blocks.
       b.box(q.x, 5, q.z, (W - 8) * M, 3, (D - 8) * M, { mat: 'moss', tint: '#4c6140', bevel: 0, solid: false }); for (let k = 0; k < 16; k++) b.place(k % 2 ? 'tree-birch' : 'tree-oak', q.x + r.range(-0.4, 0.4) * W * M, 6, q.z + r.range(-0.4, 0.4) * D * M, r.range(0, 6), r.range(0.9, 1.3), { tint: r.next(), species: 'tahli' }); b.fence(q.x - (W / 2 - 3) * M, q.z - (D / 2 - 3) * M, q.x + (W / 2 - 3) * M, q.z - (D / 2 - 3) * M, 0, 120); b.fence(q.x - (W / 2 - 3) * M, q.z + (D / 2 - 3) * M, q.x + (W / 2 - 3) * M, q.z + (D / 2 - 3) * M, 0, 120); continue;
     }
+    // The kerb. People hail from the south side of a street and the east side of an avenue, so the middle of those stays clear; the avenue under the railway has no room at all.
+    const S0 = C(e, n0), S1 = C(e, n0 + BZ), A0 = C(e0, n), A1 = C(e0 + BX, n), stop: [number, number][] = [[-12, 12]]; b.region = `@k${i},${j}`;
+    kerbside(b, nav, S0.x, S0.z, W, 'x', -1, 6.02, [], d8); if (j < NZ) kerbside(b, nav, S1.x, S1.z, W, 'x', 1, 6.02, stop, d8); if (i !== 4) kerbside(b, nav, A0.x, A0.z, D, 'z', 1, 6.02, stop, d8); if (i !== 3) kerbside(b, nav, A1.x, A1.z, D, 'z', -1, 6.02, [], d8);
+    for (const s of [-1, 1]) { const x = q.x + d8.range(-0.36, 0.36) * W * M, z = q.z + s * (D / 2 - 0.9) * M; [hydrant(b, x, z), postbox(b, x + 70, z, s), bags(b, x - 90, z, d8)]; ridge(b, q.x - (W / 2 - 1) * M, q.z + s * (D / 2 + 0.35) * M, q.x - (W / 2 - 1 - d8.range(6, 14)) * M, q.z + s * (D / 2 + 0.35) * M, d8); } b.region = `@c${i},${j}`;
     const cols = r.int(3, 4), cw = (W - 5) / cols, tall = i >= 2 && i <= 4 ? 1.6 : 1;
     for (let c = 0; c < cols; c++) for (const s of [-1, 1]) {
       const w = cw * M - 6, d = ((D - 5) / 2) * M - 8, h = (r.range(9, 20) * tall) * M * 0.62, x = q.x + (-(W - 5) / 2 + cw * (c + 0.5)) * M, z = q.z + (s * (D - 5) * M) / 4, tint = r.pick(WALLS), brick = r.next() < 0.7;
       b.box(x, 5, z, w, h, d, { mat: brick ? 'brick' : 'plaster', tint, bevel: 0, uv: 120, ao: 0.3, solid: { noLedge: true } }); b.box(x, 5 + h, z, w + 10, 10, d + 10, { mat: 'plaster', tint: '#8f7c70', bevel: 0, solid: false }); b.box(x, 5, z + s * (d / 2 + 0.6), w - 8, 74, 1.4, { mat: 'dark', bevel: 0, solid: false });
       if (r.next() < 0.75) { const col = r.pick(['#ffcf87', '#ff9d6a', '#8fd6d0', '#f0e0b0', '#e8839a']); b.box(x, 16, z + s * (d / 2 + 1.6), w * 0.72, 40, 1.4, { mat: 'glow', tint: col, bevel: 0, solid: false }); b.poly('cloth', [{ x: x - w * 0.4, y: 68, z: z + s * (d / 2 + 1) }, { x: x + w * 0.4, y: 68, z: z + s * (d / 2 + 1) }, { x: x + w * 0.4, y: 56, z: z + s * (d / 2 + 30) }, { x: x - w * 0.4, y: 56, z: z + s * (d / 2 + 30) }], [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]], { tint: r.pick(['#8c2f2f', '#2f5f52', '#33507c', '#a8702c']), solid: false }); }
+      { const f = z + s * (d / 2), floors = Math.min(6, Math.floor((h - 96) / 62)); if (brick && floors >= 3 && d8.next() < 0.5) fireEscape(b, x + d8.range(-0.18, 0.18) * w, f, s, floors); if (d8.next() < 0.3) stoop(b, x + w * 0.3, f, s); }
       // Windows: most dark, some lit, a few with the blue of a television.
       const wins = (ax: number, az: number, nx: number, nz: number, len: number) => { const cn = Math.max(2, Math.floor(len / 58)), rows = Math.floor((h - 96) / 62); for (let a = 0; a < cn; a++) for (let y = 0; y < rows; y++) { const k = r.next(), lit = k < 0.3, t = (a + 0.5) / cn - 0.5, px = ax + (nz ? t * len : 0), pz = az + (nx ? t * len : 0), y0 = 104 + y * 62, u = nz ? { x: 11, z: 0 } : { x: 0, z: 11 }, o = { x: nx * 0.9, z: nz * 0.9 }; const v = [{ x: px - u.x + o.x, y: y0, z: pz - u.z + o.z }, { x: px + u.x + o.x, y: y0, z: pz + u.z + o.z }, { x: px + u.x + o.x, y: y0 + 34, z: pz + u.z + o.z }, { x: px - u.x + o.x, y: y0 + 34, z: pz - u.z + o.z }]; b.poly(lit ? 'glow' : 'dark', v, (nz > 0 || nx < 0) ? [[0, 1, 2], [0, 2, 3]] : [[0, 2, 1], [0, 3, 2]], { tint: k < 0.03 ? '#8fb6ff' : lit ? '#ffd394' : '#3a3f55', solid: false, nrm: Array(4).fill({ x: nx, y: 0, z: nz }) }); } };
       wins(x, z + (s * d) / 2, 0, s, w); if (c === 0) wins(x - w / 2, z, -1, 0, d); if (c === cols - 1) wins(x + w / 2, z, 1, 0, d);
