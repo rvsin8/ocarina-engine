@@ -164,6 +164,7 @@ async function boot() {
   }
   if(assets.failed.length) throw Error('Missing models or textures');
   if(!base) art=mountArt(world,game,quality);
+  if(fixed) await art?.settle?.();
   paint(.05);
   await document.fonts.ready;
   loading.hidden=true;

@@ -3,6 +3,7 @@ import type { Game } from '@gameplay/game';
 
 export interface PapaArt {
   readonly heroAttached?: boolean;
+  settle?(): Promise<void>;
   update(seconds: number): void;
   dispose(): void;
 }

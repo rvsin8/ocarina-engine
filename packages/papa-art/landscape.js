@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { brickCrossing } from './canal.js';
 import { MUSTARD_PLOTS } from '@world/scenes/karwal';
+import { CROP, cropAt, strips } from './land.js';
+import { canalZ } from './layout.js';
 
 const TAU=2*Math.PI;
 function seed(initial) {
@@ -57,29 +59,38 @@ function fields(root, data, high, clock){
         vMapUv.x=(vMapUv.x+floor(id*4.))*.25;`)
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         vec2 patchPos = instanceMatrix[3].xz;
+        // Turn a card seen edge-on part of the way to the eye, and shrink one that touches the lens.
+        vec2 toLens=cameraPosition.xz-patchPos; float lens=length(toLens); toLens/=max(lens,.01);
+        vec2 own=normalize(instanceMatrix[0].xz), facing_=vec2(toLens.y,-toLens.x); facing_*=dot(own,facing_)<0.?-1.:1.; vec2 axis=normalize(mix(own,facing_,.62));
+        float wide_=length(instanceMatrix[0].xz)*mix(.35,1.,smoothstep(34.,86.,lens));
         float wave=sin(dot(patchPos,vec2(.025,.014))+tWind*1.4);
         float bend=sin(dot(patchPos,vec2(.079,-.04))+tWind*3.);
-        transformed.x+=uv.y*uv.y*(wave*.10+bend*.045+.08);
+        float along=transformed.x+uv.y*uv.y*(wave*.10+bend*.045+.08);
+        vec2 xz_=axis*along*wide_; transformed=vec3(0.,transformed.y*mix(.55,1.,smoothstep(34.,86.,lens)),0.);
         vLight=(.36+.72*uv.y)*(.87+.15*wave+.06*bend);
       `);
+    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','vec4 mvPosition=instanceMatrix*vec4(transformed,1.); mvPosition.xz+=xz_; mvPosition=modelViewMatrix*mvPosition; gl_Position=projectionMatrix*mvPosition;');
     shader.fragmentShader='varying float vLight;\n'+shader.fragmentShader.replace('#include <map_fragment>',
       '#include <map_fragment>\n diffuseColor.rgb *= vLight;');
   };
-  const plots=[...MUSTARD_PLOTS,
-    {minX:-1170,maxX:-822,minZ:-947,maxZ:-778},
-    {minX:-768,maxX:-340,minZ:-1130,maxZ:-820},
-    {minX:-529,maxX:-180,minZ:-370,maxZ:-80},
-    {minX:64,maxX:720,minZ:-274,maxZ:0},
-    {minX:-796,maxX:-425,minZ:-300,maxZ:26}];
+  // The scene's three southern plots, then every canal strip sown with sarson. Nearest the
+  // viewpoint the rows are closer and the plants shorter, so Papa stands in them, not under them.
+  const plots=[...MUSTARD_PLOTS.map(p=>({...p,detail:false})),...strips(CROP.mustard).map(q=>{
+    const a=canalZ((q.x0+q.x1)/2)+q.side*q.near,b=canalZ((q.x0+q.x1)/2)+q.side*q.far;
+    return {minX:q.x0,maxX:q.x1,minZ:Math.min(a,b)-34,maxZ:Math.max(a,b)+34,strip:true,detail:q.side<0&&q.x0<-800};
+  }),
+  // Self-sown plants along the lip of the bank, between the path and the water.
+  {minX:-1190,maxX:-560,minZ:-866,maxZ:-640,verge:-1,detail:true},{minX:-1010,maxX:-420,minZ:-500,maxZ:-290,verge:1,detail:true}];
   const tiles=[];
-  for(const [i,p] of plots.entries()){
-    const list=[],detail=i===3,step=detail? (high?9:13) : (high?17:24);
+  for(const p of plots){
+    const list=[],{detail}=p,step=detail? (high?10:15) : (high?17:25);
     for(let x=p.minX;x<p.maxX;x+=step)for(let z=p.minZ;z<p.maxZ;z+=step){
       const u=x+rnd()*step*.76,v=z+rnd()*step*.76,y=data.height(u,v);
       if (y < -7 || Math.abs(data.height(u+7,v)-y)>8 || Math.abs(data.height(u,v+8)-y)>9)continue;
-      // Clear the shrine, approach paths and active play corridor.
-      if(detail && (Math.hypot(u+1030,v+827)<29 || Math.hypot(u+980,v+1090)<190))continue;
-      if(i===4 && Math.abs(v+1035)<51)continue;
+      if(p.verge){const d=(v-canalZ(u))*p.verge;if(d<151||d>225||Math.abs(d-206)<10+3*Math.sin(u*.05)||(p.verge>0&&Math.sin(u*.017)+Math.sin(u*.041+1)<.35))continue;}
+      if(p.strip){const c=cropAt(u,v);if(!c||c.crop!==CROP.mustard||c.bund<11)continue;}
+      // Clear the shrine and the way up to it.
+      if(Math.hypot(u+1050,v+1050)<128 || Math.hypot(u+1030,v+827)<24)continue;
       if(rnd()<.09)continue;
       const height=detail?12+18*rnd():24+24*rnd();
       list.push([u,y-3,v,height,rnd()*3.14]);
