@@ -40,7 +40,7 @@ told.goal = (s) => { const b = beatOf(s); if (!s.papa) return null; if (!s.scene
 
 export interface Look { model: string; pace?: number; hold?: string }
 export class Stage extends Actor<Play> {
-  readonly type = 'stage'; readonly cat = Cat.Switch; always = true; folk: Record<string, Folk> = {}; mode: Mode | null = null; action: Offer | null = null; t = 0; cold = true; pace = 60; allow = 0; private idx = -1; private flash: { p: Panel & { left: number } } | null = null; props: Record<string, Actor<Play>> = {}; private lead = 0; private route: Vec3[] = []; actions: (() => Offer | null)[] = []; finished = false; memo: Record<string, number> = {};
+  readonly type = 'stage'; readonly cat = Cat.Switch; always = true; folk: Record<string, Folk> = {}; mode: Mode | null = null; action: Offer | null = null; t = 0; cold = true; pace = 60; allow = 0; private idx = -1; private flash: { p: Panel & { left: number } } | null = null; props: Record<string, Actor<Play>> = {}; private lead = 0; private route: Vec3[] = []; actions: (() => Offer | null)[] = []; finished = false; memo: Record<string, number> = {}; /** Anything larger a beat keeps while it lasts. */ memo2: unknown = null;
   constructor(readonly p: Play, readonly nav: Nav | null, readonly scene: string, look: Look, readonly extra?: (s: Stage) => void) { super({ x: 0, y: 0, z: 0 }); live = this; this.dress(look); }
   // ------------------------------------------------------------- the save
   get papa() { return papaOf(this.p.save); }
@@ -72,7 +72,7 @@ export class Stage extends Actor<Play> {
   next() { this.finished = true; }
   // ------------------------------------------------------------- time
   private begin(cold: boolean) {
-    const b = this.beat; this.t = 0; this.cold = cold; this.finished = false; this.actions = []; for (const f of Object.values(this.folk)) f.after = null; this.mode?.end?.(this); this.mode = null; this.memo = {}; if (!b) return; if (!this.flash) this.p.panel = null; const key = `in:${this.papa.ch}.${b.id}`, first = !this.has(key); this.mark(key); if (first) b.enter?.(this); b.on?.(this); this.p.save.spawn = b.id; if (!cold) this.p.saveQuiet?.();
+    const b = this.beat; this.t = 0; this.cold = cold; this.finished = false; this.actions = []; for (const f of Object.values(this.folk)) f.after = null; this.mode?.end?.(this); this.mode = null; this.memo = {}; this.memo2 = null; if (!b) return; if (!this.flash) this.p.panel = null; const key = `in:${this.papa.ch}.${b.id}`, first = !this.has(key); this.mark(key); if (first) b.enter?.(this); b.on?.(this); this.p.save.spawn = b.id; if (!cold) this.p.saveQuiet?.();
   }
   private advance() {
     const q = this.papa, c = this.chapter!; q.beat = this.idx + 1; let fresh = false; if (q.beat >= c.beats.length) { q.bits = q.bits.filter((b) => !b.startsWith('in:')); q.ch++; q.beat = 0; fresh = true; }

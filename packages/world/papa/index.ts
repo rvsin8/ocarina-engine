@@ -3,4 +3,5 @@ import { lohri } from './ch1';
 import { evening, morning } from './ch2';
 import './ch3';
 import { mela4 } from './ch4';
-export const papaScenes: Record<string, SceneBuild> = { 'k-lohri': lohri, 'k-then': morning, 'k-then-eve': evening, ...mela4 };
+import { leave5 } from './ch5';
+export const papaScenes: Record<string, SceneBuild> = { 'k-lohri': lohri, 'k-then': morning, 'k-then-eve': evening, ...mela4, ...leave5 };
