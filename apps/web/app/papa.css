@@ -85,3 +85,5 @@
 html[data-calm=true] .kept, html[data-calm=true] .notes p, html[data-calm=true] .closing { animation: none; }
 
 .rights { font-size: .82rem; line-height: 1.5; opacity: .82; max-width: 34rem; margin: 1rem 0 0; } .rights a { color: inherit; text-underline-offset: .18em; }
+
+.teach { position: absolute; left: 50%; bottom: 21vh; translate: -50% 0; margin: 0; width: max-content; max-width: 84vw; display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; align-items: center; font-size: 1.12em; font-weight: 560; animation: settle .5s both; } .story[data-touch=true] .teach { bottom: auto; top: 27vh; }
