@@ -7,7 +7,7 @@ Base `ac503cc4f95a30f3bdb370f87689a63d410448c1`. Everything below ran on 28 Dece
 
 | Check | Result |
 |---|---|
-| Unit, preservation and campaign tests | 157 of 157 |
+| Unit, preservation and campaign tests | 159 of 159 |
 | Original game against a manifest taken at the base commit: scenes, spawns, actors, chests, flags, bosses, lines, colliders | Nothing missing, and no original public asset changed |
 | Whole campaign, new journey to the reunion, by three bots who choose differently | All three finish, with stick and buttons only |
 | Saves taken at every beat, and every 800 ticks of a full run, then reloaded cold | All continue |
@@ -29,6 +29,7 @@ The first bot's run is 50.8 minutes of game time. A person who reads and looks a
 | Far houses and ground glowed white at low quality | Frames at low beside high | The haze colour was being converted twice |
 | Courtyard walls could hide Papa | Same recorded run | A hole opens in a wall that stands in the way |
 | Each scene change kept about 35 small textures | Counting them over two rounds | Freed with the characters |
+| Chapters kept old villages in memory | Measuring memory across chapters | See Memory below |
 | Tab closed the pause letter instead of moving through it | Browser test | Fixed |
 | "Calmer camera" changed only the pages | Reading the code | It now stops shake and keeps the horizon level, and follows the device's reduced-motion setting |
 
@@ -70,14 +71,20 @@ One step of the game takes 0.2 ms or less at the median in every campaign scene 
 
 ## Memory
 
-Read after a forced collection at every scene change in one full recorded run, in Chromium.
+Chromium, low quality, drawn as in real play, going from chapter to chapter for several rounds.
 
-| | Lowest | Highest | Back at the fire at the end |
-|---|---|---|---|
-| Script memory | 95 MB | 195 MB | 162 MB |
-| Buffers held outside it | 40 MB | 178 MB | 53 MB |
+| | Before the fix | After |
+|---|---|---|
+| Script memory still in use at the end, after a forced collection | 152 MB | 26 MB |
+| Buffers still in use | 124 MB | 48 MB |
+| Highest the page process reached | 940 MB (three rounds) | 741 MB (two rounds) |
+| Highest with script memory capped at 160 MB | not run | 610 MB (two rounds) |
 
-It does not climb from chapter to chapter. A browser that puts off collecting can hold far more for a while. How a phone behaves has not been measured.
+Two causes. Four chapters each remembered the whole village they last built. And every scene was held as plain lists after it had been copied for drawing and for physics.
+`tests/unit/memory.test.ts` now fails if any place is still held after it has been left. The 60,900-tick recorded run is unchanged.
+
+Memory was never climbing without limit: the browser collected most of it when it got round to it. Skipping through a whole campaign in half a minute without drawing still outruns it, before and after.
+How a phone behaves has not been measured.
 
 ## Playtest findings
 
