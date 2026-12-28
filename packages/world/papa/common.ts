@@ -24,6 +24,8 @@ export function village(id: string, name: string, era: Era, hour: Hour, look: (s
     return k.b.build(id, name, ENVS[hour], false, { nav: k.nav, preload: [...new Set(models)].map((m) => 'cast/' + m) });
   };
 }
+/** The wrestling ground south of the lane. Half a century on, the Lohri fire burns on the same open earth. */
+export const AKHARA = at(-36, -127);
 export const laneDist = (e: number, n: number) => lane(e, n).d;
 /** An unseen low wall round something nobody should walk into. */
 export function around(k: Pick<Karwal, 'b' | 'nav'>, q: { x: number; z: number }, r: number, h = 70) { for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.2832, c = ((i + 1) / 10) * 6.2832; k.b.fence(q.x + Math.sin(a) * r, q.z + Math.cos(a) * r, q.x + Math.sin(c) * r, q.z + Math.cos(c) * r, -10, h); } k.nav.rect(q.x, q.z, r * 1.8, r * 1.8, 0, 12); }

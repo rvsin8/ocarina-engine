@@ -1,4 +1,4 @@
-import { Vec3, angleDelta, clamp, fromYaw, lerp, stepTo, wrapAngle, yawTo } from '@engine/core/math';
+import { Vec3, angleDelta, clamp, fromYaw, lerp, stepTo, turnTo, wrapAngle, yawTo } from '@engine/core/math';
 import { HUMAN } from '@engine/animation/library/humanoid';
 import { Btn, InputFrame } from '@engine/input/input';
 import type { Folk } from './folk';
@@ -63,7 +63,7 @@ export class Bout implements Mode {
     const p = s.p, me = p.player; this.t++; const close = this.phase === 'circle' ? 34 : 20; this.turn += this.phase === 'circle' ? 0.022 : 0.004; const a = fromYaw(this.turn, close), k = this.grip * 10;
     me.pos.x = lerp(me.pos.x, this.at.x + a.x, 0.25); me.pos.z = lerp(me.pos.z, this.at.z + a.z, 0.25); this.foe.pos.x = lerp(this.foe.pos.x, this.at.x - a.x - (a.x / close) * k, 0.25); this.foe.pos.z = lerp(this.foe.pos.z, this.at.z - a.z - (a.z / close) * k, 0.25); me.yaw = me.moveYaw = yawTo(me.pos, this.foe.pos); this.foe.yaw = yawTo(this.foe.pos, me.pos); this.foe.face = this.foe.yaw;
     const c = fromYaw(this.turn + 1.15, 205); p.camera.setShot({ x: this.at.x + c.x, y: this.at.y + 92, z: this.at.z + c.z }, { x: this.at.x, y: this.at.y + 30, z: this.at.z }, 46, 0.14);
-    if (this.phase === 'circle' && this.t > this.len) { const order = this.o.order; this.tell = order ? order[this.rounds % order.length] : (['push', 'pull', 'left', 'right'] as Tell[])[p.rng.int(0, 3)]; this.phase = 'tell'; this.t = 0; this.foe.act('clinch', 5); me.script('clinch', me.yaw, 'scripted'); p.sfx('voice.climb', this.foe.pos, 0.7, 0.8); this.call = ''; }
+    if (this.phase === 'circle' && this.t > this.len) { const order = this.o.order; this.tell = order ? order[this.rounds % order.length] : (['push', 'pull', 'left', 'right'] as Tell[])[p.rng.int(0, 3)]; this.phase = 'tell'; this.t = 0; this.ring = 1; this.foe.act('clinch', 5); me.script('clinch', me.yaw, 'scripted'); p.sfx('voice.climb', this.foe.pos, 0.7, 0.8); this.call = ''; }
     else if (this.phase === 'tell') {
       this.ring = clamp(1 - this.t / this.o.wind, 0, 1); const d = this.tell!, lean = this.t / this.o.wind, f = fromYaw(this.foe.yaw, 1); void f; this.foe.view!.ch.lean = d === 'push' ? lean : d === 'pull' ? -lean : 0; this.foe.view!.ch.side = d === 'left' ? lean : d === 'right' ? -lean : 0;
       if (i.pressed & Btn.Action || this.t > this.o.wind + 6) { const w = ANSWER[d], ok = !!(i.pressed & Btn.Action) && i.x * w[0] + i.y * w[1] > 0.45, late = this.ring <= 0.42, sweet = this.ring <= 0.2; this.rounds++; this.phase = 'show'; this.t = 0; if (ok && late) { this.grip += (this.o.gain ?? 0.34) * (sweet ? 1.35 : 1); this.call = sweet ? 'Shabash!' : 'Good hold'; me.script('throwOver', me.yaw, 'scripted'); p.sfx('hit', me.pos, 0.7, 0.7); p.sfx('dhol.hit', undefined, 0.8); p.fx('dust', this.at); } else { this.grip -= this.o.loss ?? 0.26; this.call = !(i.pressed & Btn.Action) ? 'He waited for nothing' : ok ? 'Too soon' : 'Wrong foot'; this.foe.act('throwOver', 3); p.sfx('voice.hurt', me.pos, 0.6); p.camera.shake(2, 6); p.fx('dust', this.at); } this.grip = clamp(this.grip, -1, 1); this.foe.view!.ch.lean = this.foe.view!.ch.side = 0; this.tell = null; }
@@ -72,6 +72,20 @@ export class Bout implements Mode {
   }
   private finish(s: Stage) { const won = this.grip > 0, p = s.p; s.mode = null; p.panel = null; p.camera.clearShot(); this.foe.solid = true; this.foe.act(won ? 'pinned' : 'cheer', 6); p.player.release(); this.o.done(won); }
   end(s: Stage) { this.foe.solid = true; s.p.camera.clearShot(); }
+}
+
+/** Your friend's arm over your shoulder. The knee tells you how fast is too fast; it never sends you back. */
+export class Carry implements Mode {
+  pain = 0; private v = 0; private wait = 0; private n = 0; stops = 0;
+  constructor(readonly s: Stage, readonly mate: Folk, readonly to: Vec3, readonly barks: (() => void)[], readonly done: (stops: number) => void) { mate.halt(); mate.solid = false; mate.act('support', 4); s.p.player.script('support', s.p.player.yaw, 'scripted'); this.far0 = Math.hypot(to.x - s.p.player.pos.x, to.z - s.p.player.pos.z); }
+  private far0: number;
+  update(i: InputFrame, s: Stage) {
+    const p = s.p, me = p.player; if (this.wait > 0) { this.wait--; this.pain = Math.max(0, this.pain - 0.016); } const go = this.wait > 0 || i.mag < 8 ? 0 : (i.mag / 60) * 3.6; this.v = stepTo(this.v, go, 0.25);
+    if (go > 0) me.yaw = me.moveYaw = turnTo(me.yaw, wrapAngle(p.camera.inputYaw + i.angle), 0.13); const f = fromYaw(me.yaw, this.v * 1.5), q = { x: me.pos.x + f.x, y: me.pos.y, z: me.pos.z + f.z }, hit = p.col.pushOut(q, 20, 20, 24); const g = p.col.floor(q.x, q.y + 34, q.z); if (g && Math.abs(g.point.y - q.y) < 30) q.y = g.point.y; me.pos = q; me.speed = this.v;
+    this.pain = clamp(this.pain + (this.v > 1.7 ? (this.v - 1.7) * 0.0075 : -0.007) + (hit && this.v > 2 ? 0.03 : 0), 0, 1); if (this.pain >= 1 && this.wait <= 0) { this.wait = 34; this.stops++; this.v = 0; p.sfx('voice.hurt', this.mate.pos, 0.8, 0.85); p.camera.shake(2, 6); }
+    const side = fromYaw(me.yaw + Math.PI / 2, 21); this.mate.pos = { x: q.x + side.x, y: q.y, z: q.z + side.z }; this.mate.yaw = me.yaw; this.mate.face = me.yaw; this.mate.mood = this.pain > 0.6 ? 'sad' : 'tired'; me.anim.speed = Math.max(0.12, this.v * 0.42); this.mate.an.speed = me.anim.speed;
+    const far = Math.hypot(this.to.x - q.x, this.to.z - q.z), k = this.barks.length, at = Math.floor((1 - far / this.far0) * (k + 1)); if (this.n < k && at > this.n) { this.barks[this.n++](); } p.panel = { kind: 'carry', pain: this.pain, far: far / 36 }; if (far < 74) { s.mode = null; p.panel = null; me.release(); this.mate.solid = true; this.mate.act('sitCot', 8); this.done(this.stops); }
+  }
 }
 
 /** Hold still while the reel turns, or line the lens up and press. */

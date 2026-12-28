@@ -5,6 +5,7 @@ import { ANSWER, Cricket } from '@gameplay/papa/modes';
 import { CHAPTERS, Stage, beatOf, mend } from '@gameplay/papa/stage';
 import { newCampaign, type SaveData } from '@gameplay/inventory/save';
 import { SCENES } from '@world/scenes';
+import { crossCanal } from './canal-run';
 
 export type Pick = (labels: string[], text: string, g: Game) => number;
 /** Plays the campaign with a stick and buttons only, never by calling into the story. */
@@ -32,6 +33,7 @@ export class PapaBot {
   private play(s: Stage): InputFrame {
     const p = this.g.panel, m = s.mode as unknown as Record<string, any>, name = (m.constructor as { name: string }).name; // eslint-disable-line
     if (name === 'Riding') { const b = beatOf(this.g.save), q = b?.at?.(s); if (m.offer?.()) return this.tap(); if (!q) return this.tap(); const f = this.walk(q, 24); return f; }
+    if (name === 'Carry') { if (m.pain > 0.85) return neutralInput(); const w = this.walk(m.to, 20); return makeInput(w.x * 0.62, w.y * 0.62); }
     if (m.drive) return m.drive(this, s);
     switch (p?.kind) {
       case 'beat': return makeInput(0, 0, 0, p.mark >= p.from && p.mark <= p.to ? Btn.Action : 0);
@@ -44,7 +46,7 @@ export class PapaBot {
     } return this.tap();
   }
   /** Run until a condition or a limit; says where it stopped when it fails. */
-  until(f: (g: Game) => boolean, limit: number) { for (let i = 0; i < limit; i++) { if (f(this.g)) return true; this.step(); } return f(this.g); }
+  until(f: (g: Game) => boolean, limit: number) { for (let i = 0; i < limit; i++) { if (f(this.g)) return true; if (this.g.sceneId.startsWith('gate-') && this.g.phase === 'play') crossCanal(this.g); else this.step(); } return f(this.g); }
   get report() { const p = this.g.player.pos, q = this.stage?.ready ? beatOf(this.g.save)?.at?.(this.stage) : null; return `${this.where} at ${(p.x / 36).toFixed(1)},${(-p.z / 36).toFixed(1)} → ${q ? `${(q.x / 36).toFixed(1)},${(-q.z / 36).toFixed(1)}` : 'nowhere'} scene ${this.g.sceneId} state ${this.g.player.state} dialogue ${this.g.dialogue.line?.text ?? '-'} panel ${this.g.panel?.kind ?? '-'} log ${this.log.slice(-5).join(' ')}`; }
 }
 void angleDelta;

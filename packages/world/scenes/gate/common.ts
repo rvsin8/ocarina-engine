@@ -45,8 +45,15 @@ export function knock(p: Play, pos: Vec3, reply = false) {
   p.fx('sparkle', pos, { scale: 0.6 });
 }
 
-export function leave(p: Play) {
+/** Inside the campaign this memory is Chapter 3; anywhere else it is the portrait in the longhouse. */
+export const told = (p: Play) => p.save.papa?.ch === 3 && !p.save.papa.back;
+export function leave(p: Play, done = false) {
   delete p.save.gateWalks;
+  if (told(p)) {
+    if (done) p.save.papa!.beat = 1;
+    p.goTo(done ? 'k-then-eve' : 'gate-court', done ? 'truth' : 'start');
+    return;
+  }
   p.goTo('longhouse', 'portrait');
 }
 
@@ -80,7 +87,7 @@ export class Direction extends Actor<Play> {
             choices: [
               { label: 'Keep going' },
               { label: 'Restart this stretch', do: () => p.goTo(p.sceneId, p.save.spawn) },
-              { label: 'Leave the memory', do: () => leave(p) },
+              { label: told(p) ? 'Start the memory again' : 'Leave the memory', do: () => leave(p) },
             ],
           },
         ],

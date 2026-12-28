@@ -97,7 +97,7 @@ export const tale = (s: Stage) => [
 const end = (s: Stage) => [
   say(W.banto, 'ਬਹਿ ਜਾ, ਬਾਬਾ। ਤੂੰ ਉਸ ਬੂਹੇ ਤੇ ਖਲੋਤਾ ਸੀ। ਮੈਂ ਵੇਖਿਆ।', 'Sit, baba. You were standing at that gate. I saw.', 'calm'),
   say(W.banto, 'ਉਸ ਘਰ ਇੱਕ ਮੁੰਡਾ ਹੁੰਦਾ ਸੀ। ਹਰ ਕੰਧ ਤੇ ਚਿੜੀ ਖੁਰਚਦਾ ਫਿਰਦਾ। ਚਿੜਾ ਕਹਿੰਦੇ ਸੀ ਉਹਨੂੰ। ਬਾਹਰ ਗਿਆ, ਮੁੜਿਆ ਨਹੀਂ।', 'There was a boy in that house. He scratched a sparrow on every wall. Chirra, we called him. He went abroad. He never came back.', 'sad'),
-  say(W.papa, 'ਮੁੜ ਆਇਆ ਏ, ਤਾਈ।', 'He has come back, Tai.', 'shy'),
+  say(W.papa, 'ਮੁੜ ਆਇਆ ਏ, ਭਾਬੀ।', 'He has come back, Bhabi.', 'shy'),
   say(W.banto, 'ਹਾਏ ਮੈਂ ਮਰ ਜਾਂ। ਚਿੜਾ! …ਠਹਿਰ। ਇਹ ਤੇਰੀ ਅਮਾਨਤ, ਚਾਲੀ ਸਾਲ ਤੋਂ ਮੇਰੇ ਸੰਦੂਕ ਚ ਪਈ ਏ।', 'Oh, I could die. Chirra! …Wait. This is yours. It has been in my trunk for forty years.', 'awe'),
   tell('ਇੱਕ ਫੋਟੋ। ਇੱਕ ਮੁੰਡਾ, ਤੇ ਉਹਦੇ ਨਾਲੋਂ ਵੱਡਾ ਸਾਈਕਲ। ਅੱਗ ਦੇ ਚਾਨਣ ਚ ਪਹੀਆ ਘੁੰਮਦਾ ਜਾਪਦਾ ਏ।', 'A photograph. A boy, and a bicycle bigger than he is. In the firelight the wheel seems to turn.', { do: () => s.remember('photo-boy') }),
   { text: 'Hold it closer to the fire?', pa: 'ਅੱਗ ਦੇ ਹੋਰ ਨੇੜੇ ਕਰੋ?', choices: [opt('ਹਾਂ', 'Look into the photograph', () => s.next()), opt('ਹਾਲੇ ਨਹੀਂ', 'Stay by the fire a while')] },

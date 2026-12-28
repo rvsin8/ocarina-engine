@@ -33,6 +33,7 @@ CAST2 = {
  'masterji': dict(H=1.73, girth=.96, skin='#99684a', hair='#5d554e', headgear='turban_soft', gearcol='#6d7a86', beard='short', beardcol='#7a7168', glasses='round', brow=1.2, age=.6, smile=.15, top=dict(c='#efece2', ease=.010, hem=.92, collar='shirt', gap=.12, po=dict(placket=1)), jacket=dict(SUIT, c='#5a4b38', rough=.95), bottom=dict(c='#6f675a', ease=.018), shoes=BROWND),
  'pehlwan': dict(H=1.78, girth=1.24, sw=.216, belly=.12, skin='#93603f', hair='#15100e', headgear='turban_round', gearcol='#d8632a', undercol='#d8632a', beard='short', brow=1.3, jaw=1.08, nw=1.12, smile=.6, top=dict(c='#efe6d2', ease=.004, sleeve=-1, sr=.004, hem=.90, neck='v', vy=1.30, fold=.3), bottom=dict(c='#b8322c', ease=.012, taper=.004, end=.42), shoes=dict(kind='none')),
  'rival': dict(H=1.84, girth=1.30, sw=.222, belly=.25, skin='#7d4f34', hair='#100c0b', hairstyle='buzz', beard='moustache', brow=1.4, jaw=1.10, nw=1.18, smile=.05, top=dict(c='#2f3f66', ease=.004, sleeve=-1, sr=.004, hem=.90, neck='v', vy=1.30, fold=.3), bottom=dict(c='#2f3f66', ease=.012, taper=.004, end=.42), shoes=dict(kind='none')),
+ 'challenger': dict(H=1.74, girth=1.16, sw=.206, belly=.06, skin='#a87350', hair='#17110f', hairstyle='buzz', beard='moustache', brow=1.05, jaw=.98, nw=1.02, smile=.75, top=dict(c='#d9b64c', ease=.004, sleeve=-1, sr=.004, hem=.90, neck='v', vy=1.30, fold=.3), bottom=dict(c='#2f6b4f', ease=.012, taper=.004, end=.42), shoes=dict(kind='none')),
 }
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); ids = sys.argv[1:] or list(CAST2)
