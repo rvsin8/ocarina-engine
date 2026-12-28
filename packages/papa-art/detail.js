@@ -35,6 +35,10 @@ export const reducer = Simplifier;
 /** All of it at once. In play it is done in slices. */
 export function simplify(g) { const work = reduce(g); for (;;) { const r = work.next(); if (r.done) return r.value; } }
 
+/** What is worth reducing. A dastar, a beard and a shawl are small shapes that say who someone is, and a body's share of the
+ *  budget would leave a dastar 85 triangles. They stay whole. */
+export const coarsens = mesh => { const g = mesh.geometry; return !!g.index && !g.groups.length && g.index.count > (mesh.isSkinnedMesh || mesh.isInstancedMesh ? 1500 : 9000); };
+
 export function detail(world, { high, frames, sun, dress = null }) {
   const bodies = new Map(), props = [], queue = [], waiting = new Set(), inUse = new Map(), hooked = [];
   const NONE = { start: 0, count: -1 }, pick = (l, want) => { let i = l.length - 1; while (i > 0 && l[i].count < want * 3) i--; return l[i]; };
@@ -49,7 +53,7 @@ export function detail(world, { high, frames, sun, dress = null }) {
     mesh.onBeforeShadow = function (...a) { was.onBeforeShadow?.apply(this, a); set(range(true)); };
     mesh.onAfterShadow = function (...a) { reset(); was.onAfterShadow?.apply(this, a); };
     hooked.push(() => { reset(); for (const [k, f] of own) if (f) mesh[k] = f; else delete mesh[k]; });
-    if (g.index && g.index.count > 1500 && !g.groups.length && !inUse.has(g) && !waiting.has(g)) { if (known(g)) take(g); else { waiting.add(g); queue.push(g); } }
+    if (coarsens(mesh) && !inUse.has(g) && !waiting.has(g)) { if (known(g)) take(g); else { waiting.add(g); queue.push(g); } }
   }
   let work = null;
   /** Work through the queue for about this many milliseconds: a new face costs a little of many frames, not all of one. */

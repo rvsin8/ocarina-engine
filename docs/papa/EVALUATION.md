@@ -7,7 +7,7 @@ Base `ac503cc4f95a30f3bdb370f87689a63d410448c1`. Everything below ran on 28 Dece
 
 | Check | Result |
 |---|---|
-| Unit, preservation and campaign tests | 166 of 166 |
+| Unit, preservation and campaign tests | 167 of 167 |
 | Original game against a manifest taken at the base commit: scenes, spawns, actors, chests, flags, bosses, lines, colliders | Nothing missing, and no original public asset changed |
 | Whole campaign, new journey to the reunion, by three bots who choose differently | All three finish, with stick and buttons only |
 | Saves taken at every beat, and every 800 ticks of a full run, then reloaded cold | All continue |
@@ -33,6 +33,8 @@ The first bot's run is about 51 minutes of game time. A person who reads and loo
 | A cab could be held nose to nose with traffic for good | The bot, once cars were parked along the kerb | Blocked traffic waits a moment, then pulls round. A graze no longer stops the cab |
 | Nothing said how to walk or look | Reading the first minute as a newcomer | One line, only until it has been done. After 70 seconds with no progress, a line offers the sparrow |
 | Papa's shins showed through his trousers, and the son's shirt through his coat, from a few metres away | The filmed run of Chapter 8 | See People at a distance below |
+| Papa's dastar was drawn with 85 of its 1,544 triangles from ten steps away | A second look at the same film. Still pictures missed it, because they were taken before the reduction had run | Dastar, beard and shawl are never reduced, and a test holds that |
+| The second line of a note vanished against pale haze | The filmed run of Chapter 7 | Notes stand on a soft dark ground |
 | Cab directions over the meter, notes over pictures, one note stacked three deep, a technical line in Chapter 3 | A contact sheet of the filmed run | Fixed |
 | Tab closed the pause letter instead of moving through it | Browser test | Fixed |
 | "Calmer camera" changed only the pages | Reading the code | It now stops shake and keeps the horizon level, and follows the device's reduced-motion setting |

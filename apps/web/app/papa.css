@@ -12,7 +12,9 @@
 .act { position: absolute; left: 50%; bottom: 13vh; translate: -50% 0; font-size: 1.16em; font-weight: 600; display: flex; gap: .6rem; align-items: center; }
 .cap { font: 650 .82em/1 var(--ui); color: var(--soot); background: var(--chalk); border-radius: 3px; padding: .34em .55em .28em; box-shadow: none; text-shadow: none; min-width: 0; }
 .notes { position: absolute; left: 50%; top: 15vh; translate: -50% 0; width: min(44ch, 88vw); text-align: center; display: grid; gap: .7rem; }
-.notes p { display: grid; animation: settle .5s both; } .notes b { font-weight: 640; font-size: 1.12em; } .notes span { opacity: .92; }
+.notes p { display: grid; animation: settle .5s both; } .notes b { font-weight: 640; font-size: 1.12em; } .notes span { font-weight: 540; }
+/* Winter haze is nearly white, so words over it stand on a soft dark ground with no edge. */
+.notes p { padding: .9rem 2.6rem 1.1rem; margin: -.9rem 0 -1.1rem; background: radial-gradient(closest-side, rgb(14 13 30 / .58), rgb(14 13 30 / .34) 58%, transparent); }
 @keyframes settle { from { opacity: 0; } }
 
 /* what is said */

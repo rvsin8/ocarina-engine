@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs'; import type { BufferAttribute, BufferGeometry } from 'three'; import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'; import { describe, expect, it } from 'vitest'; import { reducer, simplify } from '../../packages/papa-art/detail.js'; import { covered } from '../../packages/papa-art/covered.js'; import { readCoarse } from '../../packages/engine/rendering/coarse'; import { shapeOf } from '../support/glb';
+import { existsSync, readFileSync, readdirSync } from 'node:fs'; import { Mesh, SkinnedMesh, type BufferAttribute, type BufferGeometry } from 'three'; import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'; import { describe, expect, it } from 'vitest'; import { coarsens, reducer, simplify } from '../../packages/papa-art/detail.js'; import { dastarGeometry } from '../../packages/papa-art/dastar.js'; import { covered } from '../../packages/papa-art/covered.js'; import { readCoarse } from '../../packages/engine/rendering/coarse'; import { shapeOf } from '../support/glb';
 
 const DIR = 'apps/web/public/models/cast/', TALL = 120, FILES = readdirSync(DIR).filter((f) => f.endsWith('.glb'));
 /** The coarser versions as shipped. `npx tsx tools/papa/coarse.ts` makes them again after a model or the reducer changes. */
@@ -43,6 +43,9 @@ describe('people seen from a distance', () => {
       expect(set(have as never, have!.levels.at(-1)!), f).toEqual(set(make, make.levels.at(-1)!));
     }
   }, 240000);
+
+  // It was being drawn with 85 triangles from ten steps off, which no still picture showed because stills were taken too soon.
+  it('never thins a dastar', async () => { for (const high of [true, false]) { const g = dastarGeometry(high); expect(g.index!.count).toBeGreaterThan(1500); expect(coarsens(new Mesh(g))).toBe(false); } expect(coarsens(new SkinnedMesh(await shapeOf(DIR + 'son.glb')))).toBe(true); });
 
   it('ignores a file made for another version of the model', async () => { const g = await shapeOf(DIR + 'son.glb'); expect(shipped('cast', 'papa-boy.glb', g)).toBeNull(); });
 
