@@ -60,6 +60,8 @@ The reducer minimises error in outline, texture position and surface direction t
 
 **Repeated things** (`SceneBuilder.repeat`, `street.ts`). Parked cars, stoops, fire escapes and hydrants are one shape each, drawn many times in one call.
 
+**New York fronts** (`fronts.ts`, `tools/papa/fronts.py`). Every window, door, shop and cornice in the city is a piece of one painted sheet, so a whole block of fronts is one draw. A second, half-size sheet holds only what gives off light. The fronts, the kerb and the buildings each draw from their own random sequence, so redressing one never moves another.
+
 **Trees** (`groves.js`). Grown mesh, then a coarser mesh, then a card photographed from that same tree. Distances scale with the lens.
 
 ## What each part buys, and what it costs

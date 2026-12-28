@@ -7,11 +7,11 @@ Base `ac503cc4f95a30f3bdb370f87689a63d410448c1`. Everything below ran on 28 Dece
 
 | Check | Result |
 |---|---|
-| Unit, preservation and campaign tests | 167 of 167 |
+| Unit, preservation and campaign tests | 168 of 168 |
 | Original game against a manifest taken at the base commit: scenes, spawns, actors, chests, flags, bosses, lines, colliders | Nothing missing, and no original public asset changed |
 | Whole campaign, new journey to the reunion, by three bots who choose differently | All three finish, with stick and buttons only |
 | Saves taken at every beat, and every 800 ticks of a full run, then reloaded cold | All continue |
-| 61,534 recorded inputs, played in Node and then in the production build in Chromium | Same ending |
+| 61,846 recorded inputs, played in Node and then in the production build in Chromium | Same ending |
 | Browser: title, walking, talking, saving, reloading, fighting, doors, sound, the canal gate, campaign, phone | All pass |
 | Phone layout, emulated: walk, look and press with three fingers at once; both ways up; target sizes; nothing cut off | Pass |
 | Painted layer mounts in all 12 campaign places, at low and high | Pass |
@@ -35,6 +35,7 @@ The first bot's run is about 51 minutes of game time. A person who reads and loo
 | Papa's shins showed through his trousers, and the son's shirt through his coat, from a few metres away | The filmed run of Chapter 8 | See People at a distance below |
 | Papa's dastar was drawn with 85 of its 1,544 triangles from ten steps away | A second look at the same film. Still pictures missed it, because they were taken before the reduction had run | Dastar, beard and shawl are never reduced, and a test holds that |
 | The second line of a note vanished against pale haze | The filmed run of Chapter 7 | Notes stand on a soft dark ground |
+| New York was bare brick with square holes for windows, and its park was in full green leaf in January | Looking at the cab chapter on its own | Painted windows, doors and eight kinds of shop on proper storeys; bare plane trees and snow |
 | Cab directions over the meter, notes over pictures, one note stacked three deep, a technical line in Chapter 3 | A contact sheet of the filmed run | Fixed |
 | Tab closed the pause letter instead of moving through it | Browser test | Fixed |
 | "Calmer camera" changed only the pages | Reading the code | It now stops shake and keeps the horizon level, and follows the device's reduced-motion setting |
@@ -49,7 +50,7 @@ The first bot's run is about 51 minutes of game time. A person who reads and loo
 | `k-then` | 310 ms | 407 ms | 480 ms | 48,429 to 97,322 | 107 |
 | `k-return` | 360 ms | 389 ms | 428 ms | 93,349 to 149,070 | 241 |
 | `k-mela` | 464 ms | 469 ms | 485 ms | 104,921 to 145,814 | 128 |
-| `k-cab` | 149 ms | 345 ms | 378 ms | 80,468 to 84,799 | 239 |
+| `k-cab` | 205 ms | 387 ms | 414 ms | 100,030 to 103,163 | 253 |
 | `k-last` | 301 ms | 491 ms | 559 ms | 68,355 to 152,996 | 104 |
 
 One thing left out at a time, at high quality:
@@ -68,6 +69,8 @@ One thing left out at a time, at high quality:
 | `k-last` | the whole painted layer | 649 ms | 212,284 | 97 |
 | `k-last` | crops | 565 ms | 152,988 | 104 |
 | `k-last` | detail | 564 ms | 222,392 | 104 |
+
+The city costs more than it did: about 55 ms more at low here, for its house fronts, shops and winter trees. It is still the lightest outdoor place at low.
 
 Differences under about 25 ms are within the noise of this machine, so no single layer can be told apart from nothing. The painted layer as a whole is not slower here than the plain finish.
 
@@ -124,11 +127,11 @@ Marked against the brief's own scale. Points are given only for what is shown in
 | | Out of | Given | Why not more |
 |---|---|---|---|
 | Artistic originality | 25 | 20 | Nobody outside has judged it. The Punjabi is unread by a native speaker |
-| Visual craft | 25 | 16 | Houses repeat a small set of parts. Hands and cloth are simple. The city is dressed for winter but its house fronts are plain |
+| Visual craft | 25 | 17 | Houses repeat a small set of parts, in the village and the city. Hands and cloth are simple |
 | Gameplay | 25 | 15 | Complete and free of dead ends in every bot run, but no person has played it |
 | Graphics engineering | 15 | 10 | Each layer is measured alone, but only on a software renderer |
 | Release and accessibility | 10 | 6 | Live, with touch, controller, subtitles, text size and calmer motion. Not tried on a phone or with a screen reader |
-| **Total** | **100** | **67** | **Below the target of 90** |
+| **Total** | **100** | **68** | **Below the target of 90** |
 
 The quickest points are outside the code: an hour on a real phone, three people who have never seen it, and one reader from Majha.
 

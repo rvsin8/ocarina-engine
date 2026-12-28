@@ -9,7 +9,7 @@ import { HUES, growPlant, growTree, leafAtlas, treeDepth, treeMaterial } from '.
 // the game's own. Only the drawing changes, and the stock drawing is hidden, not removed.
 const BOHR_SCALE = 2.5; // the hill tree is authored at the size it is planted
 const hash = (x, z, n = 0) => { const v = Math.sin(x * 12.9898 + z * 78.233 + n * 37.719) * 43758.5453; return v - Math.floor(v); };
-const VARIANTS = { tahli: 2, neem: 1, kikar: 1, kachnar: 1, safeda: 2, khajoor: 1, bohr: 1 };
+const VARIANTS = { tahli: 2, neem: 1, kikar: 1, kachnar: 1, safeda: 2, khajoor: 1, bohr: 1, plane: 2 };
 const Q = new T.Quaternion(), E = new T.Euler(), P = new T.Vector3(), S = new T.Vector3();
 const place = (x, y, z, yaw, s, sy, tilt = 0) => new T.Matrix4().compose(P.set(x, y, z), Q.setFromEuler(E.set(tilt, yaw, 0, 'YXZ')), S.set(s, sy, s));
 

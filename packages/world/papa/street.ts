@@ -32,16 +32,18 @@ export function ridge(b: SceneBuilder, x0: number, z0: number, x1: number, z1: n
   for (let i = 0; i <= n; i++) { const t = i / n, e = Math.min(1, Math.min(t, 1 - t) * 6), w = (9 + r.range(0, 9)) * (0.25 + 0.75 * e), h = (4 + r.range(0, 9)) * e, o = r.range(-3, 3), cx = x0 + (x1 - x0) * t - uz * o, cz = z0 + (z1 - z0) * t + ux * o; for (const [a, y] of [[-w, 0], [-w * 0.45, h * 0.86], [w * 0.2, h], [w, 0]]) v.push(V(cx - uz * a, y + 0.4, cz + ux * a)); if (i) for (let k = 0; k < 3; k++) { const q = (i - 1) * 4 + k; ix.push([q, q + 1, q + 4], [q + 1, q + 5, q + 4], [q, q + 4, q + 1], [q + 1, q + 4, q + 5]); } }
   b.poly('paint', v, ix, { tint: r.pick(['#aab0c0', '#b9bfce', '#9ea3b1']), nrm: v.map((_, i) => { const k = i % 4; return k === 0 ? V(uz * 0.7, 0.7, -ux * 0.7) : k === 3 ? V(-uz * 0.7, 0.7, ux * 0.7) : V(0, 1, 0); }), solid: false });
 }
+/** Floor to floor in a walk-up, 2.9 metres. */
+export const STOREY = 104;
 /** One landing of iron, its rail, and the stair to the next. Local z points away from the wall. */
 const landing = (stair: number) => (b: SceneBuilder) => {
-  const iron = { mat: 'metal' as const, tint: '#2f3338', bevel: 0, solid: false }, D = 30, W = 92, rise = 62; b.box(0, 0, D / 2 + 1, W, 1.8, D, iron); for (const h of [12, 25]) { b.box(0, h, D, W, 1.3, 1.3, iron); for (const s of [-1, 1]) b.box((s * W) / 2, h, D / 2 + 1, 1.3, 1.3, D, iron); } for (let k = -4; k <= 4; k++) b.box(k * (W / 8), 0, D, 1, 26, 1, iron); for (const s of [-1, 1]) b.box(s * (W / 2 - 4), -14, 9, 1.6, 15, 1.6, iron);
-  if (stair) { for (let k = 0; k < 8; k++) b.box(stair * (-26 + (52 * k) / 7), 4 + (rise * (k + 0.5)) / 8, D / 2 + 1, 7, 1.1, 13, iron); for (const s of [-1, 1]) b.box(0, rise / 2, D / 2 + 1 + s * 7, Math.hypot(56, rise), 2, 1.1, { ...iron, roll: stair * Math.atan2(rise, 56) }); }
+  const iron = { mat: 'metal' as const, tint: '#2f3338', bevel: 0, solid: false }, D = 30, W = 92, rise = STOREY; b.box(0, 0, D / 2 + 1, W, 1.8, D, iron); for (const h of [12, 25]) { b.box(0, h, D, W, 1.3, 1.3, iron); for (const s of [-1, 1]) b.box((s * W) / 2, h, D / 2 + 1, 1.3, 1.3, D, iron); } for (let k = -4; k <= 4; k++) b.box(k * (W / 8), 0, D, 1, 26, 1, iron); for (const s of [-1, 1]) b.box(s * (W / 2 - 4), -14, 9, 1.6, 15, 1.6, iron);
+  if (stair) { for (let k = 0; k < 12; k++) b.box(stair * (-26 + (52 * k) / 11), 4 + (rise * (k + 0.5)) / 12, D / 2 + 1, 7, 1.1, 13, iron); for (const s of [-1, 1]) b.box(0, rise / 2, D / 2 + 1 + s * 7, Math.hypot(56, rise), 2, 1.1, { ...iron, roll: stair * Math.atan2(rise, 56) }); }
   else { for (const o of [12, 24]) b.box(-W / 2 + o, -54, D, 1.2, 56, 1.2, iron); for (let k = 0; k < 6; k++) b.box(-W / 2 + 18, -52 + k * 9.4, D, 12, 1, 1, iron); }
 };
 const UP = landing(1), BACK = landing(-1), DROP = landing(0);
 /** Iron stairs bolted to the front of the building, a landing to each floor. The one thing that makes a brick wall this city and no other. */
-export function fireEscape(b: SceneBuilder, x: number, z: number, out: number, floors: number, y0 = 104, rise = 62) {
-  const yaw = out > 0 ? 0 : Math.PI; b.repeat('escape-drop', DROP, x, y0 - 8, z, yaw, 1, { far: 2800 }); for (let f = 0; f + 1 < floors; f++) b.repeat(f % 2 ? 'escape-back' : 'escape-up', f % 2 ? BACK : UP, x, y0 - 8 + f * rise, z, yaw, 1, { far: 2800 });
+export function fireEscape(b: SceneBuilder, x: number, z: number, out: number, floors: number, y0: number, rise = STOREY) {
+  const yaw = out > 0 ? 0 : Math.PI; b.repeat('escape-drop', DROP, x, y0, z, yaw, 1, { far: 2800 }); for (let f = 0; f + 1 < floors; f++) b.repeat(f % 2 ? 'escape-back' : 'escape-up', f % 2 ? BACK : UP, x, y0 + f * rise, z, yaw, 1, { far: 2800 });
 }
 /** Four steps up to somebody's door, with a lamp over it. */
 export function stoop(b: SceneBuilder, x: number, z: number, out: number) {
