@@ -5,7 +5,7 @@ import { Ball, Bicycle, Thing } from '@gameplay/papa/things';
 import { HOME, Karwal, tree } from '../karwal/village';
 import { M, SPARROW, lane } from '../karwal/geo';
 import { handpump, haystack } from '../karwal/props';
-import { AKHARA, around, at, door, from, SCRATCH, scratched, village, yawTo } from './common';
+import { AKHARA, around, at, door, from, SCRATCH, scratched, village, yawTo, plan, type Plan } from './common';
 import { train } from './ch4';
 import { W } from './people';
 import type { Rng } from '@engine/core/rng';
@@ -94,11 +94,11 @@ export const ch2 = chapter({
 const carry = (s: Stage) => s.has('lassi-carry') || s.has('roti-carry');
 const ride = (s: Stage) => { const m = new Riding(s.props.bike as Bicycle, s); m.offer = () => { const k = KEEPS.find((q) => !s.papa.album.includes(q.id) && s.near(q.stop, 190)); return k ? { label: k.what === 'sound' ? 'Keep this sound' : 'Take a picture', run: () => { m.end(s); keep(s, k, true); } } : null; }; s.mode = m; };
 const keep = (s: Stage, k: (typeof KEEPS)[number], back = false) => { s.mode = new Keep(k.what, k.label, k.at, k.id, () => { s.remember(k.id); s.note(k.what === 'sound' ? 'Kept a sound' : 'Kept a picture', k.label); s.p.saveQuiet?.(); if (back) ride(s); }, k.source); };
-let K: Karwal | null = null; let PUMP = at(HOME.e + 4.9, HOME.n - HOME.half.n + 2.0);
+let K: Plan | null = null; let PUMP = at(HOME.e + 4.9, HOME.n - HOME.half.n + 2.0);
 
 /** Set dressing that only the seventies have: the mill, the old well, the school at Talibpur (a stand-in, see the geodata notes). */
 function dress(k: Karwal) {
-  K = k; const { b } = k, r = b.rng as Rng; const T = KEEPS[0].at, C = KEEPS[1].at, w = KEEPS[4].at;
+  K = plan(k); const { b } = k, r = b.rng as Rng; const T = KEEPS[0].at, C = KEEPS[1].at, w = KEEPS[4].at;
   b.box(T.x + 40, T.y - 8, T.z, 110, 92, 96, { mat: 'brick', tint: '#d9b79e', bevel: 0, uv: 60 }); b.box(T.x + 40, T.y + 84, T.z, 122, 7, 108, { mat: 'plaster', tint: '#c7ab80', solid: false }); b.box(T.x - 48, T.y - 8, T.z, 66, 34, 80, { mat: 'plaster', tint: '#b8ab92', bevel: 1 }); b.box(T.x - 48, T.y + 24, T.z, 54, 3, 68, { mat: 'glass', bevel: 0, solid: false }); b.cyl(T.x - 22, T.y + 44 - 40 / 2, T.z, 6, 6, 40, { mat: 'metal', roll: Math.PI / 2, tint: '#6b5a48', seg: 10, solid: false }); k.nav.rect(T.x, T.z, 190, 100, 0, 12);
   b.box(C.x, C.y - 8, C.z, 210, 118, 150, { mat: 'brick', tint: '#e0bfa6', bevel: 0, uv: 60 }); b.box(C.x, C.y + 110, C.z, 226, 8, 166, { mat: 'thatch', tint: '#b99a66', solid: false }); b.cyl(C.x + 70, C.y + 112, C.z, 5, 5, 60, { mat: 'metal', tint: '#4a4038', seg: 8, solid: false }); b.box(C.x + 10, C.y, C.z + 77, 60, 84, 5, { mat: 'dark', bevel: 0, solid: false }); k.nav.rect(C.x, C.z, 210, 150, 0, 14);
   b.lathe(w.x, w.y - 6, w.z, [[46, 0], [46, 26], [42, 32], [30, 32]], { mat: 'brick', tint: '#d2ab92', seg: 20, uv: 40 }); for (const s of [-1, 1]) b.cyl(w.x + s * 40, w.y + 20, w.z, 4, 3.4, 78, { mat: 'timber', seg: 8, solid: false }); b.cyl(w.x, w.y + 96 - 92 / 2, w.z, 3.4, 3.4, 92, { mat: 'timber', roll: Math.PI / 2, seg: 8, solid: false }); k.nav.rect(w.x, w.z, 90, 90, 0, 12);
@@ -112,7 +112,7 @@ export const morning = village('k-then', 'Karwal, as he remembers it', 'then', '
   person(W.bebe, at(HOME.chulha[0] - 0.9, HOME.chulha[1] - 0.9), 0.8); person(W.bapu, FIELD, 1.2); person(W.banto, at(...TAI)); person(W.master, TEACH, -2.2); s.prop('flow', flow()); s.prop('bike', new Bicycle(at(HOME.step[0] + 1.2, HOME.step[1] + 2.4), 0)); s.prop('can', new Thing('can', at(HOME.chulha[0] - 1.6, HOME.chulha[1] - 1.4)));
   for (let i = 0; i < 7; i++) s.prop('bird' + i, new Thing('sparrow', { ...KEEPS[4].at, x: KEEPS[4].at.x - 34 + i * 11, y: KEEPS[4].at.y + 101 }, i * 1.3));
 });
-export const evening = village('k-then-eve', 'Karwal, as he remembers it', 'then', 'evening', () => ({ model: 'papa-boy', pace: 60 }), (k) => { K = k; }, (s, { k, person }) => {
+export const evening = village('k-then-eve', 'Karwal, as he remembers it', 'then', 'evening', () => ({ model: 'papa-boy', pace: 60 }), (k) => { K = plan(k); }, (s, { k, person }) => {
   person(W.bittu, BOWL, 0, { scale: 0.74 }); person(W.gagan, at(-178, -22)); person(W.preet, at(-180, -45)); person(W.mithi, at(-212, -26)); person(W.girl, step, 1.57).view!.hidden = true; if (s.papa.ch === 3) person(W.bebe, step, 1.57); s.prop('ball', new Ball(PITCH));
   for (let i = -1; i <= 1; i++) { const q = at(-206.4, -32 + i * 0.12); s.prop('stump' + i, new Thing('stump', q)); } for (const [id, e, n] of [['mark', -105.7, 24.4], ['mark2', ...SCRATCH]] as const) s.prop(id, scratched(k.plots, e, n, s.chose('mark') === 'high' ? 62 : 44)).view!.hidden = !s.chose('mark');
 });

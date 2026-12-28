@@ -13,7 +13,10 @@ export const at = (e: number, n: number): Vec3 => world(e, n, ground(e, n));
 export const from = (e: number, n: number, face: [number, number]): [number, number, number] => { const a = world(e, n), b = world(...face); return [a.x, a.z, Math.atan2(b.x - a.x, b.z - a.z)]; };
 export const yawTo = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.atan2(b.x - a.x, b.z - a.z);
 /** The front step of the house nearest a point on a lane. */
-export function door(k: Karwal, e: number, n: number): { at: Vec3; yaw: number; plot: Plot } {
+/** What a chapter may remember of a village after it is built. Never the village itself: that kept a whole old scene alive for every chapter played. */
+export type Plan = Pick<Karwal, 'plots' | 'tops'>;
+export const plan = (k: Karwal): Plan => ({ plots: k.plots, tops: k.tops });
+export function door(k: Plan, e: number, n: number): { at: Vec3; yaw: number; plot: Plot } {
   let best = { d: 1e9, plot: k.plots[0] }; for (const p of k.plots) { const f = front(p); if (f.d > 5) continue; const x = p.e + Math.sin(f.yaw) * (f.dd / 2), y = p.n - Math.cos(f.yaw) * (f.dd / 2), d = Math.hypot(x - e, y - n); if (d < best.d) best = { d, plot: p }; }
   const p = best.plot, f = front(p), out = f.dd / 2 + Math.min(1.15, Math.max(0.75, f.d + 0.4)); return { at: at(p.e + Math.sin(f.yaw) * out, p.n - Math.cos(f.yaw) * out), yaw: f.yaw, plot: p };
 }

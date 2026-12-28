@@ -21,12 +21,12 @@ const VARIANTS: Record<string, (s: SaveData) => void> = {
 export async function inventory() {
   await CollisionWorld.init(); const scenes: Record<string, unknown> = {};
   for (const id of OLD_SCENES) for (const [v, set] of Object.entries(VARIANTS)) {
-    const s = newSave(); s.scene = id; set(s); const g = new Game(SCENES, s), d = g.scene;
+    const s = newSave(); s.scene = id; set(s); let walls: { surf: unknown; pos: number[]; idx: number[] }[] = []; /* the lists exactly as physics receives them; the game drops its own copy afterwards */ const g = new Game({ ...SCENES, [id]: (q) => { const made = SCENES[id](q); walls = made.solids.map((k) => ({ ...k })); return made; } }, s), d = g.scene;
     const actors = [...g.actors.all()].map((a) => { const x = a as unknown as Record<string, unknown>, o = (x.o ?? {}) as Record<string, unknown>;
       return [a.type, a.view?.model ?? '', num(a.pos.x), num(a.pos.y), num(a.pos.z), num(a.yaw), x.flag ?? x.flagName ?? x.key ?? '', x.kind ?? '', x.who ?? '', JSON.stringify(x.loot ?? ''), JSON.stringify(x.text ?? ''), num(x.hp) ?? '', o.name ?? ''].join('|'); }).sort();
     scenes[`${id}/${v}`] = {
       name: d.name, indoor: d.indoor, music: d.env.music, spawns: Object.fromEntries(Object.entries(d.spawns).map(([k, p]) => [k, [num(p.pos.x), num(p.pos.y), num(p.pos.z), num(p.yaw)]])),
-      collision: hash(d.solids.map((q) => [q.surf, q.pos.map(num), q.idx])), geometry: hash(d.batches.map((b) => [b.mat, b.pos.length, b.idx.length])), props: Object.fromEntries([...d.instances].map(([k, l]) => [k, l.length])),
+      collision: hash(walls.map((q) => [q.surf, q.pos.map(num), q.idx])), geometry: hash(d.batches.map((b) => [b.mat, b.pos.length, b.idx.length])), props: Object.fromEntries([...d.instances].map(([k, l]) => [k, l.length])),
       terrain: d.terrain ? hash([...d.terrain.h].map(num)) : null, water: d.water.length, lights: d.lights.length, exits: d.solids.map((q) => q.surf.exit).filter(Boolean).sort(), actors,
     };
     g.col.dispose();
