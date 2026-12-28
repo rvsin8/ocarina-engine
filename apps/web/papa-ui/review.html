@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PAPA · The Last Light of Karwal | Visual review</title>
+<style>
+*{box-sizing:border-box}body{background:#091f20;color:#fff1ce;margin:0 auto;padding:clamp(16px,3vw,46px);max-width:1600px;font:17px/1.45 system-ui,sans-serif}header,nav,.tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:18px;border-bottom:1px solid #d7ae6491;padding-bottom:12px}h1,h2{font:normal clamp(24px,3vw,40px) Georgia,serif;margin:0}h1 span{letter-spacing:.12em;color:#f3bb59}header small{color:#e6c78d}nav{gap:5px 12px;margin:10px auto 14px}button,select{cursor:pointer;background:#102a2b;color:inherit;font:inherit;border:1px solid #748779;border-radius:2px;padding:.3em .7em}button{border:0;border-bottom:2px solid transparent}button:hover,button[aria-pressed=true]{color:#ffd17b;border-color:currentColor}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffbd64;outline-offset:3px}
+figure{margin:0}#view{position:relative;overflow:hidden;max-width:min(100%,122vh);margin:auto;background:#102526}img{display:block;width:100%}#before{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}#rule{pointer-events:none;position:absolute;inset:0 auto 0 var(--cut);width:2px;background:#ffeabb;box-shadow:0 0 5px #081615}#rule::before{content:'‹ ›';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:5px 10px;background:#ffeabb;color:#172c29;border-radius:28px;white-space:nowrap;font-weight:700}
+#slider{cursor:ew-resize;opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;touch-action:pan-y}#view:focus-within{outline:3px solid #ffbd64;outline-offset:3px}.tools{justify-content:center;margin:14px auto 0;gap:7px}.tools span{font-size:15px;color:#dacaa8;margin-inline:10px}figcaption{text-align:center;margin:12px 0 0;color:#e9e0c7}aside{margin:25px 0 auto;padding-top:18px;border-top:1px solid #d7ae6452;color:#d3c5ab;font-size:15px}aside strong{color:#ffd17b} [hidden]{display:none!important}@media(max-width:650px){body{font-size:15px}nav{gap:4px 5px}header small{display:none}button{padding:.4em}header{gap:8px}#rule::before{font-size:12px}}
+</style>
+<header><h1><span>PAPA</span> · The Last Light of Karwal</h1><small>Karwal &nbsp; / &nbsp; Visual review &nbsp; / &nbsp; 03</small></header>
+<nav aria-label="Select a game view"></nav>
+<figure>
+ <div id="view">
+  <img id="after" alt="Art preview of the mustard fields and canal">
+  <img id="before" alt="Original render from the same camera">
+  <div id="rule"></div>
+  <input type="range" min="0" max="100" value="32" id="slider" aria-label="Percent of the original image revealed">
+ </div>
+ <div class="tools" id="compare"><button data-cut="100">Original</button><span>Drag across the image to compare</span><button data-cut="0">Art pass</button></div>
+ <figcaption></figcaption>
+</figure>
+<aside><strong>Canal at 1920 × 1080</strong> &nbsp; The art pass took 1,557.5 ms per frame at the median, with 379 draw calls and 900,631 triangles. The original took 1,541.5 ms with 342 calls. The low preset rendered 1,267 × 712 pixels in 223.5 ms. WebKit used software rendering for these ten-frame samples. Hardware performance remains unmeasured. The 60 fps target allows 16.7 ms per frame.</aside>
+<script>
+const images={};
+const entries=[
+ ['Canal','canal-after','Wind in the mustard, the stone bridge and the indigo ridge.','canal-before'],
+ ['Reunion','reunion-after','Amber diyas around the Great Lantern at dusk.','reunion-before'],
+ ['Courtyard','title','The title screen uses the village and Papa’s animated rig.'],
+ ['Portrait','portrait','Folded saffron cloth, an embroidered drape and silver beard.'],
+ ['HUD','hud','Health and supplies recede after inactivity.'],
+ ['Map','map','The marker identifies the current region.'],
+ ['Family album','album','The first print is the active preview. No progress is saved.'],
+ ['Journal','journal','The current objective comes from the game.'],
+ ['Inventory','inventory','Counts reflect the current journey.'],
+ ['Dialogue','dialogue','The host’s opening line, shown at standard size.'],
+ ['Settings','settings','Choose a subtitle size and reduce menu motion.'],
+ ['Ultrawide','canal-wide','Canal composition at 2560 × 1080.'],
+ ['Wide title','title-wide','Courtyard title at 2560 × 1080.'],
+ ['Wide map','map-wide','Regional map at 2560 × 1080.'],
+ ['Wide dialogue','dialogue-wide','Standard subtitles at 2560 × 1080.'],
+ ['Low preset','canal-low','Reduced internal resolution, shadows and foliage density.']
+];
+const el=id=>document.getElementById(id),nav=document.querySelector('nav');
+const source=k=>images[k]||'evidence/'+k+'.jpg';
+function cut(n){
+ el('slider').value=n;
+ el('view').style.setProperty('--cut',n+'%');
+ el('rule').style.visibility=n==0||n==100?'hidden':'visible';
+}
+function select(i){
+ const [name,key,caption,base]=entries[i];
+ for(const id of ['before','rule','slider','compare'])el(id).hidden=!base;
+ el('after').src=source(key);el('after').alt=name+'. '+caption;
+ if(base) el('before').src=source(base);
+ document.querySelector('figcaption').textContent=caption;
+ [...nav.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ cut(32);
+}
+entries.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>select(i);nav.append(b);});
+for(const b of document.querySelectorAll('[data-cut]'))b.onclick=()=>cut(b.dataset.cut);
+el('slider').oninput=e=>cut(e.target.value);
+select(0);
+</script>
+</html>
