@@ -1,0 +1,86 @@
+# What was checked, and what was not
+
+Base `ac503cc4f95a30f3bdb370f87689a63d410448c1`. Everything below ran on 28 December 2026 in a cloud workspace with 2 × Intel(R) Xeon(R) Processor @ 2.30GHz, no GPU, SwiftShader.
+**No phone, no graphics card and no human player has been part of any of it.**
+
+## Results
+
+| Check | Result |
+|---|---|
+| Unit, preservation and campaign tests | 157 of 157 |
+| Original game against a manifest taken at the base commit: scenes, spawns, actors, chests, flags, bosses, lines, colliders | Nothing missing, and no original public asset changed |
+| Whole campaign, new journey to the reunion, by three bots who choose differently | All three finish, with stick and buttons only |
+| Saves taken at every beat, and every 800 ticks of a full run, then reloaded cold | All continue |
+| 60,900 recorded inputs, played in Node and then in the production build in Chromium | Same ending |
+| Browser: title, walking, talking, saving, reloading, fighting, doors, sound, the canal gate, campaign, phone | All pass |
+| Phone layout, emulated: walk, look and press with three fingers at once; both ways up; target sizes; nothing cut off | Pass |
+| Painted layer mounts in all 12 campaign places, at low and high | Pass |
+| Twice through seven scene changes, textures held at the end of each round | 100 and 100 |
+
+The first bot's run is 50.8 minutes of game time. A person who reads and looks around will take longer.
+
+## Faults found by looking, and fixed
+
+| Fault | How it showed | Fix |
+|---|---|---|
+| In Chapter 8 the view stayed at the gate while the son searched the field | Bots passed it, because they steer by map. A frame from a recorded run did not | The view returns to the player at every beat. The campaign test now fails if the player is off screen or hidden |
+| The painted layer crashed on load in every Karwal scene and fell back quietly | No trees in the album pictures | Fixed, and a browser test now fails on the fallback |
+| 270 m of the surveyed canal road lay under water | Comparing the built village with the survey | The canal is no wider than the road allows |
+| Far houses and ground glowed white at low quality | Frames at low beside high | The haze colour was being converted twice |
+| Courtyard walls could hide Papa | Same recorded run | A hole opens in a wall that stands in the way |
+| Each scene change kept about 35 small textures | Counting them over two rounds | Freed with the characters |
+| Tab closed the pause letter instead of moving through it | Browser test | Fixed |
+| "Calmer camera" changed only the pages | Reading the code | It now stops shake and keeps the horizon level, and follows the device's reduced-motion setting |
+
+## Frame cost: a synthetic benchmark
+
+960×540, 13 frames each, median, read back so the clock covers the drawing. This is Chromium's software renderer on two processor cores. **It ranks costs against each other. It does not predict a frame rate on any device.**
+
+| Scene | Low | Medium | High | Triangles, low to high | Draw calls, high |
+|---|---|---|---|---|---|
+| `k-lohri` | 388 ms | 410 ms | 436 ms | 95,598 to 108,254 | 197 |
+| `k-then` | 304 ms | 385 ms | 441 ms | 48,427 to 97,326 | 107 |
+| `k-return` | 343 ms | 383 ms | 412 ms | 92,277 to 147,954 | 241 |
+| `k-mela` | 447 ms | 472 ms | 492 ms | 563,550 to 161,208 | 128 |
+| `k-cab` | 117 ms | 305 ms | 334 ms | 43,924 to 44,043 | 173 |
+| `k-last` | 286 ms | 444 ms | 527 ms | 66,941 to 153,898 | 104 |
+
+One thing left out at a time, at high quality:
+
+| Scene | Left out | Median | Triangles | Draw calls |
+|---|---|---|---|---|
+| `k-return` | nothing | 411 ms | 147,954 | 241 |
+| `k-return` | the whole painted layer | 455 ms | 201,040 | 239 |
+| `k-return` | groves | 428 ms | 149,676 | 244 |
+| `k-return` | crops | 422 ms | 147,954 | 241 |
+| `k-return` | masonry | 432 ms | 147,954 | 241 |
+| `k-return` | dastar | 429 ms | 147,954 | 241 |
+| `k-return` | cut | 423 ms | 147,950 | 241 |
+| `k-return` | detail | 435 ms | 204,828 | 241 |
+| `k-last` | nothing | 564 ms | 153,902 | 104 |
+| `k-last` | the whole painted layer | 657 ms | 212,292 | 97 |
+| `k-last` | crops | 553 ms | 153,890 | 104 |
+| `k-last` | detail | 720 ms | 222,384 | 104 |
+
+Differences of about 15 ms are within the noise of this machine. The painted layer as a whole costs nothing measurable here, because it replaces the stock trees and people with fewer triangles.
+One step of the game takes 0.2 ms or less at the median in every campaign scene measured.
+
+## Known gaps
+
+- **Tariq, Rahul, Malik, Jalal, Haris and Sam are not in this game.** Their names appear nowhere in any branch or in the history. They are not counted as preserved.
+- The private eight-chapter campaign mentioned in PR #10 was not found. This campaign was written new.
+- The Punjabi has not been read by a native speaker.
+- No blind playtest. Whether the puzzles are understood without help is unknown.
+- No frame times from a phone or a graphics card.
+- The gurdwara's place is a stand-in. See [KARWAL_GEODATA.md](../KARWAL_GEODATA.md).
+
+## Reproduce
+
+```sh
+npm ci && npm run typecheck && npm test && npm run build
+npm run test:browser
+npx tsx tools/papa/record.ts run.json 0 && node tools/papa/film.mjs check run.json
+node tools/papa/measure.mjs frame-costs.json
+```
+
+To open any beat: `/?papa=8.1&debug`. To leave out part of the painted layer: `&off=groves,crops,masonry,dastar,cut,detail`, or `&plain` for all of it.

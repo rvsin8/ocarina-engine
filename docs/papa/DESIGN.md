@@ -34,3 +34,5 @@ Neo Cab (6, passengers), Venba (6, recipe). Mechanics are re-created from scratc
 ## Structure
 A chapter is a list of beats. The save stores chapter + beat, and a beat rebuilds its whole stage from the save, so loading can never strand the player.
 Every beat of every chapter is loaded cold and finished by a bot in `tests/unit/papa-softlock.test.ts`.
+
+What was tested and what was not: [EVALUATION.md](EVALUATION.md). Where every asset came from: [ASSETS.md](ASSETS.md).
