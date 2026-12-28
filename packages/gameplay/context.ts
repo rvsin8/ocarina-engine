@@ -8,6 +8,7 @@ import type { CameraController } from '@engine/camera/camera';
 import type { Player } from './player/player';
 import type { SaveData } from './inventory/save';
 import type { DialogueRunner } from './interactions/dialogue';
+import type { Panel } from './papa/panel';
 
 export type PlayActor = Actor<Play>;
 /** Everything an actor may touch during its update. */
@@ -31,6 +32,8 @@ export interface Play {
   temp: Set<string>;
   goTo(scene: string, spawn?: string): void;
   saveQuiet?(): void;
+  /** What a scene wants drawn over the picture: a bout, a clock, a page. */
+  panel?: Panel | null; /** What the button does while something else has the controls. */ hint?: string;
   sfx(id: string, pos?: { x: number; y: number; z: number }, gain?: number, pitch?: number): void;
   fx(id: string, pos: { x: number; y: number; z: number }, o?: { yaw?: number; scale?: number; color?: string }): void;
 }

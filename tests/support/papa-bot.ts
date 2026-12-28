@@ -1,0 +1,50 @@
+import { angleDelta, wrapAngle, yawTo } from '@engine/core/math';
+import { Btn, InputFrame, makeInput, neutralInput } from '@engine/input/input';
+import { Game } from '@gameplay/game';
+import { ANSWER, Cricket } from '@gameplay/papa/modes';
+import { CHAPTERS, Stage, beatOf, mend } from '@gameplay/papa/stage';
+import { newCampaign, type SaveData } from '@gameplay/inventory/save';
+import { SCENES } from '@world/scenes';
+
+export type Pick = (labels: string[], text: string, g: Game) => number;
+/** Plays the campaign with a stick and buttons only, never by calling into the story. */
+export class PapaBot {
+  readonly g: Game; ticks = 0; log: string[] = []; private route: { x: number; z: number }[] = []; private to = { x: 1e9, z: 1e9 }; private idle = 0; private lastBeat = ''; private tapT = 0; private back = 0; private seen = { x: 0, z: 0 };
+  constructor(save: SaveData = newCampaign(), readonly pick: Pick = () => 0, store: ConstructorParameters<typeof Game>[2] = null) { this.g = new Game(SCENES, mend(save, SCENES), store); }
+  get stage(): Stage | null { return this.g.actors.find((a) => a.type === 'stage') as Stage | null; }
+  get where() { const q = this.g.save.papa!; return `${q.ch}.${CHAPTERS[q.ch - 1]?.beats[q.beat]?.id ?? 'end'}`; }
+  steer(x: number, z: number, mag = 1, held = 0, pressed = 0): InputFrame { const a = wrapAngle(yawTo(this.g.player.pos, { x, y: 0, z }) - this.g.camera.inputYaw); return makeInput(-Math.sin(a) * mag, Math.cos(a) * mag, held, pressed); }
+  tap(b: number = Btn.Action) { return makeInput(0, 0, 0, this.ticks % 3 === 0 ? b : 0); }
+  step() { this.g.step(this.think()); this.ticks++; if (this.where !== this.lastBeat) { this.lastBeat = this.where; this.log.push(`${this.where}@${this.ticks}`); this.route = []; this.to = { x: 1e9, z: 1e9 }; this.idle = 0; } }
+  think(): InputFrame {
+    const g = this.g, d = g.dialogue, s = this.stage; if (g.phase !== 'play') return neutralInput();
+    if (d.open) { const l = d.line!; if (!d.complete || !l.choices) return this.tap(); let want = this.pick(l.choices.map((c) => c.label), l.text, g); while (l.choices[want]?.shut) want = (want + 1) % l.choices.length; if (d.choice !== want) return this.ticks % 2 ? makeInput(0, -1) : neutralInput(); return this.tap(); }
+    if (!s?.ready) return neutralInput(); if (s.mode) return this.play(s); const b = beatOf(g.save), q = b?.at?.(s) ?? null;
+    if (s.action && this.wants(s.action.label)) return this.tap(); const o = g.player.offer_; if (o && q && (!s.nav || Math.hypot(q.x - g.player.pos.x, q.z - g.player.pos.z) < 130) && this.wants(o.label)) return this.tap();
+    if (!q) return neutralInput(); return this.walk(q);
+  }
+  /** Labels the bot should leave alone. */ skip: RegExp = /story|Listen/; private wants(l: string) { return !this.skip.test(l); }
+  walk(q: { x: number; z: number }, near = 30, held = 0): InputFrame {
+    const p = this.g.player.pos, nav = this.stage?.nav; if (Math.hypot(q.x - this.to.x, q.z - this.to.z) > 50 || this.idle > 60) { this.to = { ...q }; this.route = nav?.path(p, q) ?? [{ ...q }]; this.route.push({ ...q }); this.idle = 0; }
+    while (this.route.length > 1 && Math.hypot(this.route[0].x - p.x, this.route[0].z - p.z) < 34) this.route.shift(); const w = this.route[0]; if (!w || Math.hypot(q.x - p.x, q.z - p.z) < near) return this.steer(q.x, q.z, 0.2, held); if (Math.hypot(p.x - this.seen.x, p.z - this.seen.z) < 0.8) this.idle++; else this.idle = Math.max(0, this.idle - 1); this.seen = { x: p.x, z: p.z }; if (this.idle > 40 && this.back <= 0) this.back = 14; if (this.back > 0) { this.back--; return this.steer(p.x * 2 - w.x + (this.back % 2 ? 60 : -60), p.z * 2 - w.z, 1, held); } return this.steer(w.x, w.z, 1, held);
+  }
+  /** Whatever has hold of the controls. */
+  private play(s: Stage): InputFrame {
+    const p = this.g.panel, m = s.mode as unknown as Record<string, any>, name = (m.constructor as { name: string }).name; // eslint-disable-line
+    if (name === 'Riding') { const b = beatOf(this.g.save), q = b?.at?.(s); if (m.offer?.()) return this.tap(); if (!q) return this.tap(); const f = this.walk(q, 24); return f; }
+    if (m.drive) return m.drive(this, s);
+    switch (p?.kind) {
+      case 'beat': return makeInput(0, 0, 0, p.mark >= p.from && p.mark <= p.to ? Btn.Action : 0);
+      case 'cricket': { const c = m as unknown as Cricket, u = (c as unknown as { t: number; T: number }).t / (c as unknown as { T: number }).T; return makeInput(0, 0, 0, u > 0.88 && c.swing <= 0 ? Btn.Action : 0); }
+      case 'bout': return p.tell && p.ring < 0.36 ? makeInput(...ANSWER[p.tell], 0, Btn.Action) : neutralInput();
+      case 'keep': return neutralInput();
+      case 'cook': { if (p.phase === 'stir') { const a = this.ticks * 0.7; return makeInput(Math.sin(a), Math.cos(a), 0, this.ticks % 4 === 0 ? Btn.Action : 0); } const step = m.steps[p.step], want = p.shelf.findIndex((o: { id: string }) => step.need.includes(o.id)); return p.pick === want ? this.tap() : this.ticks % 2 ? makeInput(1, 0) : neutralInput(); }
+      case 'roof': { if (!p.near) { const q = m.spot, a = angleDelta(m.yaw, yawTo(this.g.player.pos, q)); return makeInput(Math.abs(a) > 0.08 ? -Math.sign(a) * Math.min(1, Math.abs(a) * 4) : 0, Math.abs(a) < 0.3 ? 1 : 0); } return makeInput(Math.abs(p.turn) > 0.03 ? Math.sign(p.turn) * Math.min(1, Math.abs(p.turn) * 6 + 0.21) : 0, 0); }
+      case 'book': case 'end': return this.tap();
+    } return this.tap();
+  }
+  /** Run until a condition or a limit; says where it stopped when it fails. */
+  until(f: (g: Game) => boolean, limit: number) { for (let i = 0; i < limit; i++) { if (f(this.g)) return true; this.step(); } return f(this.g); }
+  get report() { const p = this.g.player.pos, q = beatOf(this.g.save)?.at?.(this.stage!); return `${this.where} at ${(p.x / 36).toFixed(1)},${(-p.z / 36).toFixed(1)} → ${q ? `${(q.x / 36).toFixed(1)},${(-q.z / 36).toFixed(1)}` : 'nowhere'} scene ${this.g.sceneId} state ${this.g.player.state} dialogue ${this.g.dialogue.line?.text ?? '-'} panel ${this.g.panel?.kind ?? '-'} log ${this.log.slice(-5).join(' ')}`; }
+}
+void angleDelta;

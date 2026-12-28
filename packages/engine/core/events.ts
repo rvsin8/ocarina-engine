@@ -10,6 +10,7 @@ export type GameEvent =
   | { t: 'scene'; id: string }
   | { t: 'music'; id: string | null }
   | { t: 'saved' }
+  | { t: 'photo'; id: string }
   | { t: 'victory' };
 
 export class EventQueue {

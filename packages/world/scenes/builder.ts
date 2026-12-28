@@ -9,7 +9,7 @@ const SURF_OF: Partial<Record<Mat, SurfaceMat>> = { timber: 'wood', planks: 'woo
 
 export interface Batch { mat: Mat; pos: number[]; nrm: number[]; uv: number[]; col: number[]; idx: number[] }
 export interface Solid { surf: Surface; pos: number[]; idx: number[] }
-export interface Instance { x: number; y: number; z: number; yaw: number; s: number; sy?: number; tint?: number; tilt?: number }
+export interface Instance { x: number; y: number; z: number; yaw: number; s: number; sy?: number; tint?: number; tilt?: number; /** A named Punjabi tree for the art layer. */ species?: string }
 export interface LightDef { x: number; y: number; z: number; color: string; power: number; radius: number; flicker?: number }
 export interface TerrainDef { x0: number; z0: number; cell: number; nx: number; nz: number; h: Float32Array; splat: Float32Array; }
 export interface Env {
@@ -21,7 +21,7 @@ export interface SceneData {
   batches: Batch[]; solids: Solid[]; instances: Map<string, Instance[]>; lights: LightDef[]; water: (WaterVolume & { kind: 'lake' | 'sea' })[];
   terrain: TerrainDef | null; grass: { density: number; mask: (x: number, z: number) => number; bounds: [number, number, number, number]; tint: [string, string] } | null;
   spawns: Record<string, { pos: Vec3; yaw: number }>; actors: ((p: Play) => PlayActor | PlayActor[])[]; height: (x: number, z: number) => number;
-  far?: { kind: 'mountains' | 'none' }; onTick?: (p: Play) => void; decals: { x: number; y: number; z: number; w: number; d: number; yaw: number; kind: string }[];
+  far?: { kind: 'mountains' | 'none' }; /** Models that join later without being on stage at the start. */ preload?: string[]; /** Walkable grid for villagers. */ nav?: import('@gameplay/papa/nav').Nav; onTick?: (p: Play) => void; decals: { x: number; y: number; z: number; w: number; d: number; yaw: number; kind: string }[];
 }
 interface Opt { mat?: Mat; tint?: string | number[]; yaw?: number; bevel?: number; uv?: number; solid?: boolean | Partial<Surface>; ao?: number; pitch?: number; roll?: number }
 
@@ -51,7 +51,8 @@ export class SceneBuilder {
   }
   world(x: number, y: number, z: number): Vec3 { const c = Math.cos(this.oyaw), s = Math.sin(this.oyaw); return { x: this.ox + x * c + z * s, y: this.oy + y, z: this.oz - x * s + z * c }; }
   get yaw() { return this.oyaw; }
-  batch(m: Mat): Batch { let b = this.batches.get(m); if (!b) this.batches.set(m, (b = { mat: m, pos: [], nrm: [], uv: [], col: [], idx: [] })); return b; }
+  /** Neighbourhood label: big maps split their meshes by it, so what is out of sight is not drawn. */ region = '';
+  batch(m: Mat): Batch { const k = (m + this.region) as Mat; let b = this.batches.get(k); if (!b) this.batches.set(k, (b = { mat: m, pos: [], nrm: [], uv: [], col: [], idx: [] })); return b; }
 
   /** Convex or arbitrary polygon soup in the local frame. */
   poly(mat: Mat, verts: Vec3[], tris: number[][], o: Opt & { nrm?: Vec3[]; uvs?: number[][]; cols?: number[][] } = {}) {
