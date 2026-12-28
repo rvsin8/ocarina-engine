@@ -118,6 +118,6 @@ class Body implements Visual {
     if (this.trail) { if (this.blade && v.ch.trail) { this.root.updateWorldMatrix(true, true); this.blade.localToWorld(va.set(0, 0, 0.12)); this.blade.localToWorld(vb.set(0, 0, this.tip)); this.trail.push(true, va, vb, c.dt); } else this.trail.push(false, va, vb, c.dt); } void qz;
   }
   private sh = true;
-  dispose() { if (this.trail) { this.overlay.remove(this.trail.mesh); this.trail.dispose(); } for (const m of this.mats) m.dispose(); }
+  dispose() { if (this.trail) { this.overlay.remove(this.trail.mesh); this.trail.dispose(); } for (const m of this.mats) m.dispose(); /* each clone holds its own bone texture */ this.root.traverse((o) => { const k = (o as THREE.SkinnedMesh).skeleton; if (k) k.dispose(); }); }
 }
 const SPH = new THREE.Sphere();

@@ -10,7 +10,7 @@ await page.evaluate(({ tape }) => {
   const s = window.game, draw = s.realFrame, film = (window.film = { at: 0, go: 0, tape, s }); const inp = (r) => ({ x: r[0], y: r[1], mag: r[2], angle: r[3], held: r[4], pressed: r[5], released: r[6], lookX: r[7], lookY: r[8] }), none = inp([0, 0, 0, 0, 0, 0, 0, 0, 0]);
   film.tick = (n) => { const g = s.game; for (let i = 0; i < n; i++) { g.camera.follow = 0.6; g.step(film.at < tape.length ? inp(tape[film.at]) : none); film.at++; } };
   // The drawing loop is ours: it shows the state between two ticks exactly as it stands, and never advances the game itself.
-  film.draw = (dt) => { const g = s.game, was = g.frame; g.frame = () => 1; s.adapt = () => {}; try { draw(dt); } finally { g.frame = was; } };
+  film.draw = (dt) => { const g = s.game, was = g.frame; g.frame = () => 1; s.adapt = () => {}; s.latch.clear(); s.touch.clear(); try { draw(dt); } finally { g.frame = was; } const c = s.world.gl.getContext(); c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, new Uint8Array(4)); /* wait for the picture, or a slow renderer falls behind without limit */ };
   film.ff = (to) => { while (film.at < to) { film.tick(Math.min(200, to - film.at)); if (film.at < to - 400) s.game.events.drain(); } };
 }, { tape: run.tape });
 const settle = async () => { for (let i = 0; i < 400; i++) { const ok = await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => { window.film.draw(0.1); r(window.game.world.ready && !window.game.artBusy); }))); if (ok && i > 3) return; await page.waitForTimeout(30); } };

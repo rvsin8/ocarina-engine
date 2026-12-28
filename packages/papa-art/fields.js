@@ -59,3 +59,15 @@ export function asphalt(material, { bx, bz, half }) {
     s.fragmentShader = after(s.fragmentShader, 'roughnessmap_fragment', 'roughnessFactor = mix(.93, .50, wet);'); s.fragmentShader = after(s.fragmentShader, 'emissivemap_fragment', `vec2 en_ = vec2(vWPos.x, -vWPos.z) / ${M}., grid_ = vec2(${bx.toFixed(1)}, ${bz.toFixed(1)}), at_ = en_ - floor(en_ / grid_ + .5) * grid_, lamp_ = vec2(${(half - .69).toFixed(2)}, ${(half + .7).toFixed(2)}); vec2 a_ = at_ - lamp_, b_ = at_ + lamp_; float d2_ = min(dot(a_, a_), dot(b_, b_)); totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .66, .36) * (1.7 * exp(-d2_ / 34.) + .55 * exp(-d2_ / 210.)) * (1. + .8 * wet);`); s.fragmentShader = after(s.fragmentShader, 'normal_fragment_maps', 'normal = normalize(mix(nonPerturbedNormal, normal, .05));');
   });
 }
+
+/**
+ * The courtyard walls let the camera through, so a wall can stand between it and Papa. Where one does, a hole opens in it, wider toward him,
+ * and only in faces that lie across the line of sight: a lane wall he is walking beside is left whole, and the wall's top stays to show it is there.
+ */
+export function cutaway(material) {
+  return extend(material, 'karwal-cutaway', s => {
+    s.fragmentShader = after(s.fragmentShader, 'common', 'uniform vec3 uFocus;').replace('#include <opaque_fragment>', `{ vec3 ax_ = uFocus + vec3(0., 38., 0.) - cameraPosition, to_ = vWPos - cameraPosition; float L_ = max(length(ax_), 1.); ax_ /= L_; float al_ = dot(to_, ax_), off_ = length(to_ - ax_ * al_), t_ = al_ / L_;
+      if (t_ > .02 && t_ < .93 && L_ < 900.) { float R_ = 30. + 34. * t_, across_ = smoothstep(.30, .52, abs(dot(normalize(cross(dFdx(vWPos), dFdy(vWPos))), ax_))), keep_ = 1. - across_ * smoothstep(R_, R_ * .62, off_); if (keep_ < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; } }
+      #include <opaque_fragment>`);
+  });
+}

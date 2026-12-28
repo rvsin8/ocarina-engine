@@ -10,7 +10,7 @@ export function StoryHud({ session }: { session: Session }) {
     {!talk && !full && h.objective && <p className="purpose" data-testid="objective">{h.objective}</p>}
     {banner?.text === 'chapter:3' && !p && <div className="passing" key={banner.id}><PanelView p={{ kind: 'card', ch: 3, left: 99 }} pad={pad} /></div>}
     {p && !(talk && ['card', 'cab', 'day', 'memory'].includes(p.kind)) && <PanelView p={p} pad={pad} />}
-    {h.prompt && !talk && !touch && <p className="act" data-testid="prompt"><Key k={pad} />{h.prompt}</p>}
+    {h.prompt && h.prompt !== 'Roll' && !talk && !touch && !full && <p className="act" data-testid="prompt"><Key k={pad} />{h.prompt}</p>}
     {!talk && <div className="notes" aria-live="polite">{notes.map((t) => <p key={t.id}><b>{t.text}</b>{t.sub && <span>{t.sub}</span>}</p>)}</div>}
     {talk && <section className="spoken talk-line" data-testid="dialogue" aria-live="polite" onClick={() => session.press()}>
       {talk.face && <img src={`portraits/${talk.face}.webp`} alt="" width={120} height={120} />}

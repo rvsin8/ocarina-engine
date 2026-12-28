@@ -6,6 +6,8 @@
 .story[data-text=l] { font-size: 1.32rem; }
 .story h2, .story h3, .front h1, .aerogramme h2, .letter-sheet h2, .ledger h2 { font-family: var(--gur); font-weight: 400; }
 [lang=pa] { font-family: var(--gur); }
+/* A little dusk behind the words at the top, so they hold up against a winter sky. */
+.story::before { content: ''; position: absolute; inset: 0 0 auto; height: 24vh; background: linear-gradient(rgba(23, 26, 43, .46), rgba(23, 26, 43, 0)); pointer-events: none; }
 .purpose { position: absolute; top: max(1.1rem, env(safe-area-inset-top)); left: max(1.4rem, env(safe-area-inset-left)); max-width: 30ch; font-size: 1.02em; font-weight: 560; line-height: 1.32; }
 .act { position: absolute; left: 50%; bottom: 13vh; translate: -50% 0; font-size: 1.16em; font-weight: 600; display: flex; gap: .6rem; align-items: center; }
 .cap { font: 650 .82em/1 var(--ui); color: var(--soot); background: var(--chalk); border-radius: 3px; padding: .34em .55em .28em; box-shadow: none; text-shadow: none; min-width: 0; }
