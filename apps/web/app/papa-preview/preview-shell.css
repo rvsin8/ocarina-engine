@@ -1,0 +1,25 @@
+.karwal-preview {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: #ffebbf;
+  background: #0e2126;
+}
+.karwal-preview canvas,
+.karwal-preview #ui,
+.karwal-preview #loading {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.karwal-preview #loading {
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  background: #0f232a;
+  font: 20px Marcellus, serif;
+}
+.karwal-preview #loading[hidden] {
+  display: none;
+}
