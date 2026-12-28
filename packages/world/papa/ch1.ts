@@ -33,11 +33,11 @@ export const ch1 = chapter({
     },
     ...GATES.map((g, i) => ({
       id: 'gate' + (i + 1), scene: 'k-lohri', goal: i ? `Keep up with the children. ${i} of 4 gates.` : 'Follow the children to the first gate.', from: from(...(i ? GATES[i - 1] : [6, -80] as [number, number]), g), at: (s: Stage) => ({ x: s.memo.x ?? 0, z: s.memo.z ?? 0 }),
-      on: (s: Stage) => { const d = GATE[i]; s.memo.x = d.at.x; s.memo.z = d.at.z; const y = d.yaw + Math.PI; const q = { x: d.at.x + Math.sin(d.yaw) * 44, z: d.at.z + Math.cos(d.yaw) * 44 }; if (s.cold) kids(s).forEach((k, j) => k.put({ x: s.p.player.pos.x + 30 + j * 16, y: 0, z: s.p.player.pos.z + 20 })); s.cold = false; troop(s, q, y, 2.9); HOSTS.forEach((h, j) => s.folk[h.face].put(d.at, d.yaw).view!.hidden = j !== i); s.folk[HOSTS[i].face].put(d.at, d.yaw).act('wave'); },
+      on: (s: Stage) => { const d = GATE[i]; s.memo.x = d.at.x; s.memo.z = d.at.z; const y = d.yaw + Math.PI; const q = { x: d.at.x + Math.sin(d.yaw) * 44, z: d.at.z + Math.cos(d.yaw) * 44 }; if (s.cold) kids(s).forEach((k, j) => k.put({ x: s.p.player.pos.x + 30 + j * 16, y: 0, z: s.p.player.pos.z + 20 })); s.cold = false; troop(s, q, y, RUN); HOSTS.forEach((h, j) => s.folk[h.face].put(d.at, d.yaw).view!.hidden = j !== i); s.folk[HOSTS[i].face].put(d.at, d.yaw).act('wave'); },
       tick: (s: Stage) => {
         // Between the second and third gates they go quiet and hurry past one door.
-        if (i === 2) { const m = s.folk['kid-shawl']; if (!s.memo.hush && distXZ(m.pos, homeGate) < 210) { s.memo.hush = 1; s.p.sfx('sparrow', homeGate, 0.7); s.note('The singing stops.', 'It starts again further on.'); m.pace = 1.2; } if (s.memo.hush && !s.memo.past && distXZ(m.pos, homeGate) > 240) { s.memo.past = 1; m.pace = 3.4; } }
-        const lag = Math.max(...kids(s).map((k) => distXZ(k.pos, s.p.player.pos))); for (const k of kids(s)) if (k.busy) k.pace = i === 2 && s.memo.hush && !s.memo.past ? 1.8 : lag > 520 ? 1.1 : 3.0; if (s.t % 46 === 20 && !(i === 2 && s.memo.hush && !s.memo.past)) s.p.sfx('kids', kids(s)[0].pos);
+        if (i === 2) { const m = s.folk['kid-shawl']; if (!s.memo.hush && distXZ(m.pos, homeGate) < 210) { s.memo.hush = 1; s.p.sfx('sparrow', homeGate, 0.7); s.note('The singing stops.', 'It starts again further on.'); } if (s.memo.hush && !s.memo.past && distXZ(m.pos, homeGate) > 240) s.memo.past = 1; }
+        lead(s, s.memo as { x: number; z: number }); if (s.t % 46 === 20 && !(i === 2 && s.memo.hush && !s.memo.past)) s.p.sfx('kids', kids(s)[0].pos);
         if (!s.memo.done && s.near({ x: s.memo.x, z: s.memo.z }, 135) && kids(s).every((k) => distXZ(k.pos, { ...k.pos, x: s.memo.x, z: s.memo.z }) < 150)) { s.memo.done = 1; s.say(GIVE[i], s.folk[HOSTS[i].face], () => { s.add('sweets', 6 + i); s.p.sfx('coin'); s.next(); }); }
       },
     })),
@@ -84,6 +84,11 @@ export const ch1 = chapter({
     },
   ],
 });
+/** Children run. They look back and dawdle for somebody who has dropped behind, and tear after anybody who gets to the gate before them. */
+const RUN = 5.4;
+export function lead(s: Stage, goal: { x: number; z: number }) {
+  const me = s.p.player.pos, mine = distXZ(me, { ...me, ...goal }); for (const [i, k] of kids(s).entries()) { if (!k.busy) continue; const ahead = mine - distXZ(k.pos, { ...k.pos, ...goal }); k.pace = (ahead < -60 ? 7.4 : ahead > 420 ? 2.2 : ahead > 240 ? 3.8 : RUN) + i * 0.12; }
+}
 /** Plain data, not a function: a function here would keep the whole scene it was made in. */
 let GATE: ReturnType<typeof door>[] = []; let K: Plan | null = null;
 const troopAt = (s: Stage) => kids(s).forEach((k, i) => k.put(at(-46 + i * 1.2, 74), 2.6));
