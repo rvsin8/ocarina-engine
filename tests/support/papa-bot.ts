@@ -21,7 +21,7 @@ export class PapaBot {
     const g = this.g, d = g.dialogue, s = this.stage; if (g.phase !== 'play') return neutralInput();
     if (d.open) { const l = d.line!; if (!d.complete || !l.choices) return this.tap(); let want = this.pick(l.choices.map((c) => c.label), l.text, g); while (l.choices[want]?.shut) want = (want + 1) % l.choices.length; if (d.choice !== want) return this.ticks % 2 ? makeInput(0, -1) : neutralInput(); return this.tap(); }
     if (!s?.ready) return neutralInput(); if (s.mode) return this.play(s); const b = beatOf(g.save), q = b?.at?.(s) ?? null;
-    if (s.action && this.wants(s.action.label)) return this.tap(); const o = g.player.offer_; if (o && q && (!s.nav || Math.hypot(q.x - g.player.pos.x, q.z - g.player.pos.z) < 130) && this.wants(o.label)) return this.tap();
+    if (s.action && this.wants(s.action.label)) return this.tap(); const o = g.player.offer_; if (o && q && (!s.nav || Math.hypot(q.x - g.player.pos.x, q.z - g.player.pos.z) < 130) && (o.label !== 'Talk' || Object.values(s.folk).some((k) => Math.hypot(k.pos.x - q.x, k.pos.z - q.z) < 60)) && this.wants(o.label)) return this.tap();
     if (!q) return neutralInput(); return this.walk(q);
   }
   /** Labels the bot should leave alone. */ skip: RegExp = /story|Listen/; private wants(l: string) { return !this.skip.test(l); }
@@ -34,6 +34,7 @@ export class PapaBot {
     const p = this.g.panel, m = s.mode as unknown as Record<string, any>, name = (m.constructor as { name: string }).name; // eslint-disable-line
     if (name === 'Riding') { const b = beatOf(this.g.save), q = b?.at?.(s); if (m.offer?.()) return this.tap(); if (!q) return this.tap(); const f = this.walk(q, 24); return f; }
     if (name === 'Carry') { if (m.pain > 0.85) return neutralInput(); const w = this.walk(m.to, 20); return makeInput(w.x * 0.62, w.y * 0.62); }
+    if (name === 'Drive') return this.drive(m, s);
     if (m.drive) return m.drive(this, s);
     switch (p?.kind) {
       case 'beat': return makeInput(0, 0, 0, p.mark >= p.from && p.mark <= p.to ? Btn.Action : 0);
@@ -44,6 +45,12 @@ export class PapaBot {
       case 'roof': { if (!p.near) { const q = m.spot, a = angleDelta(m.yaw, yawTo(this.g.player.pos, q)); return makeInput(Math.abs(a) > 0.08 ? -Math.sign(a) * Math.min(1, Math.abs(a) * 4) : 0, Math.abs(a) < 0.3 ? 1 : 0); } return makeInput(Math.abs(p.turn) > 0.03 ? Math.sign(p.turn) * Math.min(1, Math.abs(p.turn) * 6 + 0.21) : 0, 0); }
       case 'book': case 'end': return this.tap();
     } return this.tap();
+  }
+  /** Drives the grid: along the streets, corner to corner. */
+  private drive(m: Record<string, any>, s: Stage): InputFrame { // eslint-disable-line
+    const c = m.cab, f = m.fares[m.i], to = m.riding ? f.to : f.from, p = c.pos, far = Math.hypot(to.x - p.x, to.z - p.z); if (Math.hypot(to.x - this.to.x, to.z - this.to.z) > 5 || this.idle > 90) { this.to = { ...to }; this.route = s.nav?.path(p, to) ?? []; this.route.push({ ...to }); if (this.idle > 90) this.back = 26; this.idle = 0; }
+    if (this.back > 0) { this.back--; return makeInput(this.back % 20 > 10 ? 0.6 : -0.3, -1); } while (this.route.length > 1 && Math.hypot(this.route[0].x - p.x, this.route[0].z - p.z) < 150) this.route.shift(); const w = this.route[0], a = angleDelta(c.yaw, yawTo(p, { x: w.x, y: 0, z: w.z })); if (Math.hypot(p.x - this.seen.x, p.z - this.seen.z) < 0.7 && far > 200) this.idle++; else this.idle = Math.max(0, this.idle - 1); this.seen = { x: p.x, z: p.z };
+    if (far < 200) return makeInput(0, c.speed > 1.5 ? -0.6 : 0); const want = Math.abs(a) > 0.7 ? 4 : far < 420 ? 6 : 13; return makeInput(Math.max(-1, Math.min(1, -a * 2.6)), c.speed < want ? 1 : c.speed > want + 2 ? -0.5 : 0);
   }
   /** Run until a condition or a limit; says where it stopped when it fails. */
   until(f: (g: Game) => boolean, limit: number) { for (let i = 0; i < limit; i++) { if (f(this.g)) return true; if (this.g.sceneId.startsWith('gate-') && this.g.phase === 'play') crossCanal(this.g); else this.step(); } return f(this.g); }
