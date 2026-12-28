@@ -95,7 +95,7 @@ export const ch6 = chapter({
       }, done: (s) => !!s.memo.out && s.p.panel?.kind !== 'memory' },
   ],
 });
-const guest = (s: Stage) => { if (s.folk['ivory-turban']) return; const f = new Folk('ivory-turban', 'Harpal', { x: 0, y: 0, z: -84 }, 0.2, null); f.act('sitGround'); f.talk = () => [harpal('ਭਾਜੀ, ਅੱਜ ਮੈਂ ਤਿੰਨ ਭਾਂਡੇ ਧੋਤੇ ਤੇ ਦੋ ਤੋੜੇ। ਨੌਕਰੀ ਫੇਰ ਵੀ ਰਹਿ ਗਈ।', 'Bhaji, today I washed three dishes and broke two. I still have the job.', 'glad')]; s.cast(f); };
+const guest = (s: Stage) => { if (s.folk['ivory-turban']) return; const f = new Folk('ivory-turban', 'Harpal', { x: 22, y: 0, z: -84 }, 0.2, null); f.act('sitGround'); f.talk = () => [harpal('ਭਾਜੀ, ਅੱਜ ਮੈਂ ਤਿੰਨ ਭਾਂਡੇ ਧੋਤੇ ਤੇ ਦੋ ਤੋੜੇ। ਨੌਕਰੀ ਫੇਰ ਵੀ ਰਹਿ ਗਈ।', 'Bhaji, today I washed three dishes and broke two. I still have the job.', 'glad')]; s.cast(f); };
 export const away6: Record<string, SceneBuild> = {
   'k-cab': () => { const { b, nav } = city(); entrances(b, 'k-cab', () => 0); b.actor((q: Play) => new Stage(q, nav, 'k-cab', { model: 'papa-cab' }, (s) => { s.prop('cab', new Taxi({ ...GARAGE }, Math.PI)); traffic(s); })); return b.build('k-cab', 'New York', night, false, { nav }); },
   'k-room': () => { const b = room(), nav = roomNav(); entrances(b, 'k-room', () => 0); b.actor((q: Play) => new Stage(q, nav, 'k-room', { model: 'papa-cab', pace: 38 }, () => {})); return b.build('k-room', 'A room over a laundry', roomEnv, true, { nav }); },

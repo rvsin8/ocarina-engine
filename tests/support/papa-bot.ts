@@ -22,7 +22,7 @@ export class PapaBot {
     const g = this.g, d = g.dialogue, s = this.stage; if (g.phase !== 'play') return neutralInput();
     if (d.open) { const l = d.line!; if (!d.complete || !l.choices) return this.tap(); if (this.asked.line !== l) { this.asked.line = l; const n = this.asked.n.get(l.text) ?? 0; this.asked.n.set(l.text, n + 1); this.asked.off = n; } let want = (this.pick(l.choices.map((c) => c.label), l.text, g) + this.asked.off) % l.choices.length; while (l.choices[want]?.shut) want = (want + 1) % l.choices.length; if (d.choice !== want) return this.ticks % 2 ? makeInput(0, -1) : neutralInput(); return this.tap(); }
     if (!s?.ready) return neutralInput(); if (s.mode) return this.play(s); const b = beatOf(g.save), q = b?.at?.(s) ?? null;
-    if (s.action && this.wants(s.action.label)) return this.tap(); const o = g.player.offer_; if (o && q && (!s.nav || Math.hypot(q.x - g.player.pos.x, q.z - g.player.pos.z) < 130) && (o.label !== 'Talk' || Object.values(s.folk).some((k) => Math.hypot(k.pos.x - q.x, k.pos.z - q.z) < 60)) && this.wants(o.label)) return this.tap();
+    if (s.action && this.wants(s.action.label)) return this.tap(); const o = g.player.offer_; if (o && q && (!s.nav || Math.hypot(q.x - g.player.pos.x, q.z - g.player.pos.z) < 130) && (o.label !== 'Talk' || Object.values(s.folk).some((k) => Math.hypot(k.pos.x - q.x, k.pos.z - q.z) < 76)) && this.wants(o.label)) return this.tap();
     if (!q) return neutralInput(); return this.walk(q);
   }
   /** Labels the bot should leave alone. */ skip: RegExp = /story|Listen/; private wants(l: string) { return !this.skip.test(l); }
