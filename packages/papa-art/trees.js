@@ -299,7 +299,9 @@ const SPECIES = {
   neem: { bark: '#75624f', r: 13, fork: 82, trunk: 146, lean: 8, limbs: 9, rise: [.26, 1.0], reach: [78, 108], droop: .10, clumps: 3, size: 33, flat: .84, sprays: 9, card: 43, hue: ['#d2dd8a', '#aecb7c'], ao: .34 },
   kikar: { bark: '#5a493b', r: 8.4, fork: 78, trunk: 116, lean: 24, limbs: 7, rise: [.30, .70], reach: [74, 122], droop: -.12, clumps: 3, size: 31, flat: .34, sprays: 8, card: 42, hue: ['#dfe0a0', '#c5cf90'], ao: .46, level: 172 },
   kachnar: { bark: '#87715f', r: 8.6, fork: 70, trunk: 112, lean: 11, limbs: 8, rise: [.62, 1.18], reach: [66, 100], droop: .04, clumps: 3, size: 25, flat: .9, sprays: 6, card: 35, hue: ['#fff3ef', '#ffe2e8'], ao: .55 },
-  safeda: { bark: '#d6cab4', r: 9, fork: 92, trunk: 384, lean: 12, limbs: 17, rise: [.92, 1.20], reach: [58, 82], droop: .30, clumps: 2, size: 24, flat: 1.25, sprays: 5, card: 46, hue: ['#d3dcb4', '#b9cba6'], ao: .46, column: true }
+  safeda: { bark: '#d6cab4', r: 9, fork: 92, trunk: 384, lean: 12, limbs: 17, rise: [.92, 1.20], reach: [58, 82], droop: .30, clumps: 2, size: 24, flat: 1.25, sprays: 5, card: 46, hue: ['#d3dcb4', '#b9cba6'], ao: .46, column: true },
+  // A city plane in January, for the New York chapters: pale mottled bark, no leaves at all.
+  plane: { bark: '#a49a86', r: 11, fork: 92, trunk: 176, lean: 9, limbs: 10, rise: [.52, 1.12], reach: [86, 132], droop: .02, hue: ['#ffffff', '#ffffff'], bare: true }
 };
 
 /**
@@ -315,6 +317,13 @@ export function growTree(kind, seed = 1, far = false) {
   const stem = curve(V(0, 0, 0), knee, top, far ? 3 : 5), trunkRadius = t => o.r * (1 - .56 * t);
   shape.limb([V(0, -12, 0), ...stem], [o.r * 1.45, ...stem.map((_, i) => trunkRadius(i / (stem.length - 1)) * (i ? 1 : 1.14))], sides, bark, height);
 
+  // Winter wood: each limb splits into boughs and each bough into twigs, all of it turning up toward what light there is.
+  const twigs = (from, dir, len, wide, depth) => {
+    const tip = from.clone().addScaledVector(dir, len).add(V(0, len * .22, 0)), bow = from.clone().lerp(tip, .5).add(V(r.range(-.1, .1) * len, len * .05, r.range(-.1, .1) * len));
+    const path = curve(from, bow, tip, depth && !far ? 2 : 1); shape.limb(path, path.map((_, i) => wide * (1 - .7 * i / (path.length - 1))), 3, bark.map(v => v * (.7 + .1 * depth)), height);
+    if (!depth) return; const n = depth > 1 ? 4 : 3;
+    for (let k = 0; k < n; k++) { const t = .30 + .70 * k / (n - 1), a = r() * TAU, d = dir.clone().add(V(cos(a), r.range(-.1, .55), sin(a)).multiplyScalar(.72)).normalize(); twigs(bezier(from, bow, tip, t), d, len * r.range(.46, .66), wide * .5, depth - 1); }
+  };
   const clumps = [];
   for (let k = 0; k < o.limbs; k++) {
     const f = o.limbs > 1 ? k / (o.limbs - 1) : 1, t = (o.fork + (o.trunk - o.fork) * (o.column ? f : .35 + .65 * f)) / o.trunk;
@@ -325,6 +334,7 @@ export function growTree(kind, seed = 1, far = false) {
     const bow = from.clone().lerp(tip, .5).add(V(0, reach * (o.droop > 0 ? .16 : -.06), 0));
     const w0 = trunkRadius(t) * (o.column ? .34 : .58), path = curve(from, bow, tip, far ? 2 : 4);
     shape.limb(path, path.map((_, i) => w0 * (1 - .82 * i / (path.length - 1))), far ? 3 : 5, bark, height);
+    if (o.bare) { for (const t of [.45, .72, .97]) { const a2 = r() * TAU, d = tip.clone().sub(from).normalize().add(V(cos(a2), r.range(0, .5), sin(a2)).multiplyScalar(.6)).normalize(); twigs(bezier(from, bow, tip, t), d, reach * r.range(.34, .50), w0 * (.62 - .42 * t), far ? 1 : 2); } continue; }
     for (let c = 0; c < o.clumps; c++) {
       const q = o.clumps > 1 ? c / (o.clumps - 1) : 1, at = bezier(from, bow, tip, .55 + .45 * q), side = a + (c % 2 ? 1 : -1) * r.range(.5, 1.2), out = q < 1 ? o.size * r.range(.7, 1.25) : 0;
       const center = at.clone().add(V(cos(side) * out, r.range(-.1, .45) * o.size - o.droop * o.size * .4, sin(side) * out));
@@ -332,6 +342,7 @@ export function growTree(kind, seed = 1, far = false) {
       clumps.push({ c: center, r: o.size * r.range(.82, 1.18) * (o.column ? r.range(.78, 1.12) : 1) });
     }
   }
+  if (o.bare) return shape.build();
   clumps.push({ c: top.clone().add(V(r.range(-10, 10), o.level ? o.level - o.trunk : o.size * 1.25, r.range(-10, 10))), r: o.size * 1.12 });
   foliage(shape, r, clumps, kind, o, far, height);
   return shape.build();

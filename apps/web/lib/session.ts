@@ -11,7 +11,8 @@ import { AutoQuality, QUALITY, QualityId } from '@engine/rendering/quality';
 import { WorldRenderer } from '@engine/rendering/world-renderer';
 import { Game } from '@gameplay/game';
 import { Inventory, KV, MemoryStore, SaveData, SaveStore, newCampaign, newSave } from '@gameplay/inventory/save';
-import { CHAPTERS, beatOf, mend } from '@gameplay/papa/stage';
+import { CHAPTERS, beatOf, mend, type Stage } from '@gameplay/papa/stage';
+import { Teacher } from './teach';
 import { eatSnack } from '@gameplay/interactions/items';
 import { objective } from '@gameplay/quest';
 import { SCENES } from '@world/scenes';
@@ -54,7 +55,7 @@ export class Session {
   slots(): (SaveData | null)[] { return Array.from({ length: SLOTS }, (_, i) => this.store.read(i)); }
   /** Stand the hero in the square, where the journeys menu looks. */
   pose() { if (this.game.sceneId !== 'village') return; const p = this.game.player, at = { x: 150, y: 0, z: -330 }; if (Math.hypot(p.pos.x - at.x, p.pos.z - at.z) > 5) p.teleport({ ...at, y: this.game.scene.height(at.x, at.z) + 2 }, Math.PI * 0.94); }
-  start(save: SaveData, slot: number, persist = true) { this.game = new Game(SCENES, mend(save, SCENES), persist ? this.store : null, slot); if (persist) this.game.saveQuiet(); this.veil = 1; this.applySettings(); this.latch.clear(); this.touch.clear(); ui().set({ screen: 'play', slot, toasts: [], talk: null, banner: null }); this.sceneSeen = ''; }
+  start(save: SaveData, slot: number, persist = true) { this.teacher = new Teacher(); this.game = new Game(SCENES, mend(save, SCENES), persist ? this.store : null, slot); if (persist) this.game.saveQuiet(); this.veil = 1; this.applySettings(); this.latch.clear(); this.touch.clear(); ui().set({ screen: 'play', slot, toasts: [], talk: null, banner: null }); this.sceneSeen = ''; }
   pause() { if (this.game.phase !== 'play') return; this.game.paused = true; this.input?.release(); if (document.pointerLockElement) document.exitPointerLock(); this.wasLocked = false; ui().set({ screen: 'pause' }); this.audio.play('ui.ok'); }
   resume() { this.game.paused = false; this.latch.clear(); ui().set({ screen: 'play' }); this.audio.play('ui.move'); this.capture(); }
   /** One press of the main button, from a tap on what is being said. */ press() { this.touch.setButton(Btn.Action, true); this.touch.setButton(Btn.Action, false); }
@@ -72,7 +73,7 @@ export class Session {
   private applySettings() { const s = ui().settings; if (this.query.get('q') === 'probe') this.game.loop.maxCatchUp = 2; /* scripted hands cannot steer four ticks per frame */ if (this.input) Object.assign(this.input.settings, { mouseSensitivity: s.sensitivity, invertY: s.invertY }); this.game.player.lock.mode = s.lockMode; this.game.camera.assist = s.assist; Object.assign(this.audio.vol, { music: s.music, sfx: s.sfx }); this.audio.apply(); ui().set({ touch: this.wantsTouch() }); if (typeof document !== 'undefined') document.documentElement.dataset.calm = String(s.calm); }
   /** Keep what the lens was pointed at. Read straight after drawing, while the frame is still there. */
   private develop() { const id = this.photo!, c = this.canvas; this.photo = null; if (!c) return; try { const o = document.createElement('canvas'), x = o.getContext('2d')!; o.width = 600; o.height = 400; const s = Math.max(600 / c.width, 400 / c.height), w = c.width * s, h = c.height * s; x.drawImage(c, (600 - w) / 2, (400 - h) / 2, w, h); photo.put(ui().slot, id, o.toDataURL('image/webp', 0.82)); } catch { /* the staged print is used instead */ } }
-  toast(text: string, sub?: string, icon?: string) { if (['memory', 'card', 'end'].includes(this.game.panel?.kind ?? '')) { window.setTimeout(() => this.toast(text, sub, icon), 400); return; } /* a note waits its turn behind a picture */ const id = ++this.toastId; ui().set({ toasts: [...ui().toasts.slice(-2), { id, text, sub, icon }] }); window.setTimeout(() => ui().set({ toasts: ui().toasts.filter((t) => t.id !== id) }), 4200); }
+  toast(text: string, sub?: string, icon?: string) { if (['memory', 'card', 'end'].includes(this.game.panel?.kind ?? '')) { window.setTimeout(() => this.toast(text, sub, icon), 400); return; } /* a note waits its turn behind a picture */ if (ui().toasts.some((t) => t.text === text && t.sub === sub)) return; const id = ++this.toastId; ui().set({ toasts: [...ui().toasts.slice(-2), { id, text, sub, icon }] }); window.setTimeout(() => ui().set({ toasts: ui().toasts.filter((t) => t.id !== id) }), 4200); }
 
   // ------------------------------------------------------------ art
   private art: { update(t: number): void; dispose(): void } | null = null; private artFor = ''; private artBusy = false; private artTime = 0;
@@ -85,10 +86,10 @@ export class Session {
   // ------------------------------------------------------------ frame
   frame(dt: number) {
     const w = this.world, g = this.game; if (!w) return; const real = dt; dt = Math.min(dt, 0.25); this.frames++; this.frameMs += (real * 1000 - this.frameMs) * 0.08; this.worst = Math.max(this.worst * 0.985, real * 1000); this.fps = 1000 / this.frameMs;
-    const screen = ui().screen, live = screen === 'play', menu = screen === 'title' || screen === 'slots'; this.input?.poll(dt); g.camera.calm = ui().settings.calm; g.camera.follow = this.input?.lastDevice === 'pad' ? 1 : FOLLOW_KEYS; if (w.ready || !live) this.alpha = g.frame(dt, live ? () => this.hands() : neutralInput); w.view = this.shot ?? (menu ? this.menuShot : null); for (const e of g.events.drain()) this.event(e as never, menu, w);
+    const screen = ui().screen, live = screen === 'play', menu = screen === 'title' || screen === 'slots'; this.input?.poll(dt); g.camera.calm = ui().settings.calm; g.camera.follow = this.input?.lastDevice === 'pad' ? 1 : FOLLOW_KEYS; if (w.ready || !live) this.alpha = g.frame(dt, live ? () => { const i = this.hands(); if (i.pressed & Btn.Recenter) this.whistled = true; return i; } : neutralInput); w.view = this.shot ?? (menu ? this.menuShot : null); for (const e of g.events.drain()) this.event(e as never, menu, w);
     this.paint(dt); w.render(g, this.alpha, dt, live && w.ready ? { x: this.latch.pendingLook.x + this.touch.pendingLook.x, y: this.latch.pendingLook.y + this.touch.pendingLook.y } : { x: 0, y: 0 }, menu); if (this.photo) this.develop();
     if (w.warmup.phase === 'failed') { ui().set({ screen: 'error', error: w.warmup.error }); return; }
-    const status = w.warmup.phase === 'assets' ? `Loading scene assets (${this.assets.loaded}/${this.assets.pending} requests settled)` : w.warmup.phase === 'frames' ? 'Preparing the first frames…' : menu && this.assets.loaded < this.assets.pending ? 'The village is gathering…' : '';
+    const told = !!this.game.save.papa && !menu, status = told && w.warmup.phase === 'assets' ? `On the way. ${this.assets.loaded} of ${this.assets.pending}` : told && w.warmup.phase === 'frames' ? 'Nearly there.' : w.warmup.phase === 'assets' ? `Loading scene assets (${this.assets.loaded}/${this.assets.pending} requests settled)` : w.warmup.phase === 'frames' ? 'Preparing the first frames…' : menu && this.assets.loaded < this.assets.pending ? 'The village is gathering…' : '';
     if (ui().loadStatus !== status) ui().set({ loadStatus: status });
     const c = w.camera; if (live) { c.getWorldDirection(D); this.audio.place(this.game.scene.beds ?? QUIET); this.audio.listener(c.position, Math.atan2(D.x, D.z)); }
     const want = Math.max(g.fade, w.ready ? 0 : 1); this.veil = want >= 1 ? 1 : want > this.veil ? want : Math.max(want, this.veil - dt * 2.4); if (this.curtain) { this.curtain.style.opacity = this.veil.toFixed(3); this.curtain.dataset.wait = String(!w.ready); }
@@ -110,9 +111,14 @@ export class Session {
   };
   /** Earn richer graphics only during responsive gameplay, and fall back if needed. */
   private adapt(dt: number) { if (ui().settings.quality !== 'auto' || this.query.has('q')) return; const next = this.autoQuality.sample(ui().quality, dt); if (next) this.setQuality(next); }
+  private teacher = new Teacher(); private whistled = false;
+  private lesson() {
+    const g = this.game, q = g.save.papa!, st = g.actors.find((a) => a.type === 'stage') as Stage | null, b = beatOf(g.save), free = g.phase === 'play' && !g.dialogue.open && !g.panel && !!st?.ready && !st.mode && g.player.state !== 'scripted' && !g.camera.inShot, w = this.whistled; this.whistled = false;
+    return this.teacher.see({ tick: g.tick, first: q.ch === 1 && q.beat <= 1, free, pos: g.player.pos, yaw: g.camera.cur.yaw, goal: st?.ready && !b?.quiet ? (b?.at?.(st) ?? null) : null, key: `${q.ch}.${q.beat}`, whistled: w });
+  }
   private pushHud() {
     const g = this.game, story = !!g.save.papa && !g.save.papa.back && (g.sceneId.startsWith('k-') || g.sceneId.startsWith('gate-')), s = g.save, p = g.player, boss = g.actors.in(Cat.Boss)[0] as (Actor<never> & { hp?: number; maxHp?: number; awake?: boolean }) | undefined;
-    const hud: Hud = { health: p.health, maxHealth: p.maxHealth, coins: s.coins, snacks: s.snacks, heartBits: s.heartBits, keys: s.keys.hollow ?? 0, bossKey: !!s.bossKey.hollow, item: s.equipped, items: s.items.join(), prompt: g.dialogue.open || g.cutscene ? '' : g.hint ?? p.prompt, story, panel: g.panel ? { ...g.panel } : null, riding: p.view?.model === 'cast/papa-boy' && p.state === 'scripted' && g.sceneId === 'k-then', armed: p.armed, objective: objective(s), scene: g.scene.name, device: this.input?.lastDevice ?? 'kbm', boss: boss && boss.awake ? Math.max(0, (boss.hp ?? 0) / (boss.maxHp ?? 1)) : -1, cinematic: !!g.cutscene || g.camera.inShot };
+    const hud: Hud = { health: p.health, maxHealth: p.maxHealth, coins: s.coins, snacks: s.snacks, heartBits: s.heartBits, keys: s.keys.hollow ?? 0, bossKey: !!s.bossKey.hollow, item: s.equipped, items: s.items.join(), prompt: g.dialogue.open || g.cutscene ? '' : g.hint ?? p.prompt, story, panel: g.panel ? { ...g.panel } : null, riding: p.view?.model === 'cast/papa-boy' && p.state === 'scripted' && g.sceneId === 'k-then', armed: p.armed, objective: objective(s), scene: g.scene.name, teach: story ? this.lesson() : '', device: this.input?.lastDevice ?? 'kbm', boss: boss && boss.awake ? Math.max(0, (boss.hp ?? 0) / (boss.maxHp ?? 1)) : -1, cinematic: !!g.cutscene || g.camera.inShot };
     const k = JSON.stringify(hud); if (k !== this.hudKey) { this.hudKey = k; ui().set({ hud }); }
     const d = g.dialogue, l = d.line, t = ui().talk; if (!l) { if (t) ui().set({ talk: null }); } else { const shown = Math.floor(d.shown); if (!t || t.text !== l.text || t.shown !== shown || t.choice !== d.choice || t.done !== d.complete) ui().set({ talk: { who: l.who ?? '', text: l.text, shown, done: d.complete, pa: l.pa ?? '', face: l.face ?? '', choices: l.choices?.map((c) => ({ label: c.label, pa: c.pa ?? '', shut: c.shut ?? '' })) ?? [], choice: d.choice } }); }
   }

@@ -9,7 +9,7 @@ import { bridge } from '../../packages/papa-art/bridge.js';
 import { lantern } from '../../packages/papa-art/light.js';
 
 beforeAll(init);
-const species: TreeSpecies[] = ['tahli','neem','kikar','safeda','bohr','kachnar','khajoor'];
+const species: TreeSpecies[] = ['tahli','neem','kikar','safeda','bohr','kachnar','khajoor','plane'];
 describe('opt-in Karwal authored art', () => {
   it('checks the canal against the actual field and rejects a changed heightfield', () => {
     const field = SCENES.field(newSave());

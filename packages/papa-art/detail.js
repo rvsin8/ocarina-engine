@@ -1,17 +1,28 @@
 import * as T from 'three';
 import { MeshoptSimplifier as Simplifier } from 'three/examples/jsm/libs/meshopt_simplifier.module.js';
+import { uncovered } from './covered.js';
 
 // People and props at the detail they can be seen at. Coarser versions are extra index ranges over
 // the same vertices, so skinning, materials and textures are shared and nothing pops in tone.
 // Nobody outside the view is drawn, and nobody outside the sun's box is drawn into its shadow.
 const RATIOS = [.5, .25, .12, .055], built = new WeakMap(), P = new T.Vector3();
 
-function simplify(g) {
-  const src = g.index.array, n = src.length, p = g.attributes.position, xyz = new Float32Array(p.count * 3);
+/** Coarser index ranges for a shape. Texture position and surface direction count as much as outline, and seams between
+ *  texture pieces may close up: without that a small figure sheds whole panels of clothing and you see through to its far side. */
+function* reduce(g) {
+  const src = g.index.array, n = src.length, p = g.attributes.position, { uv, normal, color } = g.attributes, xyz = new Float32Array(p.count * 3), W = [], read = [];
   for (let i = 0; i < p.count; i++) { xyz[i * 3] = p.getX(i); xyz[i * 3 + 1] = p.getY(i); xyz[i * 3 + 2] = p.getZ(i); }
+  const add = (a, size, w) => { for (let c = 0; c < size; c++) { W.push(w); read.push(i => a.getComponent(i, c)); } };
+  if (uv) { let lo = 1e9, hi = -1e9; for (let i = 0; i < uv.count; i++) { const u = uv.getX(i), v = uv.getY(i); lo = Math.min(lo, u, v); hi = Math.max(hi, u, v); } add(uv, 2, 4 / Math.max(1e-6, hi - lo)); }
+  if (normal) add(normal, 3, .05); if (color) add(color, 3, .2);
+  const w = W.length, more = new Float32Array(p.count * w); for (let i = 0; i < p.count; i++) for (let c = 0; c < w; c++) more[i * w + c] = read[c](i);
+  // Reduce first, then leave out what clothing covers. Cutting the hidden skin away beforehand leaves ragged edges, and the
+  // reducer spends itself on those: hair and collars fall apart.
+  yield; const open = g.attributes.skinIndex ? yield* uncovered(src, xyz) : null, room = open ? 1 / (1 - open.share) : 1;
+  const strip = ix => { const keep = []; for (let t = 0; t < ix.length; t += 3) if (open.at(ix[t]) || open.at(ix[t + 1]) || open.at(ix[t + 2])) keep.push(ix[t], ix[t + 1], ix[t + 2]); return new src.constructor(keep); };
   const parts = [src], levels = [{ start: 0, count: n }]; let start = n;
   for (const r of RATIOS) {
-    const [ix] = Simplifier.simplify(src, xyz, 3, Math.max(60, Math.floor(n * r / 3)) * 3, r > .2 ? .03 : .08, r > .2 ? [] : ['Prune']);
+    yield; const far = open && r < .2; let [ix] = Simplifier.simplifyWithAttributes(src, xyz, 3, more, w, W, null, Math.max(60, Math.floor(n * r * (far ? room : 1) / 3)) * 3, .1, ['Permissive']); if (far) ix = strip(ix);
     if (!ix.length || ix.length > levels[levels.length - 1].count * .85) continue;
     parts.push(ix); levels.push({ start, count: ix.length }); start += ix.length;
   }
@@ -19,6 +30,14 @@ function simplify(g) {
   const all = new src.constructor(start); let at = 0; for (const q of parts) { all.set(q, at); at += q.length; }
   return { levels, index: new T.BufferAttribute(all, 1), stock: g.index };
 }
+
+export const reducer = Simplifier;
+/** All of it at once. In play it is done in slices. */
+export function simplify(g) { const work = reduce(g); for (;;) { const r = work.next(); if (r.done) return r.value; } }
+
+/** What is worth reducing. A dastar, a beard and a shawl are small shapes that say who someone is, and a body's share of the
+ *  budget would leave a dastar 85 triangles. They stay whole. */
+export const coarsens = mesh => { const g = mesh.geometry; return !!g.index && !g.groups.length && g.index.count > (mesh.isSkinnedMesh || mesh.isInstancedMesh ? 1500 : 9000); };
 
 export function detail(world, { high, frames, sun, dress = null }) {
   const bodies = new Map(), props = [], queue = [], waiting = new Set(), inUse = new Map(), hooked = [];
@@ -34,10 +53,17 @@ export function detail(world, { high, frames, sun, dress = null }) {
     mesh.onBeforeShadow = function (...a) { was.onBeforeShadow?.apply(this, a); set(range(true)); };
     mesh.onAfterShadow = function (...a) { reset(); was.onAfterShadow?.apply(this, a); };
     hooked.push(() => { reset(); for (const [k, f] of own) if (f) mesh[k] = f; else delete mesh[k]; });
-    if (g.index && g.index.count > 1500 && !g.groups.length && !inUse.has(g) && !waiting.has(g)) { waiting.add(g); queue.push(g); }
+    if (coarsens(mesh) && !inUse.has(g) && !waiting.has(g)) { if (known(g)) take(g); else { waiting.add(g); queue.push(g); } }
   }
-  function process(g) {
-    waiting.delete(g); let kit = built.get(g); if (kit === undefined) { kit = simplify(g); built.set(g, kit); } if (!kit || inUse.has(g)) return;
+  let work = null;
+  /** Work through the queue for about this many milliseconds: a new face costs a little of many frames, not all of one. */
+  function toil(ms) {
+    const end = performance.now() + ms;
+    while (queue.length) { const g = queue[0]; if (!known(g)) { work ??= reduce(g); let r; do r = work.next(); while (!r.done && performance.now() < end); if (!r.done) return; built.set(g, r.value); work = null; } queue.shift(); take(g); if (performance.now() >= end) return; }
+  }
+  const known = g => { if (!built.has(g) && g.userData.coarse) built.set(g, g.userData.coarse); return built.has(g); };
+  function take(g) {
+    waiting.delete(g); const kit = built.get(g); if (!kit || inUse.has(g)) return;
     // Releasing the GPU copy first keeps the old index from being stranded.
     g.dispose(); g.setIndex(kit.index); inUse.set(g, kit);
   }
@@ -61,7 +87,7 @@ export function detail(world, { high, frames, sun, dress = null }) {
   const PER_PIXEL = high ? .085 : .042;
   frames.push(camera => {
     if (world.views.group.children.length !== count || tick++ % 20 === 0) { count = world.views.group.children.length; scan(); }
-    if (queue.length && ready) process(queue.shift());
+    if (queue.length && ready) toil(3);
     pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pm); world.gl.getDrawingBufferSize(size);
     const k = size.y / (2 * Math.tan(camera.fov * Math.PI / 360)), box = sun?.shadow.camera; if (box) { ray.copy(sun.position).sub(sun.target.position).normalize(); side.crossVectors(T.Object3D.DEFAULT_UP, ray).normalize(); up.crossVectors(ray, side); }
     const texel = box ? sun.shadow.mapSize.y / (box.top - box.bottom) : 0, shaded = (c, r) => { if (!box) return true; P.copy(c).sub(sun.target.position); return Math.abs(P.dot(side)) < box.right + r && Math.abs(P.dot(up)) < box.top + r; };
@@ -79,7 +105,7 @@ export function detail(world, { high, frames, sun, dress = null }) {
   return {
     set hero(root) { scan(); const e = bodies.get(root); if (e) e.hero = true; },
     /** Finish every pending mesh now. For stills; in play they are spread one to a frame. */
-    async settle() { await loaded; if (!ready) return; scan(); while (queue.length) process(queue.shift()); },
-    dispose() { hooked.reverse().forEach(f => f()); for (const [g, kit] of inUse) { g.dispose(); g.setIndex(kit.stock); g.setDrawRange(0, Infinity); } inUse.clear(); bodies.clear(); queue.length = 0; }
+    async settle() { await loaded; if (!ready) return; scan(); toil(Infinity); },
+    dispose() { hooked.reverse().forEach(f => f()); for (const [g, kit] of inUse) { g.dispose(); g.setIndex(kit.stock); g.setDrawRange(0, Infinity); } inUse.clear(); bodies.clear(); queue.length = 0; work = null; }
   };
 }

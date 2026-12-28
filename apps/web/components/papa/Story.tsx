@@ -11,7 +11,8 @@ export function StoryHud({ session }: { session: Session }) {
     {banner?.text === 'chapter:3' && !p && <div className="passing" key={banner.id}><PanelView p={{ kind: 'card', ch: 3, left: 99 }} pad={pad} /></div>}
     {p && !(talk && ['card', 'cab', 'day', 'memory'].includes(p.kind)) && <PanelView p={p} pad={pad} />}
     {h.prompt && h.prompt !== 'Roll' && !talk && !touch && !full && <p className="act" data-testid="prompt"><Key k={pad} />{h.prompt}</p>}
-    {!talk && <div className="notes" aria-live="polite">{notes.map((t) => <p key={t.id}><b>{t.text}</b>{t.sub && <span>{t.sub}</span>}</p>)}</div>}
+    {h.teach && !talk && !full && <p className="teach" key={h.teach} data-testid="teach">{h.teach === 'lost' ? <>{touch ? <b>Whistle</b> : <Key k={h.device === 'pad' ? 'Right stick' : 'C'} />} Whistle, and watch which way the sparrow goes</> : h.teach === 'walk' ? (touch ? 'Slide a thumb on the left circle to walk' : h.device === 'pad' ? 'Left stick to walk' : <><Key k="W A S D" /> to walk</>) : touch ? 'Drag anywhere on the right to look around' : h.device === 'pad' ? 'Right stick to look around' : 'Click the picture, then move the mouse to look around'}</p>}
+    {!talk && !full && <div className="notes" aria-live="polite">{notes.map((t) => <p key={t.id}><b>{t.text}</b>{t.sub && <span>{t.sub}</span>}</p>)}</div>}
     {talk && <section className="spoken talk-line" data-testid="dialogue" aria-live="polite" onClick={() => session.press()}>
       {talk.face && <img src={`portraits/${talk.face}.webp`} alt="" width={120} height={120} />}
       <div>{talk.who && <h3>{talk.who}</h3>}
