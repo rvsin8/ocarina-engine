@@ -13,7 +13,7 @@ export interface Instance { x: number; y: number; z: number; yaw: number; s: num
 export interface LightDef { x: number; y: number; z: number; color: string; power: number; radius: number; flicker?: number }
 export interface TerrainDef { x0: number; z0: number; cell: number; nx: number; nz: number; h: Float32Array; splat: Float32Array; }
 export interface Env {
-  sky: 'day' | 'gold' | 'dusk' | 'cave'; sun: { az: number; el: number; color: string; power: number }; ambient: { sky: string; ground: string; power: number };
+  sky: 'day' | 'gold' | 'dusk' | 'cave'; /** Own sky colours: zenith, middle, horizon, glow, lit cloud, shaded cloud, stars. */ pal?: readonly [string, string, string, string, string, string, number]; /** 0 clear haze, 1 full cloud. */ clouds?: number; sun: { az: number; el: number; color: string; power: number }; ambient: { sky: string; ground: string; power: number };
   fog: { color: string; sun: string; near: number; far: number; height?: number }; exposure: number; music: string; ambience?: string; wind?: number;
 }
 export interface SceneData {
@@ -21,7 +21,7 @@ export interface SceneData {
   batches: Batch[]; solids: Solid[]; instances: Map<string, Instance[]>; lights: LightDef[]; water: (WaterVolume & { kind: 'lake' | 'sea' })[];
   terrain: TerrainDef | null; grass: { density: number; mask: (x: number, z: number) => number; bounds: [number, number, number, number]; tint: [string, string] } | null;
   spawns: Record<string, { pos: Vec3; yaw: number }>; actors: ((p: Play) => PlayActor | PlayActor[])[]; height: (x: number, z: number) => number;
-  far?: { kind: 'mountains' | 'none' }; /** Models that join later without being on stage at the start. */ preload?: string[]; /** Walkable grid for villagers. */ nav?: import('@gameplay/papa/nav').Nav; onTick?: (p: Play) => void; decals: { x: number; y: number; z: number; w: number; d: number; yaw: number; kind: string }[];
+  far?: { kind: 'mountains' | 'none' }; /** Models that join later without being on stage at the start. */ preload?: string[]; /** Moving water along a line: a canal, a furrow. */ streams?: { pts: [number, number, number][]; half: number; speed?: number }[]; /** Walkable grid for villagers. */ nav?: import('@gameplay/papa/nav').Nav; onTick?: (p: Play) => void; decals: { x: number; y: number; z: number; w: number; d: number; yaw: number; kind: string }[];
 }
 interface Opt { mat?: Mat; tint?: string | number[]; yaw?: number; bevel?: number; uv?: number; solid?: boolean | Partial<Surface>; ao?: number; pitch?: number; roll?: number }
 

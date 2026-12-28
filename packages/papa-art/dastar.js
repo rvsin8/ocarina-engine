@@ -89,6 +89,8 @@ export function clothMaterial(key, crease, { albedo, map = null, along = 3.4, ac
   });
 }
 
+/** The wrapped cloth alone, for anyone else who ties one. */
+export const dastarGeometry = high => build(high);
 export function dastar(crease, high) {
   const material = clothMaterial('dastar', crease, { albedo: `float cz = cr1.b * .45 + cr2.b * .55; diffuseColor.rgb = mix(${glsl('#d6641a')}, ${glsl('#e47c2b')}, smoothstep(.25, .75, cz)) * (.95 + .10 * cr1.a);` });
   const mesh = new T.Mesh(build(high), material); mesh.name = 'Papa | dastar'; mesh.castShadow = mesh.receiveShadow = true; return mesh;

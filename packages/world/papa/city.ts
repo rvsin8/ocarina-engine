@@ -12,11 +12,11 @@ export const C = (e: number, n: number, y = 0): Vec3 => ({ x: e * M, y, z: -n * 
 /** A kerb a third of the way along a block, on the side the traffic keeps to. */
 export const kerb = (i: number, j: number, along: 'e' | 'n', t = 0.5): Vec3 => { const [e, n] = cross(i, j); return along === 'e' ? C(e + BX * t, n - 3.4) : C(e + 3.4, n + BZ * t); };
 export const TEA = kerb(3, 2, 'e', 0.5), GARAGE = kerb(0, 0, 'n', 0.42), RIVER = kerb(0, 4, 'n', 0.5);
-export const night: Env = { sky: 'dusk', sun: { az: -1.0, el: 0.32, color: '#8fa4e8', power: 0.8 }, ambient: { sky: '#7d8fd0', ground: '#6a5466', power: 1.0 }, fog: { color: '#4a4a6e', sun: '#b0708a', near: 420, far: 5200 }, exposure: 1.26, music: 'city', ambience: 'night', wind: 0.4 };
+export const night: Env = { sky: 'dusk', pal: ['#0c1030', '#2a2a54', '#8c5c66', '#ffbd90', '#6d4e6a', '#1e1d3e', 1], clouds: 0.5, sun: { az: -1.0, el: 0.32, color: '#8fa4e8', power: 0.8 }, ambient: { sky: '#7d8fd0', ground: '#6a5466', power: 1.0 }, fog: { color: '#4a4a6e', sun: '#b0708a', near: 420, far: 5200 }, exposure: 1.26, music: 'city', ambience: 'night', wind: 0.4 };
 export interface City { b: SceneBuilder; nav: Nav }
 export function city(seed = 19): City {
   const b = new SceneBuilder(seed), r = b.rng, X = (NX / 2 + 0.6) * BX * M, Z = (NZ / 2 + 0.6) * BZ * M, nav = new Nav(-X, -Z, X, Z, 40);
-  b.box(0, -30, 0, X * 2 + 4000, 30, Z * 2 + 4000, { mat: 'rock', tint: '#4b4a55', bevel: 0, uv: 260 });
+  b.box(0, -30, 0, X * 2 + 4000, 30, Z * 2 + 4000, { mat: 'dirt', tint: '#55545c', bevel: 0, uv: 300 });
   const WALLS = ['#a4503f', '#8d5a48', '#b79a7e', '#7c6a66', '#9a8472', '#6f5a55', '#c0a58a'];
   for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) {
     const [e0, n0] = cross(i, j), e = e0 + BX / 2, n = n0 + BZ / 2, W = BX - HALF * 2, D = BZ - HALF * 2, q = C(e, n); b.region = `@c${i},${j}`;

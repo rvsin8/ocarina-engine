@@ -10,7 +10,8 @@ import { Assets } from '@engine/rendering/assets';
 import { AutoQuality, QUALITY, QualityId } from '@engine/rendering/quality';
 import { WorldRenderer } from '@engine/rendering/world-renderer';
 import { Game } from '@gameplay/game';
-import { Inventory, KV, MemoryStore, SaveData, SaveStore, newSave } from '@gameplay/inventory/save';
+import { Inventory, KV, MemoryStore, SaveData, SaveStore, newCampaign, newSave } from '@gameplay/inventory/save';
+import { mend } from '@gameplay/papa/stage';
 import { eatSnack } from '@gameplay/interactions/items';
 import { objective } from '@gameplay/quest';
 import { SCENES } from '@world/scenes';
@@ -34,12 +35,13 @@ export class Session {
   /** A quiet copy of the village that plays behind the menus. */
   private demo() { this.game = new Game(SCENES, newSave()); }
   attach(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera) {
-    const q = this.pickQuality(); this.assets = new Assets(process.env.NEXT_PUBLIC_BASE ?? '.', gl.capabilities.getMaxAnisotropy()); this.world = new WorldRenderer(gl, scene, cam, this.assets, QUALITY[q]); ui().set({ quality: q }); this.canvas = gl.domElement;
+    const q = this.pickQuality(); this.assets = new Assets(process.env.NEXT_PUBLIC_BASE ?? '.', gl.capabilities.getMaxAnisotropy()); this.world = new WorldRenderer(gl, scene, cam, this.assets, QUALITY[q]); this.world.onBuild = () => { this.art?.dispose(); this.art = null; this.artFor = ''; }; ui().set({ quality: q }); this.canvas = gl.domElement;
     this.input = new DeviceInput(this.latch, gl.domElement, { mouseSensitivity: 1, invertY: false, padLook: 1.4 }, () => ui().screen === 'play'); this.applySettings();
     const on = (t: EventTarget, k: string, f: (e: Event) => void) => { t.addEventListener(k, f); this.off.push(() => t.removeEventListener(k, f)); };
     on(document, 'pointerlockchange', () => { const l = document.pointerLockElement === this.canvas; if (this.wasLocked && !l && ui().screen === 'play') this.pause(); this.wasLocked = l; });
     on(window, 'keydown', (e) => { const k = (e as KeyboardEvent).code; if (k === 'F3' || k === 'Backquote') { e.preventDefault(); ui().set({ debug: !ui().debug }); } if ((k === 'Escape' || k === 'KeyP' || k === 'Tab') && ['play', 'pause'].includes(ui().screen)) { e.preventDefault(); if (ui().screen === 'play') this.pause(); else if (!(e as KeyboardEvent).repeat) this.resume(); } });
     for (const k of ['pointerdown', 'keydown']) on(window, k, () => this.audio.unlock()); on(document, 'visibilitychange', () => { this.audio.suspend(document.hidden); if (document.hidden && ui().screen === 'play') this.pause(); }); on(window, 'pagehide', () => { if (['play', 'pause'].includes(ui().screen)) this.game.saveQuiet(); });
+    const at = this.query.get('papa'); /* ?papa=chapter.beat&bits=a,b opens the story at a beat, for review and tests */ if (at) { const [ch, beat] = at.split('.').map(Number), s = newCampaign(); s.papa!.ch = ch || 1; s.papa!.beat = beat || 0; s.papa!.bits.push(...(this.query.get('bits') ?? '').split(',').filter(Boolean)); s.papa!.album.push(...(this.query.get('album') ?? '').split(',').filter(Boolean)); this.start(mend(s, SCENES), 0, false); if (this.query.has('debug')) (window as unknown as { game: Session }).game = this; return; }
     const sc = this.query.get('scene'); if (sc && SCENES[sc]) { const s = newSave(); s.scene = sc; s.spawn = this.query.get('spawn') ?? 'start'; if (this.query.has('won')) s.won = true; this.start(s, 0, false); } else ui().set({ screen: 'title' }); if (this.query.has('debug')) (window as unknown as { game: Session }).game = this;
   }
   private pickQuality(): QualityId { const f = this.query.get('q') as QualityId | null; if (f && Object.hasOwn(QUALITY, f)) return f; const s = ui().settings.quality; if (s !== 'auto' && Object.hasOwn(QUALITY, s)) return s; return 'low'; /* Auto earns richer graphics through measured gameplay. */ }
@@ -62,11 +64,19 @@ export class Session {
   private applySettings() { const s = ui().settings; if (this.query.get('q') === 'probe') this.game.loop.maxCatchUp = 2; /* scripted hands cannot steer four ticks per frame */ if (this.input) Object.assign(this.input.settings, { mouseSensitivity: s.sensitivity, invertY: s.invertY }); this.game.player.lock.mode = s.lockMode; this.game.camera.assist = s.assist; Object.assign(this.audio.vol, { music: s.music, sfx: s.sfx }); this.audio.apply(); }
   toast(text: string, sub?: string, icon?: string) { const id = ++this.toastId; ui().set({ toasts: [...ui().toasts.slice(-2), { id, text, sub, icon }] }); window.setTimeout(() => ui().set({ toasts: ui().toasts.filter((t) => t.id !== id) }), 4200); }
 
+  // ------------------------------------------------------------ art
+  private art: { update(t: number): void; dispose(): void } | null = null; private artFor = ''; private artBusy = false; private artTime = 0;
+  /** The painterly layer goes on once a scene is really drawn, and comes off before the next one is built. */
+  private paint(dt: number) {
+    const w = this.world!, g = this.game, q = ui().quality, menu = ui().screen === 'title' || ui().screen === 'slots', key = `${g.sceneId}:${g.sceneVersion}:${q}:${menu}`; this.artTime += dt; if (this.artFor === key || !w.ready || this.artBusy) { this.art?.update(this.artTime); return; }
+    if (q === 'probe' || this.query.has('plain') || !(g.sceneId.startsWith('k-') || ['village', 'field'].includes(g.sceneId))) { this.artFor = key; return; } this.artBusy = true; const level = q === 'low' ? 'low' : 'high';
+    void (g.sceneId.startsWith('k-') ? import('../../../packages/papa-art/karwal.js').then((m) => m.mountKarwal) : import('../../../packages/papa-art/art.js').then((m) => m.mountArt)).then((mount) => { this.artBusy = false; if (this.game !== g || !w.ready || key !== `${g.sceneId}:${g.sceneVersion}:${ui().quality}:${menu}`) return; this.art?.dispose(); this.art = null; this.artFor = key; this.art = mount(w, g, level); }).catch((e: unknown) => { this.artBusy = false; this.artFor = key; console.warn('The scene keeps its plain finish', e); });
+  }
   // ------------------------------------------------------------ frame
   frame(dt: number) {
     const w = this.world, g = this.game; if (!w) return; const real = dt; dt = Math.min(dt, 0.25); this.frames++; this.frameMs += (real * 1000 - this.frameMs) * 0.08; this.worst = Math.max(this.worst * 0.985, real * 1000); this.fps = 1000 / this.frameMs;
     const screen = ui().screen, live = screen === 'play', menu = screen === 'title' || screen === 'slots'; this.input?.poll(dt); g.camera.follow = this.input?.lastDevice === 'pad' ? 1 : FOLLOW_KEYS; if (w.ready || !live) this.alpha = g.frame(dt, live ? () => this.latch.consume() : neutralInput); w.view = this.shot ?? (menu ? this.menuShot : null); for (const e of g.events.drain()) this.event(e as never, menu, w);
-    w.render(g, this.alpha, dt, live && w.ready ? this.latch.pendingLook : { x: 0, y: 0 }, menu);
+    this.paint(dt); w.render(g, this.alpha, dt, live && w.ready ? this.latch.pendingLook : { x: 0, y: 0 }, menu);
     if (w.warmup.phase === 'failed') { ui().set({ screen: 'error', error: w.warmup.error }); return; }
     const status = w.warmup.phase === 'assets' ? `Loading scene assets (${this.assets.loaded}/${this.assets.pending} requests settled)` : w.warmup.phase === 'frames' ? 'Preparing the first frames…' : menu && this.assets.loaded < this.assets.pending ? 'The village is gathering…' : '';
     if (ui().loadStatus !== status) ui().set({ loadStatus: status });

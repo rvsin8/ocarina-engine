@@ -4,7 +4,7 @@ import type { SceneBuild } from '@gameplay/game';
 import { Folk } from '@gameplay/papa/folk';
 import { Look, Stage, Who, entrances } from '@gameplay/papa/stage';
 import type { Vec3 } from '@engine/core/math';
-import { ENVS, Era, Hour, Karwal, front, ground, karwal, tree } from '../karwal/village';
+import { ENVS, Era, Hour, Karwal, front, canalStream, ground, karwal, tree } from '../karwal/village';
 import { sitLedge } from '../karwal/props';
 import { M, Plot, lane, world } from '../karwal/geo';
 
@@ -22,7 +22,7 @@ export function village(id: string, name: string, era: Era, hour: Hour, look: (s
   return (save) => {
     const k = karwal(era, hour); landmarks(k); dress(k); entrances(k.b, id, (x, z) => ground(x / M, -z / M)); k.b.spawn('after', ...(() => { const q = at(-20, -106); return [q.x, q.y, q.z] as const; })(), -2.2);
     k.b.actor((p: Play) => new Stage(p, k.nav, id, look(save), (s) => extra(s, { k, person: (w, pos, yaw = 0, o = {}) => { const f = new Folk(w.face, w.name, pos, yaw, k.nav, o.scale ?? 1); if (o.clip) f.act(o.clip); return s.cast(f, o.key ?? w.face); } })));
-    return k.b.build(id, name, ENVS[hour], false, { nav: k.nav, preload: [...new Set(models)].map((m) => 'cast/' + m) });
+    return k.b.build(id, name, ENVS[hour], false, { nav: k.nav, streams: [canalStream()], preload: [...new Set(models)].map((m) => 'cast/' + m) });
   };
 }
 /** The wrestling ground south of the lane. Half a century on, the Lohri fire burns on the same open earth. */
