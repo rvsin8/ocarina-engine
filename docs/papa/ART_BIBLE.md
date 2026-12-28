@@ -36,6 +36,8 @@ They meet once, on one wall: his sparrow, and below it a smaller one carrying a 
 - **Trees are named kinds**: tahli, safeda, kikar, neem, bohr. No generic tree.
 - **The 1970s village** has the same lanes with mud plaster, round-lipped roofs, no wires and dirt underfoot. It is a labelled reconstruction.
 
+**New York.** One place is not Karwal, and it should feel that way: a straight grid, cold sodium light, ploughed snow along the kerb, parked cars, stoops, fire escapes. Nothing curves and nobody calls his name. No real street, business or cab company is shown.
+
 ## The people
 
 - Everyone who ties a dastar has one built as wound cloth, with the crossings at the brow and the nape. Papa's is orange at every age he wears one as an elder; as a boy it is blue, and as a young man red.

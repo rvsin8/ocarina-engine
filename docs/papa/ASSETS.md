@@ -7,9 +7,10 @@ Nothing was bought, and no model, texture, sound, tune, line or picture was take
 | 41 villagers and Papa already in the game | `tools/sculpt/` (signed-distance sculpting in Python), before this branch | This project |
 | 19 new people: Papa as a boy, a young man and a cab driver; Deepo as a girl, a woman and an elder; Bebe, Bapu, his son, Master ji and the rest | `tools/sculpt/karwal_cast.py`, same method | This project. **Sculpted from written descriptions of invented characters, not from any photograph** |
 | Turbans | Pleated cloth built wrap by wrap in `packages/papa-art/dastar.js` | This project |
-| Trees, crops, bicycle, taxi, bonfire, sparrows, bat, dhol, everything in the fair and the city | Geometry in code (`groves.js`, `fields.js`, `karwal-views.ts`, `props.ts`, `fair.ts`, `city.ts`) | This project |
+| Trees, crops, bicycle, taxi, bonfire, sparrows, bat, dhol, everything in the fair and the city, parked cars, fire escapes and snow included | Geometry in code (`groves.js`, `fields.js`, `karwal-views.ts`, `props.ts`, `fair.ts`, `city.ts`, `street.ts`) | This project |
 | Surface textures | Generated in code | This project |
 | 27 album pictures, `public/memories/` | Staged in the game by `tools/papa/memories.mjs`, painted by `tools/papa/paint.c` | This project |
+| Coarser versions of people and creatures, `public/models/far/` | Made from the models by `tools/papa/coarse.ts`. The models themselves are unchanged | This project |
 | Portraits | Rendered from the models by `tools/preview/sheet.mjs` | This project |
 | Sound effects, ambience, the tubewell and the flour mill | Synthesised when heard, `packages/engine/audio/karwal.ts`. **No recording was made in Karwal** | This project |
 | Music: `karwal`, `lohri`, `mela`, `memory`, `city`, `last`, `home` | Written as note grids in `karwal-scores.ts`. The tune is new. It is not a folk song and is not presented as one | This project |

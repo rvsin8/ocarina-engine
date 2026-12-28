@@ -37,7 +37,9 @@ export function mend(s: SaveData, scenes: Record<string, unknown>) {
   const c = CHAPTERS[q.ch - 1]; if (!c) return s; if (q.beat >= c.beats.length) q.beat = c.beats.length - 1; const b = c.beats[q.beat]; if (away && (q.back || b.scene === s.scene || (b.scene.startsWith('gate-') && s.scene.startsWith('gate-')))) return s; s.scene = b.scene; s.spawn = b.id; return s;
 }
 let line = ''; let live: Stage | null = null;
-told.goal = (s) => { const b = beatOf(s); if (!s.papa) return null; if (!s.scene.startsWith('k-')) return s.papa.back && !s.scene.startsWith('gate-') ? null : null; if (s.papa.ch > 8) return 'Karwal is yours to walk. The tale of the Hollow is still told at the fire.'; line = b ? (typeof b.goal === 'string' ? b.goal : live?.ready ? b.goal(live) : '') : ''; return line || null; };
+/** What the crossing asks, in the story's own words. Played by itself, the old quest keeps its own line. */
+const CROSSING: Record<string, string> = { 'gate-court': 'Show him how you ran through.', 'gate-light': 'Carry the lantern along the canal.', 'gate-wall': 'You are Deepo now, behind the wall. Hold each gate until he is through.', 'gate-home': 'The last gate. Then home, the two of you.' };
+told.goal = (s) => { const b = beatOf(s); if (!s.papa) return null; if (!s.scene.startsWith('k-')) return s.papa.back ? null : CROSSING[s.scene] ?? null; if (s.papa.ch > 8) return 'Karwal is yours to walk. The tale of the Hollow is still told at the fire.'; line = b ? (typeof b.goal === 'string' ? b.goal : live?.ready ? b.goal(live) : '') : ''; return line || null; };
 
 export interface Look { model: string; pace?: number; hold?: string }
 export class Stage extends Actor<Play> {

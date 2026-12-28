@@ -54,7 +54,11 @@ and at medium and above by inverting the tone curve, mixing, and going back. The
 
 **Faces without new assets** (`face.ts`). Every head was sculpted to the same proportions, so brows, mouth and jaw can be found from two joints. The vertex shader moves them before skinning. A mood is four numbers: brow height, brow slant, mouth corners, resting lids. No morph target is stored, so a new villager gets all seven moods for nothing.
 
-**People at a distance** (`detail.js`). Coarser versions are extra index ranges over the same vertices. Skinning, texture and tone do not change when one takes over. Nobody outside the view is drawn, and nobody outside the sun's box casts a shadow.
+**People at a distance** (`detail.js`, `covered.js`). Coarser versions are extra index ranges over the same vertices. Skinning, texture and tone do not change when one takes over. Nobody outside the view is drawn, and nobody outside the sun's box casts a shadow.
+
+The reducer minimises error in outline, texture position and surface direction together, so clothing keeps its panels. Every body also has a hidden surface under its clothes. A triangle counts as covered when a ray along its normal, and four more leaning about 42° from it, all meet the *back* of another surface within 8% of the figure's height. Meeting a front face is only an arm beside a chest. The two coarsest versions drop a triangle when all three of its corners touch nothing but covered triangles. Reducing first and dropping second matters: the other way round leaves ragged edges, and wrong surface was 8.9% instead of 0.9% on a 20-person sample. `tools/papa/coarse.ts` does this once and ships the result.
+
+**Repeated things** (`SceneBuilder.repeat`, `street.ts`). Parked cars, stoops, fire escapes and hydrants are one shape each, drawn many times in one call.
 
 **Trees** (`groves.js`). Grown mesh, then a coarser mesh, then a card photographed from that same tree. Distances scale with the lens.
 
@@ -64,5 +68,5 @@ and at medium and above by inverting the tone curve, mixing, and going back. The
 
 *Same camera and moment. Left: engine finish. Right: with the painted layer. Mortar, kiln colour, silt for gravel, and the paving's wear.*
 
-The numbers are in [EVALUATION.md](EVALUATION.md). In short: on a software renderer the layer is not slower than the plain finish, and coarser distant people are the only single part whose saving stands clear of the noise.
+The numbers are in [EVALUATION.md](EVALUATION.md). In short: on a software renderer the layer is not slower than the plain finish, and no single part's cost or saving stands clear of the noise.
 **The cost on a real graphics card is unknown.** The perceptual benefit has been judged by eye from matched pictures and not by a study.

@@ -7,17 +7,17 @@ Base `ac503cc4f95a30f3bdb370f87689a63d410448c1`. Everything below ran on 28 Dece
 
 | Check | Result |
 |---|---|
-| Unit, preservation and campaign tests | 159 of 159 |
+| Unit, preservation and campaign tests | 166 of 166 |
 | Original game against a manifest taken at the base commit: scenes, spawns, actors, chests, flags, bosses, lines, colliders | Nothing missing, and no original public asset changed |
 | Whole campaign, new journey to the reunion, by three bots who choose differently | All three finish, with stick and buttons only |
 | Saves taken at every beat, and every 800 ticks of a full run, then reloaded cold | All continue |
-| 60,900 recorded inputs, played in Node and then in the production build in Chromium | Same ending |
+| 61,534 recorded inputs, played in Node and then in the production build in Chromium | Same ending |
 | Browser: title, walking, talking, saving, reloading, fighting, doors, sound, the canal gate, campaign, phone | All pass |
 | Phone layout, emulated: walk, look and press with three fingers at once; both ways up; target sizes; nothing cut off | Pass |
 | Painted layer mounts in all 12 campaign places, at low and high | Pass |
 | Twice through seven scene changes, textures held at the end of each round | 100 and 100 |
 
-The first bot's run is 50.8 minutes of game time. A person who reads and looks around will take longer.
+The first bot's run is about 51 minutes of game time. A person who reads and looks around will take longer.
 
 ## Faults found by looking, and fixed
 
@@ -30,6 +30,10 @@ The first bot's run is 50.8 minutes of game time. A person who reads and looks a
 | Courtyard walls could hide Papa | Same recorded run | A hole opens in a wall that stands in the way |
 | Each scene change kept about 35 small textures | Counting them over two rounds | Freed with the characters |
 | Chapters kept old villages in memory | Measuring memory across chapters | See Memory below |
+| A cab could be held nose to nose with traffic for good | The bot, once cars were parked along the kerb | Blocked traffic waits a moment, then pulls round. A graze no longer stops the cab |
+| Nothing said how to walk or look | Reading the first minute as a newcomer | One line, only until it has been done. After 70 seconds with no progress, a line offers the sparrow |
+| Papa's shins showed through his trousers, and the son's shirt through his coat, from a few metres away | The filmed run of Chapter 8 | See People at a distance below |
+| Cab directions over the meter, notes over pictures, one note stacked three deep, a technical line in Chapter 3 | A contact sheet of the filmed run | Fixed |
 | Tab closed the pause letter instead of moving through it | Browser test | Fixed |
 | "Calmer camera" changed only the pages | Reading the code | It now stops shake and keeps the horizon level, and follows the device's reduced-motion setting |
 
@@ -39,35 +43,52 @@ The first bot's run is 50.8 minutes of game time. A person who reads and looks a
 
 | Scene | Low | Medium | High | Triangles, low to high | Draw calls, high |
 |---|---|---|---|---|---|
-| `k-lohri` | 388 ms | 410 ms | 436 ms | 95,598 to 108,254 | 197 |
-| `k-then` | 304 ms | 385 ms | 441 ms | 48,427 to 97,326 | 107 |
-| `k-return` | 343 ms | 383 ms | 412 ms | 92,277 to 147,954 | 241 |
-| `k-mela` | 447 ms | 472 ms | 492 ms | 563,550 to 161,208 | 128 |
-| `k-cab` | 117 ms | 305 ms | 334 ms | 43,924 to 44,043 | 173 |
-| `k-last` | 286 ms | 444 ms | 527 ms | 66,941 to 153,898 | 104 |
+| `k-lohri` | 404 ms | 438 ms | 463 ms | 95,600 to 108,258 | 197 |
+| `k-then` | 310 ms | 407 ms | 480 ms | 48,429 to 97,322 | 107 |
+| `k-return` | 360 ms | 389 ms | 428 ms | 93,349 to 149,070 | 241 |
+| `k-mela` | 464 ms | 469 ms | 485 ms | 104,921 to 145,814 | 128 |
+| `k-cab` | 149 ms | 345 ms | 378 ms | 80,468 to 84,799 | 239 |
+| `k-last` | 301 ms | 491 ms | 559 ms | 68,355 to 152,996 | 104 |
 
 One thing left out at a time, at high quality:
 
 | Scene | Left out | Median | Triangles | Draw calls |
 |---|---|---|---|---|
-| `k-return` | nothing | 411 ms | 147,954 | 241 |
-| `k-return` | the whole painted layer | 455 ms | 201,040 | 239 |
-| `k-return` | groves | 428 ms | 149,676 | 244 |
-| `k-return` | crops | 422 ms | 147,954 | 241 |
-| `k-return` | masonry | 432 ms | 147,954 | 241 |
-| `k-return` | dastar | 429 ms | 147,954 | 241 |
-| `k-return` | cut | 423 ms | 147,950 | 241 |
-| `k-return` | detail | 435 ms | 204,828 | 241 |
-| `k-last` | nothing | 564 ms | 153,902 | 104 |
-| `k-last` | the whole painted layer | 657 ms | 212,292 | 97 |
-| `k-last` | crops | 553 ms | 153,890 | 104 |
-| `k-last` | detail | 720 ms | 222,384 | 104 |
+| `k-return` | nothing | 432 ms | 149,070 | 241 |
+| `k-return` | the whole painted layer | 476 ms | 201,040 | 239 |
+| `k-return` | groves | 429 ms | 150,796 | 244 |
+| `k-return` | crops | 438 ms | 149,070 | 241 |
+| `k-return` | masonry | 438 ms | 149,070 | 241 |
+| `k-return` | dastar | 433 ms | 149,070 | 241 |
+| `k-return` | cut | 433 ms | 149,070 | 241 |
+| `k-return` | detail | 444 ms | 204,828 | 241 |
+| `k-last` | nothing | 577 ms | 152,988 | 104 |
+| `k-last` | the whole painted layer | 649 ms | 212,284 | 97 |
+| `k-last` | crops | 565 ms | 152,988 | 104 |
+| `k-last` | detail | 564 ms | 222,392 | 104 |
 
-Differences under about 25 ms are within the noise of this machine, so most single layers cannot be told apart from nothing. The painted layer as a whole is not slower here than the plain finish, because it draws trees and people with fewer triangles. Coarser distant people (`detail`) are the one layer with a clear effect: without them the last scene takes 720 ms instead of 564 ms.
+Differences under about 25 ms are within the noise of this machine, so no single layer can be told apart from nothing. The painted layer as a whole is not slower here than the plain finish.
 
-The low figure for `k-mela` was taken before its coarser people were ready. Once they are, the same scene draws about 116,000 triangles at low.
+**Correction.** An earlier version of this page said coarser distant people (`detail`) saved time in the last scene, 720 ms down to 564 ms. Two later runs did not repeat it (563 against 558, and 564 against 577). What does repeat is the count: 31% fewer triangles in `k-last`, 27% fewer in `k-return`. This software renderer spends its time on pixels, so it cannot show whether that helps. A real phone could.
 
 One step of the game takes 0.2 ms or less at the median in every campaign scene measured.
+
+## People at a distance
+
+People further away are drawn with fewer triangles. The filmed run showed what no test had: the coarsest version lost whole panels of clothing, and skin came through where a knee bent. Two causes. The reducer threw away small pieces to save triangles. And every body has a second surface under its clothes, which pushes through once the cloth is coarse.
+
+![Father and son ten steps off, before and after](../evidence/papa/distance-before-after.jpg)
+
+Measured on all 60 people from four sides at 120 points tall. "Wrong" means a point inside the figure that shows a hole, or cloth not found within two points of there on the full figure.
+
+| Coarsest version | Wrong, average | Triangles each |
+|---|---|---|
+| Before | 9.67% | 1,029 |
+| After | 0.73% | 1,263 |
+
+The reducer now weighs texture position and surface direction as well as outline, then leaves out what rays show to be under cloth. That took too long to do while playing: a first attempt spread it over many frames, and the fair ran with 543,000 triangles until it caught up. So the versions are now made once by `tools/papa/coarse.ts` and shipped beside the models, 33 KB each. The fair starts at 105,000 triangles at low and 146,000 at high, from the first frame. `tests/unit/figures.test.ts` checks what is shipped.
+
+These figures were checked standing with arms out. Bent poses were checked by eye in recorded frames.
 
 ## Memory
 
@@ -101,7 +122,7 @@ Marked against the brief's own scale. Points are given only for what is shown in
 | | Out of | Given | Why not more |
 |---|---|---|---|
 | Artistic originality | 25 | 20 | Nobody outside has judged it. The Punjabi is unread by a native speaker |
-| Visual craft | 25 | 16 | Houses repeat a small set of parts. Hands and cloth are simple. The city is plainer than the village |
+| Visual craft | 25 | 16 | Houses repeat a small set of parts. Hands and cloth are simple. The city is dressed for winter but its house fronts are plain |
 | Gameplay | 25 | 15 | Complete and free of dead ends in every bot run, but no person has played it |
 | Graphics engineering | 15 | 10 | Each layer is measured alone, but only on a software renderer |
 | Release and accessibility | 10 | 6 | Live, with touch, controller, subtitles, text size and calmer motion. Not tried on a phone or with a screen reader |
