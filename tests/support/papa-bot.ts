@@ -10,6 +10,7 @@ import { crossCanal } from './canal-run';
 export type Pick = (labels: string[], text: string, g: Game) => number;
 /** Plays the campaign with a stick and buttons only, never by calling into the story. */
 export class PapaBot {
+  /** Asked the same thing twice, it tries the next answer. */ private asked: { line: unknown; n: Map<string, number>; off: number } = { line: null, n: new Map(), off: 0 };
   readonly g: Game; ticks = 0; log: string[] = []; private route: { x: number; z: number }[] = []; private to = { x: 1e9, z: 1e9 }; private idle = 0; private lastBeat = ''; private tapT = 0; private back = 0; private seen = { x: 0, z: 0 };
   constructor(save: SaveData = newCampaign(), readonly pick: Pick = () => 0, store: ConstructorParameters<typeof Game>[2] = null) { this.g = new Game(SCENES, mend(save, SCENES), store); }
   get stage(): Stage | null { return this.g.actors.find((a) => a.type === 'stage') as Stage | null; }
@@ -19,7 +20,7 @@ export class PapaBot {
   step() { this.g.step(this.think()); this.ticks++; if (this.where !== this.lastBeat) { this.lastBeat = this.where; this.log.push(`${this.where}@${this.ticks}`); this.route = []; this.to = { x: 1e9, z: 1e9 }; this.idle = 0; } }
   think(): InputFrame {
     const g = this.g, d = g.dialogue, s = this.stage; if (g.phase !== 'play') return neutralInput();
-    if (d.open) { const l = d.line!; if (!d.complete || !l.choices) return this.tap(); let want = this.pick(l.choices.map((c) => c.label), l.text, g); while (l.choices[want]?.shut) want = (want + 1) % l.choices.length; if (d.choice !== want) return this.ticks % 2 ? makeInput(0, -1) : neutralInput(); return this.tap(); }
+    if (d.open) { const l = d.line!; if (!d.complete || !l.choices) return this.tap(); if (this.asked.line !== l) { this.asked.line = l; const n = this.asked.n.get(l.text) ?? 0; this.asked.n.set(l.text, n + 1); this.asked.off = n; } let want = (this.pick(l.choices.map((c) => c.label), l.text, g) + this.asked.off) % l.choices.length; while (l.choices[want]?.shut) want = (want + 1) % l.choices.length; if (d.choice !== want) return this.ticks % 2 ? makeInput(0, -1) : neutralInput(); return this.tap(); }
     if (!s?.ready) return neutralInput(); if (s.mode) return this.play(s); const b = beatOf(g.save), q = b?.at?.(s) ?? null;
     if (s.action && this.wants(s.action.label)) return this.tap(); const o = g.player.offer_; if (o && q && (!s.nav || Math.hypot(q.x - g.player.pos.x, q.z - g.player.pos.z) < 130) && (o.label !== 'Talk' || Object.values(s.folk).some((k) => Math.hypot(k.pos.x - q.x, k.pos.z - q.z) < 60)) && this.wants(o.label)) return this.tap();
     if (!q) return neutralInput(); return this.walk(q);

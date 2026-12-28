@@ -24,8 +24,9 @@ export const ch3 = chapter({
             opt('ਕੁਝ ਨਾ ਬੋਲੋ', 'Say nothing', () => s.choose('truth', 'silent'), [say(W.bebe, 'ਚੰਗਾ। ਅੱਜ ਦੋਵਾਂ ਦੀ ਜ਼ਬਾਨ ਨਹਿਰ ਲੈ ਗਈ।', 'I see. The canal took both your tongues.', 'stern'), say(W.girl, 'ਦੱਸ ਦਿੰਦਾ ਤਾਂ ਕੀ ਜਾਂਦਾ ਸੀ?', 'What would it have cost you to say it?', 'sad')]),
           ] },
         ];
-        b.after = () => s.next(); b.face = facing(b.pos, { x: b.pos.x + 60, z: b.pos.z });
+        b.after = () => { b.after = null; b.talk = null; s.remember('canal'); s.memo.out = 1; }; b.face = facing(b.pos, { x: b.pos.x + 60, z: b.pos.z });
       },
+      done: (s) => !!s.memo.out && s.p.panel?.kind !== 'memory',
     },
   ],
 });

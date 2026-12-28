@@ -17,6 +17,7 @@ export interface Beat {
   /** Where a loaded game starts: x, z, yaw. */ from: [number, number, number];
   /** Where the story is waiting. The sparrow flies there, and so do the test bots. */ at?: (s: Stage) => { x: number; z: number } | null;
   /** The sparrow keeps quiet when finding the place is the challenge. */ quiet?: boolean | ((s: Stage) => boolean);
+  /** What the whistle does when there is no sparrow to answer it. */ call?: (s: Stage) => void;
   /** Once, the first time the beat is reached. */ enter?: (s: Stage) => void;
   /** Every time, cold or continuing. `s.cold` says which. */ on?: (s: Stage) => void;
   tick?: (s: Stage) => void; done?: (s: Stage) => boolean;
@@ -87,14 +88,14 @@ export class Stage extends Actor<Play> {
     const b = this.beat; if (b && !this.finished) b.tick?.(this); if (b && !p.dialogue.open && (this.finished || b.done?.(this))) { this.advance(); return; }
     this.action = null; if (!p.dialogue.open && !this.mode) for (const f of this.actions) { const o = f(); if (o && (!this.action || o.priority > this.action.priority)) this.action = o; }
     if (this.mode) { const m = this.mode; p.input = { ...raw, x: 0, y: 0, mag: 0, held: 0, pressed: 0, released: 0 }; m.update(raw, this); p.hint = this.mode?.hint ?? ''; return; } p.hint = '';
-    if (raw.pressed & Btn.Recenter && b?.at) this.call();
+    if (raw.pressed & Btn.Recenter && (b?.at || b?.call)) this.call();
     this.flight(); let any = !!this.action; if (!any && raw.pressed & Btn.Action) for (const a of p.actors.all()) if (a !== this && a.offer && !a.dead && a.offer(p)) { any = true; break; }
     const ok = Btn.Recenter | this.allow | (any ? Btn.Action : 0); p.input = { ...raw, mag: Math.min(this.pace, raw.mag), pressed: raw.pressed & ok, held: raw.held & ok };
   }
   offer() { return this.action; }
   dispose(p: Play) { this.mode?.end?.(this); p.player.view!.model = 'player'; p.player.view!.tag = {}; p.player.view!.hidden = false; if (live === this) live = null; }
   // ------------------------------------------------------------- the sparrow
-  private call() { const b = this.beat, q = b?.at?.(this), hush = typeof b?.quiet === 'function' ? b.quiet(this) : b?.quiet; this.p.sfx('sparrow', this.p.player.pos); if (!q || hush) { this.note(hush ? 'The sparrow tilts its head. This one is yours to find.' : 'The sparrow has nowhere it needs you to be.'); return; } this.route = this.nav?.path(this.p.player.pos, q) ?? [{ ...q, y: 0 }]; this.lead = 90; }
+  private call() { const b = this.beat; if (b?.call) { b.call(this); return; } const q = b?.at?.(this), hush = typeof b?.quiet === 'function' ? b.quiet(this) : b?.quiet; this.p.sfx('sparrow', this.p.player.pos); if (!q || hush) { this.note(hush ? 'The sparrow tilts its head. This one is yours to find.' : 'The sparrow has nowhere it needs you to be.'); return; } this.route = this.nav?.path(this.p.player.pos, q) ?? [{ ...q, y: 0 }]; this.lead = 90; }
   private flight() { if (this.lead <= 0) return; this.lead--; let d = (90 - this.lead) * 13 + 40, a: { x: number; z: number } = this.p.player.pos; for (const q of this.route) { const L = Math.hypot(q.x - a.x, q.z - a.z); if (d < L) { this.p.fx('sparkle', { x: a.x + ((q.x - a.x) * d) / L, y: this.p.player.pos.y + 34 + Math.sin(this.lead * 0.4) * 5, z: a.z + ((q.z - a.z) * d) / L }, { scale: 0.7, color: '#ffe0a0' }); return; } d -= L; a = q; } }
 }
 /** Give every beat of every chapter in this scene its own way in. */

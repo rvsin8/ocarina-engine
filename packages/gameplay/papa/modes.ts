@@ -135,6 +135,12 @@ export class Book implements Mode {
   constructor(readonly pages: { title: string; lines: string[] }[], readonly done: () => void) {}
   update(i: InputFrame, s: Stage) { const x = Math.abs(i.x) > 0.5 ? Math.sign(i.x) : 0; if (x && !this.held) { const n = clamp(this.page + x, 0, this.pages.length - 1); if (n !== this.page) s.p.sfx('page'); this.page = n; } this.held = !!x; s.p.panel = { kind: 'book', pages: this.pages, page: this.page }; if (i.pressed & Btn.Action) { if (this.page < this.pages.length - 1) { this.page++; s.p.sfx('page'); } else { s.mode = null; s.p.panel = null; this.done(); } } }
 }
+/** The last pages, turned one at a time. */
+export class Close implements Mode {
+  private i = 0; private left = 210; private cool = 24;
+  constructor(readonly lines: { pa: string; en: string; art: string }[], readonly done: () => void) {}
+  update(i: InputFrame, s: Stage) { if (this.cool > 0) this.cool--; this.left--; if (this.left <= 0 || (this.cool <= 0 && i.pressed & Btn.Action)) { this.i++; this.left = 210; this.cool = 24; s.p.sfx('page'); if (this.i >= this.lines.length) { s.mode = null; s.p.panel = null; this.done(); return; } } s.p.panel = { kind: 'end', lines: this.lines, i: this.i, left: this.left }; }
+}
 /** Which roofs stand against the sky from a spot, as a line across a 52 degree picture. */
 export function skyline(tops: { x: number; z: number; w: number; d: number; yaw: number; h: number }[], at: Vec3, yaw: number, aspect = 1.5, eye = 58): [number, number][] {
   const half = Math.tan((26 * Math.PI) / 180), out: [number, number][] = []; for (let k = 0; k <= 96; k++) { const sx = (k / 48 - 1) * half * aspect, a = yaw - Math.atan(sx), dx = Math.sin(a), dz = Math.cos(a); let best = -0.02; for (const t of tops) { const rx = at.x - t.x, rz = at.z - t.z; if (Math.hypot(rx, rz) > 5200) continue; const c = Math.cos(t.yaw), s = Math.sin(t.yaw), ox = rx * c - rz * s, oz = rx * s + rz * c, ux = dx * c - dz * s, uz = dx * s + dz * c; let lo = 0, hi = 5200; for (const [o, u, h] of [[ox, ux, t.w / 2], [oz, uz, t.d / 2]]) { if (Math.abs(u) < 1e-6) { if (Math.abs(o) > h) lo = 1e9; continue; } const p = (-h - o) / u, q = (h - o) / u; lo = Math.max(lo, Math.min(p, q)); hi = Math.min(hi, Math.max(p, q)); } if (lo < hi && lo > 12) best = Math.max(best, (t.h - eye) / (lo * Math.cos(Math.atan(sx)))); } out.push([k / 48 - 1, best / half]); } return out;
