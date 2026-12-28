@@ -17,7 +17,9 @@ export class MaterialLib {
     patch(m, { key: k === 'glow' ? 'glow' : 'std' + !!d.tex, rim: 0.05, emissive: k === 'glow' ? 'totalEmissiveRadiance *= vColor.rgb;' : k === 'ember' ? 'totalEmissiveRadiance *= vColor.rgb * (.75 + .45 * vn3(vec3(vWPos.xz * .06, vWPos.y * .05 - uTime * 1.6)));' : undefined }); this.m.set(k, m); return m;
   }
 }
-export function batchGeometry(b: Batch): THREE.BufferGeometry { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3)); g.setIndex(b.idx); g.computeBoundingSphere(); return g; }
+/** The builder's plain lists are packed once and handed back to the scene packed, so a scene is never held twice, and a change of quality reuses them. */
+export function batchGeometry(b: Batch): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry(), pack = (k: 'pos' | 'nrm' | 'uv' | 'col', n: number) => { const a = (Array.isArray(b[k]) ? (b[k] = new Float32Array(b[k]) as never) : b[k]) as unknown as Float32Array; return new THREE.BufferAttribute(a, n); }; g.setAttribute('position', pack('pos', 3)); g.setAttribute('normal', pack('nrm', 3)); g.setAttribute('uv', pack('uv', 2)); g.setAttribute('color', pack('col', 3)); if (Array.isArray(b.idx)) b.idx = (b.pos.length / 3 > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx)) as never; g.setIndex(new THREE.BufferAttribute(b.idx as unknown as Uint16Array, 1)); g.computeBoundingSphere(); return g; }
 export function batchMeshes(list: Batch[], lib: MaterialLib): THREE.Mesh[] { return list.map((b) => { const m = new THREE.Mesh(batchGeometry(b), lib.get(b.mat)); const lit = b.mat !== 'glow' && b.mat !== 'glass' && b.mat !== 'ember'; m.castShadow = lit; m.receiveShadow = lit; if (b.mat === 'glass') m.renderOrder = 5; return m; }); }
 
 function terrainMaterial(a: Assets) {

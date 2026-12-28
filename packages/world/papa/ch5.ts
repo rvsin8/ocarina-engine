@@ -6,12 +6,12 @@ import type { Line } from '@gameplay/interactions/dialogue';
 import { Thing } from '@gameplay/papa/things';
 import { HOME, type Karwal } from '../karwal/village';
 import { SPARROW } from '../karwal/geo';
-import { AKHARA, BEND, BOHR, at, door, from, SCRATCH, scratched, village } from './common';
+import { AKHARA, BEND, BOHR, at, door, from, SCRATCH, scratched, village, plan, type Plan } from './common';
 import { W } from './people';
 
 const H = HOME, step = at(...H.step), cot = at(H.cot[0] + 1.3, H.cot[1] + 0.6), chulha = at(H.chulha[0] - 1, H.chulha[1] - 1), FIELD = at(-214, -100), shade = (a: number): Vec3 => ({ x: BOHR.x + Math.sin(a) * 104, y: BOHR.y, z: BOHR.z + Math.cos(a) * 104 }), hut = at(-32.4, -120.6);
 const FACTS = [{ id: 'money', en: 'they are short for the ticket' }, { id: 'land', en: 'he may sell the canal field' }, { id: 'leaving', en: 'the boy is going abroad' }];
-let K: Karwal | null = null; const D = (e: number, n: number) => door(K!, e, n);
+let K: Plan | null = null; const D = (e: number, n: number) => door(K!, e, n);
 const day = (s: Stage) => s.memo2 as Day;
 const greet: Record<string, Record<string, [string, string, ('glad' | 'sad' | 'calm' | 'shy' | 'awe' | 'stern')?]>> = {
   bebe: { money: ['ਮੇਰੇ ਕੋਲ ਆਟੇ ਵਾਲੇ ਪੀਪੇ ਚ ਚਾਲੀ ਰੁਪਏ ਨੇ। ਬਾਪੂ ਨੂੰ ਨਾ ਦੱਸੀਂ।', 'There are forty rupees in the flour tin. Do not tell your Bapu I have them.', 'shy'], land: ['ਉਹ ਖੇਤ ਉਹਦੇ ਪਿਓ ਨੇ ਹੱਥਾਂ ਨਾਲ ਪੱਧਰਾ ਕੀਤਾ ਸੀ।', 'His father levelled that field by hand.', 'sad'], leaving: ['ਜਾਣਾ ਏ ਤਾਂ ਜਾ। ਪਰ ਅੱਜ ਮੇਰੇ ਸਾਹਮਣੇ ਨਾ ਕਹਿ।', 'If you must go, go. Only do not say it in front of me today.', 'sad'] },
@@ -121,8 +121,8 @@ const cast = (s: Stage, person: (w: Who, pos: Vec3, yaw?: number, o?: { scale?: 
 const bus = (k: Karwal) => { const b = k.b, q = { x: BEND.x + 130, y: BEND.y, z: BEND.z - 10 }; b.at(q.x, q.y, q.z, 0.35, () => { b.box(0, 16, 0, 78, 74, 250, { mat: 'paint', tint: '#c9632e', bevel: 5, solid: {} }); b.box(0, 90, 0, 70, 5, 236, { mat: 'paint', tint: '#efe3c4', bevel: 2, solid: false }); for (const s of [-1, 1]) { for (let i = 0; i < 7; i++) b.box(s * 39.4, 52, -92 + i * 30, 1.4, 24, 23, { mat: 'glow', tint: '#ffdca0', bevel: 0, solid: false }); for (const z of [-78, 80]) b.cyl(s * 34, 15 - 10 / 2, z, 16, 16, 10, { mat: 'dark', roll: Math.PI / 2, seg: 18, solid: false }); b.box(s * 39.6, 36, 0, 1.4, 5, 244, { mat: 'paint', tint: '#2f4f86', bevel: 0, solid: false }); } b.box(0, 50, 125.6, 66, 28, 1.6, { mat: 'glass', bevel: 0, solid: false }); for (const s of [-1, 1]) b.cyl(s * 27, 30 - 3 / 2, 126, 6, 6, 3, { mat: 'glow', tint: '#fff0c0', pitch: Math.PI / 2, seg: 12, solid: false }); b.box(0, 95, -20, 60, 12, 120, { mat: 'timber', tint: '#8a6238', bevel: 1, solid: false }); }); k.nav.rect(q.x, q.z, 90, 260, 0.35, 10); b.light(q.x - 10, 60, q.z + 150, '#ffe0a8', 1.4, 420); };
 const look = () => ({ model: 'papa-young', pace: 60 });
 export const leave5: Record<string, SceneBuild> = {
-  'k-leave': village('k-leave', 'Karwal, the last day', 'then', 'day', look, (k) => { K = k; }, (s, { person }) => cast(s, person)),
-  'k-leave-eve': village('k-leave-eve', 'Karwal, the last evening', 'then', 'evening', look, (k) => { K = k; const q = FIELD; for (const [x, z] of [[-60, -44], [60, -44], [60, 44], [-60, 44]]) k.b.box(q.x + 40 + x, q.y - 2, q.z + 40 + z, 9, 7, 18, { mat: 'brick', tint: '#c8805f', bevel: 0.6, solid: false }); }, (s, { person }) => { cast(s, person); s.prop('mark', scratched(K!.plots, ...SCRATCH, s.chose('mark') === 'low' ? 44 : 62)); s.prop('mark2', scratched(K!.plots, ...SCRATCH, 20, { scale: 0.7, tag: { lamp: '1' } })); s.prop('mark3', scratched(K!.plots, -105.7, 24.4, s.chose('mark') === 'low' ? 44 : 62)); }),
-  'k-leave-dawn': village('k-leave-dawn', 'Karwal, before light', 'then', 'mist', look, (k) => { K = k; bus(k); }, (s, { person }) => cast(s, person)),
+  'k-leave': village('k-leave', 'Karwal, the last day', 'then', 'day', look, (k) => { K = plan(k); }, (s, { person }) => cast(s, person)),
+  'k-leave-eve': village('k-leave-eve', 'Karwal, the last evening', 'then', 'evening', look, (k) => { K = plan(k); const q = FIELD; for (const [x, z] of [[-60, -44], [60, -44], [60, 44], [-60, 44]]) k.b.box(q.x + 40 + x, q.y - 2, q.z + 40 + z, 9, 7, 18, { mat: 'brick', tint: '#c8805f', bevel: 0.6, solid: false }); }, (s, { person }) => { cast(s, person); s.prop('mark', scratched(K!.plots, ...SCRATCH, s.chose('mark') === 'low' ? 44 : 62)); s.prop('mark2', scratched(K!.plots, ...SCRATCH, 20, { scale: 0.7, tag: { lamp: '1' } })); s.prop('mark3', scratched(K!.plots, -105.7, 24.4, s.chose('mark') === 'low' ? 44 : 62)); }),
+  'k-leave-dawn': village('k-leave-dawn', 'Karwal, before light', 'then', 'mist', look, (k) => { K = plan(k); bus(k); }, (s, { person }) => cast(s, person)),
 };
 void facing; void AKHARA;

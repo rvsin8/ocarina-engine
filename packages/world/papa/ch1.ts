@@ -4,7 +4,7 @@ import { Stage, chapter, facing, opt, say, tell } from '@gameplay/papa/stage';
 import { Thing } from '@gameplay/papa/things';
 import { HOME } from '../karwal/village';
 import { M } from '../karwal/geo';
-import { around, at, door, from, village } from './common';
+import { around, at, door, from, village, plan, type Plan } from './common';
 import { W } from './people';
 
 /** The Lohri fire is on open ground south of the south lane; the footprints show nothing standing there. */
@@ -33,7 +33,7 @@ export const ch1 = chapter({
     },
     ...GATES.map((g, i) => ({
       id: 'gate' + (i + 1), scene: 'k-lohri', goal: i ? `Keep up with the children. ${i} of 4 gates.` : 'Follow the children to the first gate.', from: from(...(i ? GATES[i - 1] : [6, -80] as [number, number]), g), at: (s: Stage) => ({ x: s.memo.x ?? 0, z: s.memo.z ?? 0 }),
-      on: (s: Stage) => { const d = set!(s)[i]; s.memo.x = d.at.x; s.memo.z = d.at.z; const y = d.yaw + Math.PI; const q = { x: d.at.x + Math.sin(d.yaw) * 44, z: d.at.z + Math.cos(d.yaw) * 44 }; if (s.cold) kids(s).forEach((k, j) => k.put({ x: s.p.player.pos.x + 30 + j * 16, y: 0, z: s.p.player.pos.z + 20 })); s.cold = false; troop(s, q, y, 2.9); HOSTS.forEach((h, j) => s.folk[h.face].put(d.at, d.yaw).view!.hidden = j !== i); s.folk[HOSTS[i].face].put(d.at, d.yaw).act('wave'); },
+      on: (s: Stage) => { const d = GATE[i]; s.memo.x = d.at.x; s.memo.z = d.at.z; const y = d.yaw + Math.PI; const q = { x: d.at.x + Math.sin(d.yaw) * 44, z: d.at.z + Math.cos(d.yaw) * 44 }; if (s.cold) kids(s).forEach((k, j) => k.put({ x: s.p.player.pos.x + 30 + j * 16, y: 0, z: s.p.player.pos.z + 20 })); s.cold = false; troop(s, q, y, 2.9); HOSTS.forEach((h, j) => s.folk[h.face].put(d.at, d.yaw).view!.hidden = j !== i); s.folk[HOSTS[i].face].put(d.at, d.yaw).act('wave'); },
       tick: (s: Stage) => {
         // Between the second and third gates they go quiet and hurry past one door.
         if (i === 2) { const m = s.folk['kid-shawl']; if (!s.memo.hush && distXZ(m.pos, homeGate) < 210) { s.memo.hush = 1; s.p.sfx('sparrow', homeGate, 0.7); s.note('The singing stops.', 'It starts again further on.'); m.pace = 1.2; } if (s.memo.hush && !s.memo.past && distXZ(m.pos, homeGate) > 240) { s.memo.past = 1; m.pace = 3.4; } }
@@ -84,7 +84,8 @@ export const ch1 = chapter({
     },
   ],
 });
-let set: ((s: Stage) => ReturnType<typeof door>[]) | null = null; let K: import('../karwal/village').Karwal | null = null;
+/** Plain data, not a function: a function here would keep the whole scene it was made in. */
+let GATE: ReturnType<typeof door>[] = []; let K: Plan | null = null;
 const troopAt = (s: Stage) => kids(s).forEach((k, i) => k.put(at(-46 + i * 1.2, 74), 2.6));
 const troopTo = (s: Stage) => kids(s).forEach((k, i) => k.go({ ...FIRE, x: FIRE.x + 60 + i * 30, z: FIRE.z - 90 }, 3.4));
 
@@ -103,8 +104,9 @@ const end = (s: Stage) => [
   { text: 'Hold it closer to the fire?', pa: 'ਅੱਗ ਦੇ ਹੋਰ ਨੇੜੇ ਕਰੋ?', choices: [opt('ਹਾਂ', 'Look into the photograph', () => s.next()), opt('ਹਾਲੇ ਨਹੀਂ', 'Stay by the fire a while')] },
 ];
 
-export const lohri = village('k-lohri', 'Karwal', 'now', 'lohri', () => ({ model: 'orange-turban-elder', pace: 56 }), (k) => { K = k; around(k, FIRE, 46); k.b.light(FIRE.x, 70, FIRE.z, '#ff9a48', 2.4, 760, 0.22); }, (s, { k, person }) => {
-  const doors = GATES.map(([e, n]) => door(k, e, n)); set = () => doors; s.prop('fire', new Thing('bonfire', FIRE));
+const gates = (p: Plan) => GATES.map(([e, n]) => door(p, e, n));
+export const lohri = village('k-lohri', 'Karwal', 'now', 'lohri', () => ({ model: 'orange-turban-elder', pace: 56 }), (k) => { K = plan(k); around(k, FIRE, 46); k.b.light(FIRE.x, 70, FIRE.z, '#ff9a48', 2.4, 760, 0.22); }, (s, { k, person }) => {
+  const doors = (GATE = gates(plan(k))); s.prop('fire', new Thing('bonfire', FIRE));
   TROOP.forEach((id, i) => person([W.preet, W.gagan, W.mithi][i], at(4 + i, -84)).solid = false); HOSTS.forEach((h, i) => person(h, doors[i].at, doors[i].yaw)); person(W.deepo, at(...HOME.court), 1.57).view!.hidden = true;
   s.prop('mark', new Thing('sparrow-mark', at(HOME.east + 1.02, HOME.gate[1] + 3.4), Math.PI / 2, { scale: 0.6 })).pos.y = 9;
   if (s.papa.ch > 8) after(s, person as never);

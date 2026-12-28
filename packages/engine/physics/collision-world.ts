@@ -62,26 +62,26 @@ export class CollisionWorld {
   constructor() { this.world = new RAPIER.World({ x: 0, y: 0, z: 0 }); }
 
   private addLayers(body: RAPIER.RigidBody, pos: ArrayLike<number>, idx: ArrayLike<number>, surf: Surface, mover: Mover | null) {
-    const out: [number, number[]][] = [[Layer.Floor, []], [Layer.Wall, []], [Layer.Ceiling, []]];
-    for (let i = 0; i < idx.length; i += 3) {
-      const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
+    // Two passes over the triangles: count, then fill. Plain growing lists here cost tens of megabytes of waste on every scene change.
+    const n = idx.length / 3, side = new Uint8Array(n), count = [0, 0, 0], LAYERS = [Layer.Floor, Layer.Wall, Layer.Ceiling];
+    for (let t = 0; t < n; t++) {
+      const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
       const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
       const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       const l = Math.hypot(nx, ny, nz);
-      if (l < 1e-6) continue;
-      const y = ny / l;
-      out[surf.invisible ? 1 : y > 0.5 ? 0 : y < -0.8 ? 2 : 1][1].push(idx[i], idx[i + 1], idx[i + 2]);
+      if (l < 1e-6) { side[t] = 3; continue; }
+      const y = ny / l, k = surf.invisible ? 1 : y > 0.5 ? 0 : y < -0.8 ? 2 : 1; side[t] = k; count[k]++;
     }
-    for (const [layer, tri] of out) {
-      if (!tri.length) continue;
-      const remap = new Map<number, number>(); const vs: number[] = []; const is = new Uint32Array(tri.length);
-      tri.forEach((v, i) => { let n = remap.get(v); if (n === undefined) { n = vs.length / 3; remap.set(v, n); vs.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); } is[i] = n; });
+    for (let k = 0; k < 3; k++) {
+      if (!count[k]) continue; const layer = LAYERS[k];
+      const map = new Int32Array(pos.length / 3).fill(-1), is = new Uint32Array(count[k] * 3), vs = new Float32Array(Math.min(pos.length, count[k] * 9)); let at = 0, used = 0;
+      for (let t = 0; t < n; t++) if (side[t] === k) for (let q = 0; q < 3; q++) { const v = idx[t * 3 + q]; if (map[v] < 0) { map[v] = used; vs[used * 3] = pos[v * 3]; vs[used * 3 + 1] = pos[v * 3 + 1]; vs[used * 3 + 2] = pos[v * 3 + 2]; used++; } is[at++] = map[v]; }
       const member = layer | (surf.camPass || surf.invisible ? Layer.CamPass : 0);
-      const c = this.world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(vs), is).setCollisionGroups(groups(member, MEMBER_ALL)), body);
+      const c = this.world.createCollider(RAPIER.ColliderDesc.trimesh(vs.slice(0, used * 3), is).setCollisionGroups(groups(member, MEMBER_ALL)), body);
       this.surf.set(c.handle, { surf, mover });
       mover?.colliders.push(c);
-      this.triangles += tri.length / 3;
+      this.triangles += count[k];
     }
     this.dirty = true;
   }

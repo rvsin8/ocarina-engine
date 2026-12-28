@@ -46,7 +46,7 @@ export class Game implements Play {
     const make = this.scenes[id]; if (!make) throw new Error(`unknown scene ${id}`);
     this.actors.clear(this); this.col?.dispose(); this.hits.clear(); this.temp.clear(); this.dialogue = new DialogueRunner(); this.cutscene = null; this.panel = null; this.hint = null;
     this.save.scene = id; this.save.spawn = spawn; this.sceneId = id;
-    this.scene = make(this.save); this.col = new CollisionWorld(); loadCollision(this.scene, this.col);
+    this.scene = make(this.save); this.col = new CollisionWorld(); loadCollision(this.scene, this.col); for (const q of this.scene.solids) { q.pos = []; q.idx = []; } // the physics world has its own copy now
     const s = this.scene.spawns[spawn] ?? Object.values(this.scene.spawns)[0];
     const f = this.col.floor(s.pos.x, s.pos.y + 40, s.pos.z);
     const at: Vec3 = { ...s.pos, y: f ? f.point.y : s.pos.y };

@@ -5,11 +5,11 @@ import { Stage, chapter, opt, say, tell } from '@gameplay/papa/stage';
 import { Thing } from '@gameplay/papa/things';
 import { HOME, type Karwal } from '../karwal/village';
 import { CUT, SPARROW, type EN } from '../karwal/geo';
-import { at, from, SCRATCH, scratched, village } from './common';
+import { at, from, SCRATCH, scratched, village, plan, type Plan } from './common';
 import { W } from './people';
 
 const H = HOME, step = at(...H.step), court = at(...H.court), cot = at(H.cot[0] + 1.3, H.cot[1] + 0.6), FIELD = at(-212.8, -101.2), BITTU = { name: 'Bittu', face: 'blue-polo-elder' };
-let K: Karwal | null = null;
+let K: Plan | null = null;
 interface Shot { id: string; spot: EN; aim: EN; hint: string; way: EN[]; end: EN; label: string; back: string }
 export const SHOTS: Shot[] = [
   { id: 'wall', spot: [-98, 28.4], aim: [-112, 8], hint: 'A boy on a wall, squinting. The inner lane, near its western bend.', way: [...SPARROW].reverse() as EN[], end: SPARROW[1], label: 'Two scratches in the brick', back: 'On the back: “He says there is no way through. He is lying.”' },
@@ -73,7 +73,7 @@ export const ch7 = chapter({
       }, done: (s) => !!s.memo.out && s.p.panel?.kind !== 'memory' },
   ],
 });
-export const return7: Record<string, SceneBuild> = { 'k-return': village('k-return', 'Karwal', 'now', 'mist', () => ({ model: 'orange-turban-elder', pace: 56 }), (k) => { K = k; for (const [x, z] of [[-60, -44], [60, -44], [60, 44], [-60, 44]]) k.b.box(FIELD.x + x, FIELD.y - 2, FIELD.z + z, 9, 7, 18, { mat: 'brick', tint: '#a8674b', bevel: 0.6, solid: false }); }, (s, { k, person }) => {
+export const return7: Record<string, SceneBuild> = { 'k-return': village('k-return', 'Karwal', 'now', 'mist', () => ({ model: 'orange-turban-elder', pace: 56 }), (k) => { K = plan(k); for (const [x, z] of [[-60, -44], [60, -44], [60, 44], [-60, 44]]) k.b.box(FIELD.x + x, FIELD.y - 2, FIELD.z + z, 9, 7, 18, { mat: 'brick', tint: '#a8674b', bevel: 0.6, solid: false }); }, (s, { k, person }) => {
   person(W.deepo, court); person(BITTU, at(...CUT[5])).view!.hidden = true; person(W.banto, at(-32, 6), 1).act('armsCrossed'); person(W.preet, at(-50, 14), 0).act('idle'); person(W.gagan, at(-48.6, 12.6), 2).act('clap'); s.folk.aunty.talk = () => [say(W.banto, 'ਦੀਪੋ ਨੇ ਅੱਜ ਬੂਹਾ ਖੁੱਲ੍ਹਾ ਰੱਖਿਆ ਏ। ਸਾਰੀ ਗਲੀ ਬਾਹਰ ਬੈਠੀ ਏ, ਵੇਖ।', 'Deepo has left her gate open this morning. Look, the whole lane is sitting outside.', 'glad')];
   s.prop('mark', scratched(k.plots, ...SCRATCH, s.chose('mark') === 'low' ? 44 : 62)); s.prop('mark2', scratched(k.plots, ...SCRATCH, 20, { scale: 0.7, tag: { lamp: '1' } }));
 }) };
