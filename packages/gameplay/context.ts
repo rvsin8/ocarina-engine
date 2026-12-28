@@ -33,7 +33,8 @@ export interface Play {
   goTo(scene: string, spawn?: string): void;
   saveQuiet?(): void;
   /** What a scene wants drawn over the picture: a bout, a clock, a page. */
-  panel?: Panel | null; /** What the button does while something else has the controls. */ hint?: string;
+  panel?: Panel | null; /** What the button does while something else has the controls. */ hint?: string | null;
+  /** Change the tune inside a scene. */ music?(id: string): void;
   sfx(id: string, pos?: { x: number; y: number; z: number }, gain?: number, pitch?: number): void;
   fx(id: string, pos: { x: number; y: number; z: number }, o?: { yaw?: number; scale?: number; color?: string }): void;
 }

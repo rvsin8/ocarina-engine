@@ -74,14 +74,14 @@ export const ch8 = chapter({
         if (!s.memo.end && s.near(SEAT, 150)) { s.memo.end = 1; s.memo.met = 1; s.next(); }
       }, done: () => false },
     { id: 'ask', scene: 'k-last', from: from(-207.6, -98.6, [-211.2, -100.2]), goal: 'Sit with him.', at: () => SEAT,
-      on: (s) => {
+      on: (s) => { s.p.music?.('home');
         s.dress({ model: 'son', pace: 40, hold: 'gateLamp' }); const f = s.folk['orange-turban-elder']; f.put(SEAT, Math.PI * 0.6).act('sitCot'); f.face = Math.PI * 0.6; f.view!.hidden = false; s.folk['sis-elder'].view!.hidden = false; f.label = 'Sit with him'; const c = { x: SEAT.x + 128, y: SEAT.y + 58, z: SEAT.z + 128 };
         const menu = (): Line => ({ who: 'Puttar', face: 'son', mood: 'calm', pa: asked(s) ? 'ਹੋਰ?' : 'ਕੀ ਪੁੱਛਾਂ?', text: asked(s) ? 'And…' : 'All the way here you were thinking of what to ask him.', choices: [...left(s).slice(0, 4).map((q) => opt(q.q[0], q.q[1], () => { s.mark('ask:' + q.id); s.p.saveQuiet?.(); }, q.a(s))), opt(asked(s) ? 'ਘਰ ਚੱਲੀਏ, ਪਾਪਾ।' : 'ਕੁਝ ਨਾ ਪੁੱਛੋ। ਬਹਿ ਜਾਓ।', asked(s) ? '“Let’s go home, Papa.”' : 'Ask nothing. Just sit', () => { s.memo.done = 1; })] });
         const loop = () => { if (s.memo.done) { s.say(asked(s) ? [papa('ਉੱਠਣ ਚ ਹੱਥ ਦੇ। ਗੋਡੇ ਪਹਿਲਾਂ ਤੇਜ਼ ਹੁੰਦੇ ਸਨ।', 'Give me your hand. These knees used to be quicker.', 'glad')] : [tell('ਦੋਵੇਂ ਪਾਣੀ ਸੁਣਦੇ ਨੇ।', 'The two of you listen to the water for a while.'), papa('ਮੈਨੂੰ ਪਤਾ ਸੀ ਤੂੰ ਲੱਭ ਲਵੇਂਗਾ।', 'I knew that you would find it.', 'glad')], f, () => { s.p.camera.clearShot(); s.next(); }); return; } s.p.camera.setShot(c, { ...SEAT, y: SEAT.y + 34 }, 40, 0.1); s.say([menu()], f, loop); };
         f.talk = () => [papa('…ਕੌਣ ਏ?', '…Who is it?', 'awe'), son('ਮੈਂ ਆਂ, ਪਾਪਾ।', 'It is me, Papa.', 'glad'), papa('ਕਿਵੇਂ ਲੱਭਿਆ?', 'How did you find me?', 'awe'), son('ਪਹਿਲਾਂ ਪਾਣੀ ਸੁਣਿਆ।', 'First I listened for water.', 'glad'), papa('…ਬਹਿ ਜਾ। ਜੋ ਪੁੱਛਣਾ ਏ, ਪੁੱਛ।', '…Sit down. Ask me what you came to ask.', 'sad')]; f.after = () => { f.after = null; f.talk = null; s.remember('charpai'); s.p.camera.setShot(c, { ...SEAT, y: SEAT.y + 34 }, 40, 0.1); loop(); };
       }, done: () => false },
     { id: 'home', scene: 'k-last', from: from(-207.6, -98.6, [-160, -88]), goal: 'Walk him home. There is a light on the ledge.', at: () => step,
-      on: (s) => {
+      on: (s) => { s.p.music?.('home');
         s.dress({ model: 'son', pace: 46, hold: 'gateLamp' }); const f = s.folk['orange-turban-elder'], d = s.folk['sis-elder']; f.view!.hidden = false; if (s.cold) f.put(SEAT, 1); f.solid = false; f.act('handsPockets'); f.face = null; d.view!.hidden = false; d.put({ ...step, x: step.x - 8, z: step.z + 26 }, 1.57).act('handsPockets'); s.props.lamp.view!.hidden = false; s.folk['kid-shawl'].put({ ...step, x: step.x + 60, z: step.z + 70 }, 2.6).act('clap');
         const more: [string, Vec3, number, string][] = [['blue-polo-elder', { ...step, x: step.x + 74, z: step.z - 50 }, -2, s.chose('mela') === 'helped' ? 'wave' : 'handsPockets'], ['aunty', { ...step, x: step.x + 98, z: step.z + 14 }, -1.5, 'clap'], ['kid-red', { ...step, x: step.x + 86, z: step.z + 52 }, -2, 'cheer']]; for (const [id, q, yaw, clip] of more) { s.folk[id].put(q, yaw).act(clip); s.folk[id].view!.hidden = false; s.folk[id].face = yaw; }
         s.memo.go = 0;

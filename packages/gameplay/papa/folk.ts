@@ -12,7 +12,7 @@ export const MOODS: Mood[] = ['calm', 'glad', 'sad', 'stern', 'shy', 'tired', 'a
 /** Someone who lives here: walks the lanes by themselves, stops to talk, shows what they feel. */
 export class Folk extends Actor<Play> {
   readonly type = 'folk'; readonly cat = Cat.Npc; readonly an: Animator; clip = 'idle'; private way: Vec3[] = []; private box: Push | null = null; private then: (() => void) | null = null; pace = 2; private stuck = 0;
-  /** What pressing the button does. */ talk: ((p: Play) => Line[]) | null = null; label = 'Talk'; reach = 66; mood: Mood = 'calm'; solid = true; watch = true; face: number | null = null; private speaking = false; private goal: Vec3 | null = null; done: ((p: Play) => void) | null = null; /** Every time a conversation with them ends. */ after: ((p: Play) => void) | null = null;
+  /** What pressing the button does. */ talk: ((p: Play) => Line[]) | null = null; label = 'Talk'; reach = 66; mood: Mood = 'calm'; solid = true; watch = true; /** Keep the present expression between conversations. */ kept = false; face: number | null = null; private speaking = false; private goal: Vec3 | null = null; done: ((p: Play) => void) | null = null; /** Every time a conversation with them ends. */ after: ((p: Play) => void) | null = null;
   constructor(readonly who: string, readonly name: string, pos: Vec3, yaw = 0, private nav: Nav | null = null, scale = 1) {
     super(pos, yaw); this.an = new Animator(HUMANOID, HUMAN.idle); this.an.frame = Math.abs(pos.x * 7 + pos.z * 3) % HUMAN.idle.len; this.focus = { range: 'talk', hostile: false, height: 50 * scale }; this.view = makeView('cast/' + who, { animator: this.an, scale, ch: { talk: 0, mood: 0 } }); this.always = true;
   }
@@ -24,8 +24,8 @@ export class Folk extends Actor<Play> {
   go(to: Vec3, pace = 2, then?: () => void) { this.goal = clone(to); this.pace = pace; this.then = then ?? null; this.way = this.nav?.path(this.pos, to) ?? [clone(to)]; if (!this.way.length) this.way = [clone(to)]; this.way[this.way.length - 1] = clone(to); this.stuck = 0; return this; }
   halt() { this.way = []; this.goal = null; this.then = null; }
   update(p: Play) {
-    const open = p.dialogue.open && p.dialogue.speaker === this; if (this.speaking && !open) { this.speaking = false; this.mood = 'calm'; const d = this.done; this.done = null; d?.(p); this.after?.(p); }
-    const line = open ? p.dialogue.line : null; if (line?.mood) this.mood = line.mood; const me = open && (!line?.who || line.who === this.name), to = yawTo(this.pos, p.player.pos), near = this.toPlayer < 200 && this.watch;
+    const open = p.dialogue.open && p.dialogue.speaker === this; if (this.speaking && !open) { this.speaking = false; if (!this.kept) this.mood = 'calm'; const d = this.done; this.done = null; d?.(p); this.after?.(p); }
+    const line = p.dialogue.line, me = !!line && (line.who === this.name || (open && !line.who)); if (me && line.mood) this.mood = line.mood; else if (open && line?.mood === 'sad') this.mood = 'sad'; if (!line && !this.kept) this.mood = 'calm'; const to = yawTo(this.pos, p.player.pos), near = this.toPlayer < 200 && this.watch;
     let ly = 0, lp = 0; if (near || open) { const d = angleDelta(this.yaw, to); if (Math.abs(d) < deg(110)) { ly = clamp(d, -1.05, 1.05); lp = clamp(Math.atan2(this.pos.y + 52 * (this.view!.scale ?? 1) - p.player.pos.y - 52, 60) * 0.7, -0.45, 0.45); } } this.look.yaw = easeTo(this.look.yaw, ly, 0.2, 0.15); this.look.pitch = easeTo(this.look.pitch, lp, 0.2, 0.1);
     if (this.box) { this.pos.x += this.box.shove.x; this.pos.z += this.box.shove.z; }
     if (this.way.length && !open && !p.dialogue.open) this.step(p); else { this.speed = stepTo(this.speed, 0, 0.5); if (!this.way.length || open) this.an.play(HUMAN[this.clip], { morph: 8 }); this.an.speed = 1; const want = open && !/^(sit|lie|pinned|cycle)/.test(this.clip) ? to : this.face; if (want !== null) this.yaw = turnTo(this.yaw, want, bin(900)); }

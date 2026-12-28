@@ -21,7 +21,7 @@ export interface SceneData {
   batches: Batch[]; solids: Solid[]; instances: Map<string, Instance[]>; lights: LightDef[]; water: (WaterVolume & { kind: 'lake' | 'sea' })[];
   terrain: TerrainDef | null; grass: { density: number; mask: (x: number, z: number) => number; bounds: [number, number, number, number]; tint: [string, string] } | null;
   spawns: Record<string, { pos: Vec3; yaw: number }>; actors: ((p: Play) => PlayActor | PlayActor[])[]; height: (x: number, z: number) => number;
-  far?: { kind: 'mountains' | 'none' }; /** Models that join later without being on stage at the start. */ preload?: string[]; /** Moving water along a line: a canal, a furrow. */ streams?: { pts: [number, number, number][]; half: number; speed?: number }[]; /** Walkable grid for villagers. */ nav?: import('@gameplay/papa/nav').Nav; onTick?: (p: Play) => void; decals: { x: number; y: number; z: number; w: number; d: number; yaw: number; kind: string }[];
+  far?: { kind: 'mountains' | 'none' }; /** Models that join later without being on stage at the start. */ preload?: string[]; /** Moving water along a line: a canal, a furrow. */ streams?: { pts: [number, number, number][]; half: number; speed?: number }[]; /** Walkable grid for villagers. */ nav?: import('@gameplay/papa/nav').Nav; /** Looping sounds that live at a place. */ beds?: import('@engine/audio/karwal').Bed[]; onTick?: (p: Play) => void; decals: { x: number; y: number; z: number; w: number; d: number; yaw: number; kind: string }[];
 }
 interface Opt { mat?: Mat; tint?: string | number[]; yaw?: number; bevel?: number; uv?: number; solid?: boolean | Partial<Surface>; ao?: number; pitch?: number; roll?: number }
 

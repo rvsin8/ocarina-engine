@@ -6,7 +6,7 @@ import type { Choice, Line, Mood } from '../interactions/dialogue';
 import { told, toast } from '../quest';
 import type { SaveData } from '../inventory/save';
 import type { SceneBuilder } from '@world/scenes/builder';
-import { Folk } from './folk';
+import { Folk, MOODS } from './folk';
 import type { Nav } from './nav';
 import type { Panel } from './panel';
 import { Papa, freshPapa } from './state';
@@ -62,7 +62,8 @@ export class Stage extends Actor<Play> {
   prop<T extends Actor<Play>>(k: string, a: T): T { this.props[k] = a; this.p.actors.add(a); return a; }
   /** Continue on foot, or be there already when the game was loaded here. */
   bring(f: Folk, to: Vec3, yaw: number | null = null, clip = 'idle', pace = 2) { f.face = yaw; f.view!.hidden = false; f.clip = clip; if (this.cold) f.put(to, yaw ?? f.yaw).act(clip); else if (distXZ(f.pos, to) > 6) f.go(to, pace); else f.act(clip); return f; }
-  say(lines: Line[], who?: Folk, then?: () => void) { if (who) who.say(this.p, lines, then); else { this.p.player.script('idle', this.p.player.yaw, 'talk'); this.p.dialogue.start(lines, null, () => { this.p.player.release(); then?.(); }); } }
+  say(lines: Line[], who?: Folk, then?: () => void) { if (this.flash?.p.kind === 'card') { this.held = () => this.say(lines, who, then); return; } if (who) who.say(this.p, lines, then); else { this.p.player.script('idle', this.p.player.yaw, 'talk'); this.p.dialogue.start(lines, null, () => { this.p.player.release(); then?.(); }); } }
+  /** Words wait until the chapter's title has gone. */ private held: (() => void) | null = null;
   note(text: string, sub?: string) { toast(this.p, text, sub, 'sparrow'); }
   near(q: { x: number; z: number }, r = 60) { return distXZ(this.p.player.pos, q as Vec3) < r; }
   /** A painted page of the album. */
@@ -80,14 +81,15 @@ export class Stage extends Actor<Play> {
     if (q.ch > 8 || !CHAPTERS[q.ch - 1]) { this.p.saveQuiet?.(); this.p.goTo('k-lohri', 'after'); this.idx = -2; return; } const b = CHAPTERS[q.ch - 1].beats[q.beat]; if (b.scene !== this.scene || fresh) { this.p.saveQuiet?.(); this.p.goTo(b.scene, b.id); this.idx = -2; return; } this.idx = q.beat; this.begin(false);
   }
   update(p: Play) {
-    this.pos = { ...p.player.pos }; live = this;
+    this.pos = { ...p.player.pos }; live = this; { const l = p.dialogue.line, v = p.player.view!, me = !!l?.face && v.model === 'cast/' + l.face; v.ch.talk = me && !p.dialogue.complete ? 1 : 0; v.ch.mood = me && l?.mood ? Math.max(0, MOODS.indexOf(l.mood)) : 0; }
     if (this.idx === -1) { this.extra?.(this); this.idx = this.papa.ch > 8 ? -3 : this.papa.beat; if (this.beat && this.beat.scene === this.scene) { if (this.idx === 0 && !this.has(`in:${this.papa.ch}.${this.beat.id}`)) this.show({ kind: 'card', ch: this.papa.ch, left: 96 }); this.begin(true); } else if (this.idx >= 0) { const b = this.beat; if (b) p.goTo(b.scene, b.id); this.idx = -2; } }
-    if (this.flash) { if (--this.flash.p.left <= 0) { if (p.panel === this.flash.p) p.panel = null; this.flash = null; } else if (!p.panel) p.panel = this.flash.p; }
+    if (this.flash) { if (--this.flash.p.left <= 0 || (this.flash.p.kind === 'card' && this.flash.p.left < 80 && p.input.pressed & Btn.Action)) { if (p.panel === this.flash.p) p.panel = null; this.flash = null; const h = this.held; this.held = null; h?.(); } else if (!p.panel) p.panel = this.flash.p; }
+    if (this.held) { p.input = { ...p.input, x: 0, y: 0, mag: 0, pressed: 0, held: 0 }; this.action = null; return; }
     const raw = p.input; if (p.dialogue.open) { this.action = null; return; }
     this.t++;
     const b = this.beat; if (b && !this.finished) b.tick?.(this); if (b && !p.dialogue.open && (this.finished || b.done?.(this))) { this.advance(); return; }
     this.action = null; if (!p.dialogue.open && !this.mode) for (const f of this.actions) { const o = f(); if (o && (!this.action || o.priority > this.action.priority)) this.action = o; }
-    if (this.mode) { const m = this.mode; p.input = { ...raw, x: 0, y: 0, mag: 0, held: 0, pressed: 0, released: 0 }; m.update(raw, this); p.hint = this.mode?.hint ?? ''; return; } p.hint = '';
+    if (this.mode) { const m = this.mode; p.input = { ...raw, x: 0, y: 0, mag: 0, held: 0, pressed: 0, released: 0 }; m.update(raw, this); p.hint = this.mode?.hint ?? ''; return; } p.hint = null;
     if (raw.pressed & Btn.Recenter && (b?.at || b?.call)) this.call();
     this.flight(); let any = !!this.action; if (!any && raw.pressed & Btn.Action) for (const a of p.actors.all()) if (a !== this && a.offer && !a.dead && a.offer(p)) { any = true; break; }
     const ok = Btn.Recenter | this.allow | (any ? Btn.Action : 0); p.input = { ...raw, mag: Math.min(this.pace, raw.mag), pressed: raw.pressed & ok, held: raw.held & ok };

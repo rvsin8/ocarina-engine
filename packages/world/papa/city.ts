@@ -12,7 +12,7 @@ export const C = (e: number, n: number, y = 0): Vec3 => ({ x: e * M, y, z: -n * 
 /** A kerb a third of the way along a block, on the side the traffic keeps to. */
 export const kerb = (i: number, j: number, along: 'e' | 'n', t = 0.5): Vec3 => { const [e, n] = cross(i, j); return along === 'e' ? C(e + BX * t, n - 3.4) : C(e + 3.4, n + BZ * t); };
 export const TEA = kerb(3, 2, 'e', 0.5), GARAGE = kerb(0, 0, 'n', 0.42), RIVER = kerb(0, 4, 'n', 0.5);
-export const night: Env = { sky: 'dusk', pal: ['#0c1030', '#2a2a54', '#8c5c66', '#ffbd90', '#6d4e6a', '#1e1d3e', 1], clouds: 0.5, sun: { az: -1.0, el: 0.32, color: '#8fa4e8', power: 0.8 }, ambient: { sky: '#7d8fd0', ground: '#6a5466', power: 1.0 }, fog: { color: '#4a4a6e', sun: '#b0708a', near: 420, far: 5200 }, exposure: 1.26, music: 'city', ambience: 'night', wind: 0.4 };
+export const night: Env = { sky: 'dusk', pal: ['#0c1030', '#2a2a54', '#8c5c66', '#ffbd90', '#6d4e6a', '#1e1d3e', 1], clouds: 0.5, sun: { az: -1.0, el: 0.32, color: '#8fa4e8', power: 0.8 }, ambient: { sky: '#7d8fd0', ground: '#6a5466', power: 1.0 }, fog: { color: '#4a4a6e', sun: '#b0708a', near: 420, far: 5200 }, exposure: 1.26, music: 'city', ambience: 'street', wind: 0.4 };
 export interface City { b: SceneBuilder; nav: Nav }
 export function city(seed = 19): City {
   const b = new SceneBuilder(seed), r = b.rng, X = (NX / 2 + 0.6) * BX * M, Z = (NZ / 2 + 0.6) * BZ * M, nav = new Nav(-X, -Z, X, Z, 40);
@@ -63,4 +63,4 @@ export function room(): SceneBuilder {
   b.box(142, 58, 40, 8, 26, 17, { mat: 'paint', tint: '#23262b', bevel: 2, solid: false }); b.box(136, 62, 40, 6, 20, 6, { mat: 'dark', bevel: 2, solid: false }); b.light(40, 104, 20, '#ffd9a0', 1.6, 340);
   b.spawn('door', 30, 0, 80, Math.PI); return b;
 }
-export const roomEnv: Env = { sky: 'cave', sun: { az: 0.6, el: 0.9, color: '#ffd8a6', power: 0.9 }, ambient: { sky: '#8f97c0', ground: '#7a5a4a', power: 0.95 }, fog: { color: '#2b2a38', sun: '#2b2a38', near: 900, far: 3000 }, exposure: 1.2, music: 'memory', ambience: 'night' };
+export const roomEnv: Env = { sky: 'cave', sun: { az: 0.6, el: 0.9, color: '#ffd8a6', power: 0.9 }, ambient: { sky: '#8f97c0', ground: '#7a5a4a', power: 0.95 }, fog: { color: '#2b2a38', sun: '#2b2a38', near: 900, far: 3000 }, exposure: 1.2, music: 'memory', ambience: 'street' };

@@ -1,0 +1,21 @@
+import { useEffect, useRef } from 'react';
+import { Btn } from '@engine/input/input';
+import type { Session } from '@web/lib/session';
+import { useUI } from '@web/lib/store';
+
+/** Thumb stick on the left, the view on the right, and only the buttons this moment has a use for. Every finger is tracked by its own id, so walking, looking and pressing can all happen at once. */
+export function TouchPad({ session }: { session: Session }) {
+  const h = useUI((s) => s.hud), talk = useUI((s) => s.talk), stick = useRef<HTMLDivElement>(null), knob = useRef<HTMLSpanElement>(null), ids = useRef({ stick: -1, look: -1, x: 0, y: 0, held: new Map<number, number>() });
+  const t = session.touch; useEffect(() => { const clear = () => { t.clear(); ids.current.stick = ids.current.look = -1; ids.current.held.clear(); if (knob.current) knob.current.style.transform = ''; }, hide = () => { if (document.hidden) clear(); }; window.addEventListener('blur', clear); document.addEventListener('visibilitychange', hide); return () => { clear(); window.removeEventListener('blur', clear); document.removeEventListener('visibilitychange', hide); }; }, [t]);
+  const grab = (e: React.PointerEvent) => { e.preventDefault(); e.stopPropagation(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } session.audio.unlock(); };
+  const axis = (e: React.PointerEvent) => { const r = stick.current!.getBoundingClientRect(), reach = r.width * 0.34; let x = (e.clientX - r.x - r.width / 2) / reach, y = (e.clientY - r.y - r.height / 2) / reach; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } if (knob.current) knob.current.style.transform = `translate(${x * reach}px, ${y * reach}px)`; const k = Math.min(1, m), g = k ? Math.max(0, (k - 0.12) / 0.88) / k : 0; t.stickX = x * g; t.stickY = -y * g; };
+  const letGo = (e: React.PointerEvent) => { const q = ids.current; if (e.pointerId === q.stick) { q.stick = -1; t.stickX = t.stickY = 0; if (knob.current) knob.current.style.transform = ''; } if (e.pointerId === q.look) q.look = -1; const b = q.held.get(e.pointerId); if (b) { q.held.delete(e.pointerId); if (![...q.held.values()].includes(b)) t.setButton(b, false); } };
+  const button = (b: number, label: string, cls = '') => <button className={cls} onPointerDown={(e) => { grab(e); ids.current.held.set(e.pointerId, b); t.setButton(b, true); }} onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo}>{label}</button>;
+  const story = h.story, wheel = h.panel?.kind === 'cab', bike = story && h.riding;
+  return <div className="touch" data-testid="touch">
+    <div className="look" aria-hidden="true" onPointerDown={(e) => { grab(e); if (talk) { session.press(); return; } if (ids.current.look >= 0) return; Object.assign(ids.current, { look: e.pointerId, x: e.clientX, y: e.clientY }); }} onPointerMove={(e) => { const q = ids.current; if (e.pointerId !== q.look) return; t.look(-(e.clientX - q.x) * 0.006, (e.clientY - q.y) * 0.006); q.x = e.clientX; q.y = e.clientY; }} onPointerUp={letGo} onPointerCancel={letGo} />
+    <div ref={stick} className="stick" role="group" aria-label="Move" onPointerDown={(e) => { grab(e); if (ids.current.stick >= 0) return; ids.current.stick = e.pointerId; axis(e); }} onPointerMove={(e) => { if (e.pointerId === ids.current.stick) axis(e); }} onPointerUp={letGo} onPointerCancel={letGo}><span ref={knob} /></div>
+    {!talk && <div className="thumbs" data-story={story}>{story ? <>{(wheel || bike) && button(Btn.Attack, wheel ? 'Horn' : 'Bell')}{!wheel && !bike && button(Btn.Recenter, 'Whistle')}{button(Btn.Action, h.prompt || (h.panel && ['beat', 'cricket', 'bout', 'cook', 'book', 'end'].includes(h.panel.kind) ? 'Press' : 'Act'), h.prompt || (h.panel && h.panel.kind !== 'cab' && h.panel.kind !== 'day' && h.panel.kind !== 'carry') ? 'main live' : 'main')}</> : <>{button(Btn.Guard, 'Guard')}{button(Btn.Attack, 'Attack')}{button(Btn.Target, 'Target')}{button(Btn.Item, 'Item')}{button(Btn.Recenter, 'Centre')}{button(Btn.Action, h.prompt || 'Roll', 'main live')}</>}</div>}
+    <button className="menu-key" onClick={() => session.pause()}>Menu</button>
+  </div>;
+}

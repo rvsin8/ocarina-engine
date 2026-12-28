@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { FACE_PARS, FACE_VERTEX, findFace, type Face } from './face';
 import { patch } from './look';
 
-export interface Model { scene: THREE.Object3D; height: number; extras: Record<string, unknown> }
+export interface Model { face?: Omit<Face, 'uFace'> | null; scene: THREE.Object3D; height: number; extras: Record<string, unknown> }
 /** Loads and caches models and textures. Everything resolves against one base path so the build can live anywhere. */
 export class Assets {
   private gltf = new GLTFLoader(); private tex = new THREE.TextureLoader(); private models = new Map<string, Promise<Model>>(); private done = new Map<string, Model>(); private textures = new Map<string, THREE.Texture>();
@@ -18,15 +19,15 @@ export class Assets {
     let p = this.models.get(id); if (p) return p; this.pending++;
     p = this.gltf.loadAsync(this.resolve(`models/${id}.glb`)).then((g) => {
       const people = id.startsWith('cast/'); g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const s = m.material as THREE.MeshStandardMaterial; for (const t of [s.map, s.normalMap, s.roughnessMap]) if (t) t.anisotropy = this.aniso; s.envMapIntensity = people ? 0.55 : 0.9; m.castShadow = m.receiveShadow = true; });
-      const e = (g.parser.json.extras ?? g.parser.json.asset?.extras ?? {}) as Record<string, unknown>, out = { scene: g.scene, height: (e.height as number) ?? 1.7, extras: e }; this.loaded++; this.done.set(id, out); return out;
+      const e = (g.parser.json.extras ?? g.parser.json.asset?.extras ?? {}) as Record<string, unknown>, out = { scene: g.scene, height: (e.height as number) ?? 1.7, extras: e, face: people ? findFace(g.scene) : null }; this.loaded++; this.done.set(id, out); return out;
     }).catch((cause: unknown) => {
       this.loaded++; this.failed.push(id); throw new Error(`Model ${id}: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
     }); this.models.set(id, p); return p;
   }
   ready(id: string) { return this.done.get(id) ?? null; }
   /** Independent copy with its own skeleton and its own effect uniforms. */
-  instance(m: Model, rim = 0.2): { root: THREE.Object3D; mats: THREE.MeshStandardMaterial[] } {
-    const root = SkeletonUtils.clone(m.scene), mats: THREE.MeshStandardMaterial[] = []; root.traverse((o) => { const x = o as THREE.Mesh; if (!x.isMesh) return; const s = x.material as THREE.MeshStandardMaterial, c = patch(s.clone(), { fx: true, rim, wrap: 0.3, key: 'actor' }); x.material = c; mats.push(c); });
+  instance(m: Model, rim = 0.2, face?: THREE.Vector4): { root: THREE.Object3D; mats: THREE.MeshStandardMaterial[] } {
+    const root = SkeletonUtils.clone(m.scene), mats: THREE.MeshStandardMaterial[] = []; root.traverse((o) => { const x = o as THREE.Mesh; if (!x.isMesh) return; const s = x.material as THREE.MeshStandardMaterial, c = patch(s.clone(), { fx: true, rim, wrap: 0.3, key: 'actor', ...(face && m.face && (o as THREE.SkinnedMesh).isSkinnedMesh ? { vpars: FACE_PARS, vertex: FACE_VERTEX, extra: { ...m.face, uFace: { value: face } } } : {}) }); x.material = c; mats.push(c); });
     return { root, mats };
   }
 }

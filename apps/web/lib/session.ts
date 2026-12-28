@@ -5,16 +5,18 @@ import type { Actor } from '@engine/core/actor';
 import { Cat } from '@engine/core/actor';
 import { AudioEngine } from '@engine/audio/audio';
 import { DeviceInput } from '@engine/input/devices';
-import { InputLatch, neutralInput } from '@engine/input/input';
+import { Btn, InputLatch, makeInput, neutralInput } from '@engine/input/input';
 import { Assets } from '@engine/rendering/assets';
 import { AutoQuality, QUALITY, QualityId } from '@engine/rendering/quality';
 import { WorldRenderer } from '@engine/rendering/world-renderer';
 import { Game } from '@gameplay/game';
 import { Inventory, KV, MemoryStore, SaveData, SaveStore, newCampaign, newSave } from '@gameplay/inventory/save';
-import { mend } from '@gameplay/papa/stage';
+import { CHAPTERS, beatOf, mend } from '@gameplay/papa/stage';
 import { eatSnack } from '@gameplay/interactions/items';
 import { objective } from '@gameplay/quest';
 import { SCENES } from '@world/scenes';
+import { AKHARA } from '@world/papa/common';
+import { photo } from './memories';
 import { Hud, Settings, loadSettings, saveSettings, useUI } from './store';
 
 export const SLOTS = 3;
@@ -22,18 +24,20 @@ const ui = () => useUI.getState();
 function storage(): KV { try { localStorage.setItem('ocarina-engine/probe', '1'); localStorage.removeItem('ocarina-engine/probe'); return localStorage; } catch { return new MemoryStore(); } }
 
 /** Joins simulation, renderer, sound and devices. React shows the menus; this class runs the game. */
+const QUIET: never[] = [];
 export class Session {
-  game!: Game; world: WorldRenderer | null = null; readonly audio = new AudioEngine(); readonly latch = new InputLatch(); input: DeviceInput | null = null; readonly store = new SaveStore(storage()); assets!: Assets;
+  game!: Game; world: WorldRenderer | null = null; readonly audio = new AudioEngine(); readonly latch = new InputLatch(); /** Thumbs. Kept apart from keys and pads so neither can cancel the other. */ readonly touch = new InputLatch(); private photo: string | null = null; input: DeviceInput | null = null; readonly store = new SaveStore(storage()); assets!: Assets;
   /** Per-frame DOM work (reticle, labels) that would be wasteful as React state. */ readonly hooks = new Set<(s: Session) => void>(); curtain: HTMLElement | null = null;
   /** Free camera for screenshots and debugging. */ shot: WorldRenderer['view'] = null;
   fps = 60; frameMs = 16; worst = 16; private autoQuality = new AutoQuality(); private alpha = 1; private toastId = 0; private veil = 1; private canvas: HTMLCanvasElement | null = null; private wasLocked = false; private off: (() => void)[] = []; private hudKey = ''; private sceneSeen = ''; private frames = 0;
+  /** For review tools: the running story, so a script can read where it is without a second copy of the game. */ readonly story = { CHAPTERS, beatOf };
   readonly query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search || location.hash.slice(1));
 
   static async create(): Promise<Session> { await RAPIER.init(); return new Session(); }
   private constructor() { const s = loadSettings(); ui().set({ settings: s }); this.audio.vol.music = s.music; this.audio.vol.sfx = s.sfx; this.demo(); }
 
   /** A quiet copy of the village that plays behind the menus. */
-  private demo() { this.game = new Game(SCENES, newSave()); }
+  private demo() { const s = newCampaign(); s.papa!.ch = 9; s.spawn = 'after'; this.game = new Game(SCENES, mend(s, SCENES)); }
   attach(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera) {
     const q = this.pickQuality(); this.assets = new Assets(process.env.NEXT_PUBLIC_BASE ?? '.', gl.capabilities.getMaxAnisotropy()); this.world = new WorldRenderer(gl, scene, cam, this.assets, QUALITY[q]); this.world.onBuild = () => { this.art?.dispose(); this.art = null; this.artFor = ''; }; ui().set({ quality: q }); this.canvas = gl.domElement;
     this.input = new DeviceInput(this.latch, gl.domElement, { mouseSensitivity: 1, invertY: false, padLook: 1.4 }, () => ui().screen === 'play'); this.applySettings();
@@ -49,19 +53,25 @@ export class Session {
   // ------------------------------------------------------------ flow
   slots(): (SaveData | null)[] { return Array.from({ length: SLOTS }, (_, i) => this.store.read(i)); }
   /** Stand the hero in the square, where the journeys menu looks. */
-  pose() { const p = this.game.player, at = { x: 150, y: 0, z: -330 }; if (Math.hypot(p.pos.x - at.x, p.pos.z - at.z) > 5) p.teleport({ ...at, y: this.game.scene.height(at.x, at.z) + 2 }, Math.PI * 0.94); }
-  start(save: SaveData, slot: number, persist = true) { this.game = new Game(SCENES, save, persist ? this.store : null, slot); if (persist) this.game.saveQuiet(); this.veil = 1; this.applySettings(); this.latch.clear(); ui().set({ screen: 'play', slot, toasts: [], talk: null, banner: null }); this.sceneSeen = ''; }
+  pose() { if (this.game.sceneId !== 'village') return; const p = this.game.player, at = { x: 150, y: 0, z: -330 }; if (Math.hypot(p.pos.x - at.x, p.pos.z - at.z) > 5) p.teleport({ ...at, y: this.game.scene.height(at.x, at.z) + 2 }, Math.PI * 0.94); }
+  start(save: SaveData, slot: number, persist = true) { this.game = new Game(SCENES, mend(save, SCENES), persist ? this.store : null, slot); if (persist) this.game.saveQuiet(); this.veil = 1; this.applySettings(); this.latch.clear(); this.touch.clear(); ui().set({ screen: 'play', slot, toasts: [], talk: null, banner: null }); this.sceneSeen = ''; }
   pause() { if (this.game.phase !== 'play') return; this.game.paused = true; this.input?.release(); if (document.pointerLockElement) document.exitPointerLock(); this.wasLocked = false; ui().set({ screen: 'pause' }); this.audio.play('ui.ok'); }
   resume() { this.game.paused = false; this.latch.clear(); ui().set({ screen: 'play' }); this.audio.play('ui.move'); this.capture(); }
-  capture() { try { void Promise.resolve(this.canvas?.requestPointerLock()).catch(() => {}); } catch { /* embedded page */ } }
+  /** One press of the main button, from a tap on what is being said. */ press() { this.touch.setButton(Btn.Action, true); this.touch.setButton(Btn.Action, false); }
+  choose(i: number) { const d = this.game.dialogue; if (!d.complete || !d.line?.choices) { this.press(); return; } d.pick(i); this.press(); }
+  private hands() { const a = this.latch.consume(), b = this.touch.consume(); if (!b.mag && !b.held && !b.pressed && !b.released && !b.lookX && !b.lookY) return a; const f = makeInput(b.mag ? b.x : a.x, b.mag ? b.y : a.y); return { ...f, held: a.held | b.held, pressed: a.pressed | b.pressed, released: a.released | b.released, lookX: a.lookX + b.lookX, lookY: a.lookY + b.lookY }; }
+  private wantsTouch() { const t = ui().settings.touch; return t === 'on' || (t === 'auto' && typeof matchMedia !== 'undefined' && matchMedia('(any-pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches); }
+  capture() { if (ui().touch) return; try { void Promise.resolve(this.canvas?.requestPointerLock()).catch(() => {}); } catch { /* embedded page */ } }
   save() { const ok = this.game.saveGame(); if (!ok) this.toast('Could not save', 'This browser is blocking storage'); return ok; }
   retry() { this.game.respawn(); ui().set({ screen: 'play' }); this.capture(); }
-  quit() { if (this.game.store) this.game.saveQuiet(); this.demo(); this.veil = 1; this.audio.music(null); ui().set({ screen: 'title', talk: null, toasts: [], banner: null }); }
+  quit() { this.audio.place(QUIET); if (this.game.store) this.game.saveQuiet(); this.demo(); this.veil = 1; this.audio.music(null); ui().set({ screen: 'title', talk: null, toasts: [], banner: null }); }
   useSnack() { this.game.paused = false; const ok = eatSnack(this.game); this.game.paused = true; for (const e of this.game.events.drain()) if (e.t === 'sfx') this.audio.play(e.id); this.pushHud(); return ok; }
   equip() { Inventory.cycle(this.game.save); this.pushHud(); }
   setSettings(p: Partial<Settings>) { const s = { ...ui().settings, ...p }; ui().set({ settings: s }); saveSettings(s); this.applySettings(); if (p.quality) { this.autoQuality.reset(); this.setQuality(p.quality === 'auto' ? 'low' : p.quality); } }
   private setQuality(q: QualityId) { if (ui().quality === q) return; ui().set({ quality: q }); try { this.world?.setQuality(QUALITY[q], this.game); } catch (e) { ui().set({ screen: 'error', error: e instanceof Error ? e.message : String(e) }); } }
-  private applySettings() { const s = ui().settings; if (this.query.get('q') === 'probe') this.game.loop.maxCatchUp = 2; /* scripted hands cannot steer four ticks per frame */ if (this.input) Object.assign(this.input.settings, { mouseSensitivity: s.sensitivity, invertY: s.invertY }); this.game.player.lock.mode = s.lockMode; this.game.camera.assist = s.assist; Object.assign(this.audio.vol, { music: s.music, sfx: s.sfx }); this.audio.apply(); }
+  private applySettings() { const s = ui().settings; if (this.query.get('q') === 'probe') this.game.loop.maxCatchUp = 2; /* scripted hands cannot steer four ticks per frame */ if (this.input) Object.assign(this.input.settings, { mouseSensitivity: s.sensitivity, invertY: s.invertY }); this.game.player.lock.mode = s.lockMode; this.game.camera.assist = s.assist; Object.assign(this.audio.vol, { music: s.music, sfx: s.sfx }); this.audio.apply(); ui().set({ touch: this.wantsTouch() }); if (typeof document !== 'undefined') document.documentElement.dataset.calm = String(s.calm); }
+  /** Keep what the lens was pointed at. Read straight after drawing, while the frame is still there. */
+  private develop() { const id = this.photo!, c = this.canvas; this.photo = null; if (!c) return; try { const o = document.createElement('canvas'), x = o.getContext('2d')!; o.width = 600; o.height = 400; const s = Math.max(600 / c.width, 400 / c.height), w = c.width * s, h = c.height * s; x.drawImage(c, (600 - w) / 2, (400 - h) / 2, w, h); photo.put(ui().slot, id, o.toDataURL('image/webp', 0.82)); } catch { /* the staged print is used instead */ } }
   toast(text: string, sub?: string, icon?: string) { const id = ++this.toastId; ui().set({ toasts: [...ui().toasts.slice(-2), { id, text, sub, icon }] }); window.setTimeout(() => ui().set({ toasts: ui().toasts.filter((t) => t.id !== id) }), 4200); }
 
   // ------------------------------------------------------------ art
@@ -75,34 +85,36 @@ export class Session {
   // ------------------------------------------------------------ frame
   frame(dt: number) {
     const w = this.world, g = this.game; if (!w) return; const real = dt; dt = Math.min(dt, 0.25); this.frames++; this.frameMs += (real * 1000 - this.frameMs) * 0.08; this.worst = Math.max(this.worst * 0.985, real * 1000); this.fps = 1000 / this.frameMs;
-    const screen = ui().screen, live = screen === 'play', menu = screen === 'title' || screen === 'slots'; this.input?.poll(dt); g.camera.follow = this.input?.lastDevice === 'pad' ? 1 : FOLLOW_KEYS; if (w.ready || !live) this.alpha = g.frame(dt, live ? () => this.latch.consume() : neutralInput); w.view = this.shot ?? (menu ? this.menuShot : null); for (const e of g.events.drain()) this.event(e as never, menu, w);
-    this.paint(dt); w.render(g, this.alpha, dt, live && w.ready ? this.latch.pendingLook : { x: 0, y: 0 }, menu);
+    const screen = ui().screen, live = screen === 'play', menu = screen === 'title' || screen === 'slots'; this.input?.poll(dt); g.camera.follow = this.input?.lastDevice === 'pad' ? 1 : FOLLOW_KEYS; if (w.ready || !live) this.alpha = g.frame(dt, live ? () => this.hands() : neutralInput); w.view = this.shot ?? (menu ? this.menuShot : null); for (const e of g.events.drain()) this.event(e as never, menu, w);
+    this.paint(dt); w.render(g, this.alpha, dt, live && w.ready ? { x: this.latch.pendingLook.x + this.touch.pendingLook.x, y: this.latch.pendingLook.y + this.touch.pendingLook.y } : { x: 0, y: 0 }, menu); if (this.photo) this.develop();
     if (w.warmup.phase === 'failed') { ui().set({ screen: 'error', error: w.warmup.error }); return; }
     const status = w.warmup.phase === 'assets' ? `Loading scene assets (${this.assets.loaded}/${this.assets.pending} requests settled)` : w.warmup.phase === 'frames' ? 'Preparing the first frames…' : menu && this.assets.loaded < this.assets.pending ? 'The village is gathering…' : '';
     if (ui().loadStatus !== status) ui().set({ loadStatus: status });
-    const c = w.camera; if (live) { c.getWorldDirection(D); this.audio.listener(c.position, Math.atan2(D.x, D.z)); }
+    const c = w.camera; if (live) { c.getWorldDirection(D); this.audio.place(this.game.scene.beds ?? QUIET); this.audio.listener(c.position, Math.atan2(D.x, D.z)); }
     const want = Math.max(g.fade, w.ready ? 0 : 1); this.veil = want >= 1 ? 1 : want > this.veil ? want : Math.max(want, this.veil - dt * 2.4); if (this.curtain) { this.curtain.style.opacity = this.veil.toFixed(3); this.curtain.dataset.wait = String(!w.ready); }
-    if (live) { this.pushHud(); if (g.phase === 'dead') { this.latch.clear(); if (document.pointerLockElement) document.exitPointerLock(); this.wasLocked = false; ui().set({ screen: 'dead' }); } if (w.ready) this.adapt(real); if (this.sceneSeen !== g.sceneId && w.ready && g.phase !== 'fadeOut') { this.sceneSeen = g.sceneId; ui().set({ banner: { id: ++this.toastId, text: g.scene.name } }); } }
+    if (live) { this.pushHud(); if (g.phase === 'dead') { this.latch.clear(); if (document.pointerLockElement) document.exitPointerLock(); this.wasLocked = false; ui().set({ screen: 'dead' }); } if (w.ready) this.adapt(real); if (this.sceneSeen !== g.sceneId && w.ready && g.phase !== 'fadeOut') { this.sceneSeen = g.sceneId; if (g.sceneId === 'gate-court' && g.save.papa?.ch === 3 && !g.save.papa.back) ui().set({ banner: { id: ++this.toastId, text: 'chapter:3' } }); else if (!g.sceneId.startsWith('k-')) ui().set({ banner: { id: ++this.toastId, text: g.scene.name } }); } }
     for (const h of this.hooks) h(this);
   }
   private event(e: { t: string; id: string; pos?: never; gain?: number; pitch?: number; text: string; sub?: string; icon?: string }, menu: boolean, w: WorldRenderer) {
     switch (e.t) {
       case 'fx': w.handle([e as never]); break; case 'sfx': if (!menu) this.audio.play(e.id, e.pos, e.gain, e.pitch); break;
       case 'music': this.audio.music(menu ? 'title' : e.id); this.audio.wet = this.game.scene.env.ambience === 'cave' ? 0.42 : 0.16; this.audio.apply(); this.audio.ambience(this.game.scene.env.ambience); break;
-      case 'toast': if (!menu) this.toast(e.text, e.sub, e.icon); break; case 'saved': if (this.frames > 60 && !menu) this.toast('Progress saved', undefined, 'sun'); break; case 'victory': if (!menu) { if (document.pointerLockElement) { this.wasLocked = false; document.exitPointerLock(); } this.input?.release(); ui().set({ screen: 'victory' }); } break;
+      case 'photo': this.photo = e.id; break;
+      case 'toast': if (!menu) this.toast(e.text, e.sub, e.icon); break; case 'saved': if (this.frames > 60 && !menu && !this.game.sceneId.startsWith('k-')) this.toast('Progress saved', undefined, 'sun'); break; case 'victory': if (!menu) { if (document.pointerLockElement) { this.wasLocked = false; document.exitPointerLock(); } this.input?.release(); ui().set({ screen: 'victory' }); } break;
     }
   }
   private menuShot = (t: number) => {
+    if (this.game.sceneId === 'k-lohri') { const q = AKHARA, a = 0.62 + Math.sin(t * 0.05) * (ui().settings.calm ? 0 : 0.10), port = (this.world?.camera.aspect ?? 1.7) < 1; return { eye: { x: q.x + Math.sin(a) * (port ? 420 : 300), y: q.y + (port ? 92 : 62), z: q.z + Math.cos(a) * (port ? 420 : 300) }, at: { x: q.x - Math.cos(a) * (port ? 0 : 88), y: q.y + (port ? 20 : 66), z: q.z + Math.sin(a) * (port ? 0 : 88) }, fov: port ? 44 : 40, roll: 0 }; }
     const p = this.game.player.pos; if (ui().screen === 'slots') { const y = this.game.player.yaw, wide = (this.world?.camera.aspect ?? 1.7) > 1.1, s = wide ? -36 : 0; const f = { x: Math.sin(y), z: Math.cos(y) }, r = { x: Math.cos(y), z: -Math.sin(y) }; return { eye: { x: p.x + f.x * 150 + r.x * (s - 14), y: p.y + (wide ? 52 : 66), z: p.z + f.z * 150 + r.z * (s - 14) }, at: { x: p.x + r.x * s, y: p.y + (wide ? 33 : 12), z: p.z + r.z * s }, fov: 34, roll: 0 }; }
     const a = -0.55 + Math.sin(t * 0.045) * 0.55, d = 760; return { eye: { x: Math.sin(a) * -d, y: 210 + Math.sin(t * 0.06) * 24, z: -Math.cos(a) * d * 1.05 }, at: { x: 0, y: 165, z: 120 }, fov: 46, roll: 0 };
   };
   /** Earn richer graphics only during responsive gameplay, and fall back if needed. */
   private adapt(dt: number) { if (ui().settings.quality !== 'auto' || this.query.has('q')) return; const next = this.autoQuality.sample(ui().quality, dt); if (next) this.setQuality(next); }
   private pushHud() {
-    const g = this.game, s = g.save, p = g.player, boss = g.actors.in(Cat.Boss)[0] as (Actor<never> & { hp?: number; maxHp?: number; awake?: boolean }) | undefined;
-    const hud: Hud = { health: p.health, maxHealth: p.maxHealth, coins: s.coins, snacks: s.snacks, heartBits: s.heartBits, keys: s.keys.hollow ?? 0, bossKey: !!s.bossKey.hollow, item: s.equipped, items: s.items.join(), prompt: g.dialogue.open || g.cutscene ? '' : p.prompt, armed: p.armed, objective: objective(s), scene: g.scene.name, device: this.input?.lastDevice ?? 'kbm', boss: boss && boss.awake ? Math.max(0, (boss.hp ?? 0) / (boss.maxHp ?? 1)) : -1, cinematic: !!g.cutscene || g.camera.inShot };
+    const g = this.game, story = !!g.save.papa && !g.save.papa.back && (g.sceneId.startsWith('k-') || g.sceneId.startsWith('gate-')), s = g.save, p = g.player, boss = g.actors.in(Cat.Boss)[0] as (Actor<never> & { hp?: number; maxHp?: number; awake?: boolean }) | undefined;
+    const hud: Hud = { health: p.health, maxHealth: p.maxHealth, coins: s.coins, snacks: s.snacks, heartBits: s.heartBits, keys: s.keys.hollow ?? 0, bossKey: !!s.bossKey.hollow, item: s.equipped, items: s.items.join(), prompt: g.dialogue.open || g.cutscene ? '' : g.hint ?? p.prompt, story, panel: g.panel ? { ...g.panel } : null, riding: p.view?.model === 'cast/papa-boy' && p.state === 'scripted' && g.sceneId === 'k-then', armed: p.armed, objective: objective(s), scene: g.scene.name, device: this.input?.lastDevice ?? 'kbm', boss: boss && boss.awake ? Math.max(0, (boss.hp ?? 0) / (boss.maxHp ?? 1)) : -1, cinematic: !!g.cutscene || g.camera.inShot };
     const k = JSON.stringify(hud); if (k !== this.hudKey) { this.hudKey = k; ui().set({ hud }); }
-    const d = g.dialogue, l = d.line, t = ui().talk; if (!l) { if (t) ui().set({ talk: null }); } else { const shown = Math.floor(d.shown); if (!t || t.text !== l.text || t.shown !== shown || t.choice !== d.choice || t.done !== d.complete) ui().set({ talk: { who: l.who ?? '', text: l.text, shown, done: d.complete, choices: l.choices?.map((c) => c.label) ?? [], choice: d.choice } }); }
+    const d = g.dialogue, l = d.line, t = ui().talk; if (!l) { if (t) ui().set({ talk: null }); } else { const shown = Math.floor(d.shown); if (!t || t.text !== l.text || t.shown !== shown || t.choice !== d.choice || t.done !== d.complete) ui().set({ talk: { who: l.who ?? '', text: l.text, shown, done: d.complete, pa: l.pa ?? '', face: l.face ?? '', choices: l.choices?.map((c) => ({ label: c.label, pa: c.pa ?? '', shut: c.shut ?? '' })) ?? [], choice: d.choice } }); }
   }
   dispose() { this.off.forEach((f) => f()); this.input?.dispose(); this.audio.dispose(); this.world?.dispose(); }
 }
