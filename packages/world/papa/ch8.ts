@@ -7,7 +7,7 @@ import { Thing } from '@gameplay/papa/things';
 import { HOME, type Karwal } from '../karwal/village';
 import { SPARROW } from '../karwal/geo';
 import { charpai } from '../karwal/props';
-import { at, from, village } from './common';
+import { at, from, SCRATCH, scratched, village } from './common';
 import { W } from './people';
 
 const H = HOME, step = at(...H.step), COT = at(-211.2, -100.2), SEAT: Vec3 = { x: COT.x + 6, y: COT.y, z: COT.z }, BITTU = { name: 'Bittu', face: 'blue-polo-elder' };
@@ -96,7 +96,7 @@ export const ch8 = chapter({
       }, done: () => false },
   ],
 });
-export const last8: Record<string, SceneBuild> = { 'k-last': village('k-last', 'Karwal, night', 'now', 'last', (q) => (q.papa?.beat ? { model: 'son', pace: 60 } : { model: 'orange-turban-elder', pace: 48 }), (k: Karwal) => { const b = k.b; charpai(b, COT.x, COT.z, 0.2, COT.y, false); b.light(step.x + 14, 40, step.z + 8, '#ffb562', 1.7, 420, 0.1); for (const [x, z] of [[-60, -44], [60, -44], [60, 44], [-60, 44]]) b.box(COT.x + x, COT.y - 2, COT.z + z, 9, 7, 18, { mat: 'brick', tint: '#a8674b', bevel: 0.6, solid: false }); for (const q of [EAST, WEST]) b.light(q.x, 50, q.z, '#ffcf92', 0.8, 240); }, (s, { person }) => {
+export const last8: Record<string, SceneBuild> = { 'k-last': village('k-last', 'Karwal, night', 'now', 'last', (q) => (q.papa?.beat ? { model: 'son', pace: 60 } : { model: 'orange-turban-elder', pace: 48 }), (k: Karwal) => { const b = k.b; charpai(b, COT.x, COT.z, 0.2, COT.y, false); b.light(step.x + 14, 40, step.z + 8, '#ffb562', 1.7, 420, 0.1); for (const [x, z] of [[-60, -44], [60, -44], [60, 44], [-60, 44]]) b.box(COT.x + x, COT.y - 2, COT.z + z, 9, 7, 18, { mat: 'brick', tint: '#a8674b', bevel: 0.6, solid: false }); for (const q of [EAST, WEST]) b.light(q.x, 50, q.z, '#ffcf92', 0.8, 240); }, (s, { k, person }) => {
   person(W.papa, SEAT).view!.hidden = true; person(W.deepo, step, 1.57); person(W.mithi, at(-101, 27.4)); for (const w of [BITTU, W.banto, W.preet]) person(w, step).view!.hidden = true;
-  s.prop('fire', new Thing('bonfire', at(-36, -127))); s.prop('lamp', new Thing('ledge-lamp', { ...step, x: step.x - 34, y: 16, z: step.z + 54 })).view!.hidden = true; const w = at(...SPARROW[1]); s.prop('mark', new Thing('sparrow-mark', { ...w, y: 62 }, 0)); s.prop('mark2', new Thing('sparrow-mark', { ...w, y: 26 }, 0, { scale: 0.7, tag: { lamp: '1' } })); s.prop('mark3', new Thing('sparrow-mark', { ...at(-105.7, 24.4), y: 40 }, 0, { tag: { lit: '1' } }));
+  s.prop('fire', new Thing('bonfire', at(-36, -127))); s.prop('lamp', new Thing('ledge-lamp', { ...step, x: step.x - 34, y: 16, z: step.z + 54 })).view!.hidden = true; s.prop('mark', scratched(k.plots, ...SCRATCH, s.chose('mark') === 'low' ? 44 : 62)); s.prop('mark2', scratched(k.plots, ...SCRATCH, 20, { scale: 0.7, tag: { lamp: '1' } })); s.prop('mark3', scratched(k.plots, -105.7, 24.4, 40, { tag: { lit: '1' } }));
 }, ['son', 'orange-turban-elder']) };

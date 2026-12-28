@@ -1,0 +1,24 @@
+// Feeds a recording made by record.ts to the real page, one tick at a time, and photographs what a player would see.
+//   node tools/papa/film.mjs check run.json                         same ending in the browser as in Node?
+//   node tools/papa/film.mjs film run.json out.mp4 FROM TO TICKS_PER_FRAME [FPS] [WxH] [quality]      uninterrupted footage
+//   node tools/papa/film.mjs stills run.json outdir TICK,TICK,… [WxH] [quality]
+// The page draws with a software renderer here, so this is footage of the game, not a measure of its speed.
+import { launch } from '../preview/play.mjs'; import { readFile, mkdir } from 'node:fs/promises'; import { spawn } from 'node:child_process';
+const [, , mode, file, out, a, b, c, d, e, f] = process.argv, run = JSON.parse(await readFile(file)), film = mode === 'film', size = (film ? e : b) ?? '960x540', [w, h] = size.split('x').map(Number), q = (film ? f : c) ?? 'low';
+const k = await launch({ w, h }), { page } = k; page.setDefaultTimeout(0); await k.open(`?debug&q=${mode === 'check' ? 'probe' : q}`); await k.ready(300000); await page.evaluate(() => { window.game.realFrame = window.game.frame.bind(window.game); window.game.frame = () => {}; }); await page.click('[data-testid="begin"]');
+await page.evaluate(({ tape }) => {
+  const s = window.game, draw = s.realFrame, film = (window.film = { at: 0, go: 0, tape, s }); const inp = (r) => ({ x: r[0], y: r[1], mag: r[2], angle: r[3], held: r[4], pressed: r[5], released: r[6], lookX: r[7], lookY: r[8] }), none = inp([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  film.tick = (n) => { const g = s.game; for (let i = 0; i < n; i++) { g.camera.follow = 0.6; g.step(film.at < tape.length ? inp(tape[film.at]) : none); film.at++; } };
+  // The drawing loop is ours: it shows the state between two ticks exactly as it stands, and never advances the game itself.
+  film.draw = (dt) => { const g = s.game, was = g.frame; g.frame = () => 1; s.adapt = () => {}; try { draw(dt); } finally { g.frame = was; } };
+  film.ff = (to) => { while (film.at < to) { film.tick(Math.min(200, to - film.at)); if (film.at < to - 400) s.game.events.drain(); } };
+}, { tape: run.tape });
+const settle = async () => { for (let i = 0; i < 400; i++) { const ok = await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => { window.film.draw(0.1); r(window.game.world.ready && !window.game.artBusy); }))); if (ok && i > 3) return; await page.waitForTimeout(30); } };
+if (mode === 'check') { const end = await page.evaluate((n) => { window.film.ff(n); const g = window.game.game, p = g.player.pos; return { ch: g.save.papa.ch, scene: g.sceneId, bits: [...g.save.papa.bits].sort().join(','), x: +p.x.toFixed(3), z: +p.z.toFixed(3) }; }, run.ticks), same = JSON.stringify(end) === JSON.stringify(run.end); console.log(same ? `same ending after ${run.ticks} ticks` : `DIFFERENT\n${JSON.stringify(end)}\n${JSON.stringify(run.end)}`); await k.close(); process.exit(same ? 0 : 1); }
+if (mode === 'stills') { await mkdir(out, { recursive: true }); for (const t of a.split(',').map(Number)) { await page.evaluate((n) => window.film.ff(n - 20), t); await settle(); for (let i = 0; i < 5; i++) await page.evaluate(() => { window.film.tick(4); window.film.draw(0.2); }); await page.waitForTimeout(120); await page.screenshot({ path: `${out}/${t}.jpg`, type: 'jpeg', quality: 86 }); console.log(t, await page.evaluate(() => `${window.game.game.sceneId} ${window.game.game.save.papa.ch}.${window.game.game.save.papa.beat} ${window.game.game.panel?.kind ?? ''}`)); } }
+if (film) {
+  const from = Number(a), to = Number(b), per = Number(c), fps = Number(d ?? 20); await page.evaluate((n) => window.film.ff(n), from); await settle(); const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-', '-c:v', 'libx264', '-preset', 'fast', '-crf', '25', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]); let scene = '', n = 0; const t0 = Date.now();
+  for (let t = from; t < to; t += per) { const now = await page.evaluate((p) => { window.film.tick(p); window.film.draw(p / 20); return window.game.world.ready ? window.game.game.sceneId : '…'; }, per); if (now !== scene) { await settle(); scene = await page.evaluate(() => window.game.game.sceneId); } const jpg = await page.screenshot({ type: 'jpeg', quality: 82 }); if (!ff.stdin.write(jpg)) await new Promise((r) => ff.stdin.once('drain', r)); if (++n % 100 === 0) console.log(t, scene, ((Date.now() - t0) / n).toFixed(0), 'ms a frame'); }
+  ff.stdin.end(); await new Promise((r) => ff.on('close', r)); console.log(n, 'frames in', ((Date.now() - t0) / 1000).toFixed(0), 's');
+}
+const cry = k.errors.filter((x) => !/GL Driver Message|THREE\.Clock/.test(x)); console.log(cry.length ? [...new Set(cry)].slice(0, 5).join('\n') : 'no errors in the console'); await k.close();

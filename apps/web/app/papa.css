@@ -81,3 +81,5 @@
 @media (max-height: 480px) { .story { font-size: .92rem; } .front h1 [lang=pa] { font-size: 5rem; } .front nav { margin: .4rem 0; grid-auto-flow: column; gap: 1.2rem; } .front .fiction { display: none; } .hold svg { width: 96px; height: 96px; } .bout .call { min-height: 2em; margin-top: 1.2rem; } .aerogramme { height: 98vh; } .aerogramme .numeral { display: none; } .aerogramme aside { padding: .9rem 1rem; } .aerogramme h2 { font-size: 1.25rem; } .aerogramme aside > p:not(.numeral) { display: none; } .aerogramme nav .line { font-size: 1.02rem; min-height: 40px; } }
 @media (prefers-reduced-motion: reduce) { .kept, .notes p, .closing { animation: none; } .line .scratch, .chapter { transition: none; } }
 html[data-calm=true] .kept, html[data-calm=true] .notes p, html[data-calm=true] .closing { animation: none; }
+
+.rights { font-size: .82rem; line-height: 1.5; opacity: .82; max-width: 34rem; margin: 1rem 0 0; } .rights a { color: inherit; text-underline-offset: .18em; }

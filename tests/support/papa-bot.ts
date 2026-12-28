@@ -12,16 +12,18 @@ export type Pick = (labels: string[], text: string, g: Game) => number;
 export class PapaBot {
   /** Asked the same thing twice, it tries the next answer. */ private asked: { line: unknown; n: Map<string, number>; off: number } = { line: null, n: new Map(), off: 0 };
   readonly g: Game; ticks = 0; log: string[] = []; private route: { x: number; z: number }[] = []; private to = { x: 1e9, z: 1e9 }; private idle = 0; private lastBeat = ''; private tapT = 0; private back = 0; private seen = { x: 0, z: 0 };
-  constructor(save: SaveData = newCampaign(), readonly pick: Pick = () => 0, store: ConstructorParameters<typeof Game>[2] = null) { this.g = new Game(SCENES, mend(save, SCENES), store); }
+  /** `live` hands it a game already running in a page, with that page's own copy of the story. */
+  constructor(save: SaveData = newCampaign(), readonly pick: Pick = () => 0, store: ConstructorParameters<typeof Game>[2] = null, private live?: { game: Game; CHAPTERS: typeof CHAPTERS; beatOf: typeof beatOf }) { this.g = live?.game ?? new Game(SCENES, mend(save, SCENES), store); }
+  private beatNow() { return (this.live?.beatOf ?? beatOf)(this.g.save); }
   get stage(): Stage | null { return this.g.actors.find((a) => a.type === 'stage') as Stage | null; }
-  get where() { const q = this.g.save.papa!; return `${q.ch}.${CHAPTERS[q.ch - 1]?.beats[q.beat]?.id ?? 'end'}`; }
+  get where() { const q = this.g.save.papa!; return `${q.ch}.${(this.live?.CHAPTERS ?? CHAPTERS)[q.ch - 1]?.beats[q.beat]?.id ?? 'end'}`; }
   steer(x: number, z: number, mag = 1, held = 0, pressed = 0): InputFrame { const a = wrapAngle(yawTo(this.g.player.pos, { x, y: 0, z }) - this.g.camera.inputYaw); return makeInput(-Math.sin(a) * mag, Math.cos(a) * mag, held, pressed); }
   tap(b: number = Btn.Action) { return makeInput(0, 0, 0, this.ticks % 3 === 0 ? b : 0); }
   step() { this.g.step(this.think()); this.ticks++; if (this.where !== this.lastBeat) { this.lastBeat = this.where; this.log.push(`${this.where}@${this.ticks}`); this.route = []; this.to = { x: 1e9, z: 1e9 }; this.idle = 0; } }
   think(): InputFrame {
     const g = this.g, d = g.dialogue, s = this.stage; if (g.phase !== 'play') return neutralInput();
     if (d.open) { const l = d.line!; if (!d.complete || !l.choices) return this.tap(); if (this.asked.line !== l) { this.asked.line = l; const n = this.asked.n.get(l.text) ?? 0; this.asked.n.set(l.text, n + 1); this.asked.off = n; } let want = (this.pick(l.choices.map((c) => c.label), l.text, g) + this.asked.off) % l.choices.length; while (l.choices[want]?.shut) want = (want + 1) % l.choices.length; if (d.choice !== want) return this.ticks % 2 ? makeInput(0, -1) : neutralInput(); return this.tap(); }
-    if (!s?.ready) return neutralInput(); if (s.mode) return this.play(s); const b = beatOf(g.save), q = b?.at?.(s) ?? null;
+    if (!s?.ready) return neutralInput(); if (s.mode) return this.play(s); const b = this.beatNow(), q = b?.at?.(s) ?? null;
     if (s.action && this.wants(s.action.label)) return this.tap(); const o = g.player.offer_; if (o && q && (!s.nav || Math.hypot(q.x - g.player.pos.x, q.z - g.player.pos.z) < 130) && (o.label !== 'Talk' || Object.values(s.folk).some((k) => Math.hypot(k.pos.x - q.x, k.pos.z - q.z) < 76)) && this.wants(o.label)) return this.tap();
     if (!q) return neutralInput(); return this.walk(q);
   }
@@ -32,10 +34,10 @@ export class PapaBot {
   }
   /** Whatever has hold of the controls. */
   private play(s: Stage): InputFrame {
-    const p = this.g.panel, m = s.mode as unknown as Record<string, any>, name = (m.constructor as { name: string }).name; // eslint-disable-line
-    if (name === 'Riding') { const b = beatOf(this.g.save), q = b?.at?.(s); if (m.offer?.()) return this.tap(); if (!q) return this.tap(); const f = this.walk(q, 24); return f; }
-    if (name === 'Carry') { if (m.pain > 0.85) return neutralInput(); const w = this.walk(m.to, 20); return makeInput(w.x * 0.62, w.y * 0.62); }
-    if (name === 'Drive') return this.drive(m, s);
+    const p = this.g.panel, m = s.mode as unknown as Record<string, any>; // eslint-disable-line -- told apart by what they hold, because a built page has no class names
+    if ('bike' in m) { const b = this.beatNow(), q = b?.at?.(s); if (m.offer?.()) return this.tap(); if (!q) return this.tap(); const f = this.walk(q, 24); return f; }
+    if ('pain' in m) { if (m.pain > 0.85) return neutralInput(); const w = this.walk(m.to, 20); return makeInput(w.x * 0.62, w.y * 0.62); }
+    if ('fares' in m) return this.drive(m, s);
     if (m.drive) return m.drive(this, s);
     switch (p?.kind) {
       case 'beat': return makeInput(0, 0, 0, p.mark >= p.from && p.mark <= p.to ? Btn.Action : 0);
@@ -55,6 +57,6 @@ export class PapaBot {
   }
   /** Run until a condition or a limit; says where it stopped when it fails. */
   until(f: (g: Game) => boolean, limit: number) { for (let i = 0; i < limit; i++) { if (f(this.g)) return true; if (this.g.sceneId.startsWith('gate-') && this.g.phase === 'play') crossCanal(this.g); else this.step(); } return f(this.g); }
-  get report() { const p = this.g.player.pos, q = this.stage?.ready ? beatOf(this.g.save)?.at?.(this.stage) : null; return `${this.where} at ${(p.x / 36).toFixed(1)},${(-p.z / 36).toFixed(1)} → ${q ? `${(q.x / 36).toFixed(1)},${(-q.z / 36).toFixed(1)}` : 'nowhere'} scene ${this.g.sceneId} state ${this.g.player.state} dialogue ${this.g.dialogue.line?.text ?? '-'} panel ${this.g.panel?.kind ?? '-'} log ${this.log.slice(-5).join(' ')}`; }
+  get report() { const p = this.g.player.pos, q = this.stage?.ready ? this.beatNow()?.at?.(this.stage) : null; return `${this.where} at ${(p.x / 36).toFixed(1)},${(-p.z / 36).toFixed(1)} → ${q ? `${(q.x / 36).toFixed(1)},${(-q.z / 36).toFixed(1)}` : 'nowhere'} scene ${this.g.sceneId} state ${this.g.player.state} dialogue ${this.g.dialogue.line?.text ?? '-'} panel ${this.g.panel?.kind ?? '-'} log ${this.log.slice(-5).join(' ')}`; }
 }
 void angleDelta;

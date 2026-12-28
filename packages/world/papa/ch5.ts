@@ -6,7 +6,7 @@ import type { Line } from '@gameplay/interactions/dialogue';
 import { Thing } from '@gameplay/papa/things';
 import { HOME, type Karwal } from '../karwal/village';
 import { SPARROW } from '../karwal/geo';
-import { AKHARA, BEND, BOHR, at, door, from, village } from './common';
+import { AKHARA, BEND, BOHR, at, door, from, SCRATCH, scratched, village } from './common';
 import { W } from './people';
 
 const H = HOME, step = at(...H.step), cot = at(H.cot[0] + 1.3, H.cot[1] + 0.6), chulha = at(H.chulha[0] - 1, H.chulha[1] - 1), FIELD = at(-214, -100), shade = (a: number): Vec3 => ({ x: BOHR.x + Math.sin(a) * 104, y: BOHR.y, z: BOHR.z + Math.cos(a) * 104 }), hut = at(-32.4, -120.6);
@@ -33,7 +33,7 @@ const PAID: Record<string, Line[]> = {
   land: [say(W.nambar, 'ਨਹਿਰ ਵਾਲਾ ਕਿੱਲਾ। ਅਠਾਰਾਂ ਸੌ, ਗਿਣ ਲਓ।', 'The killa on the canal. Eighteen hundred. Count it.', 'calm'), say(W.bapu, 'ਗਿਣਨ ਦੀ ਲੋੜ ਨਹੀਂ। …ਇਸ ਸਾਲ ਦੀ ਕਣਕ ਮੈਂ ਵੱਢਾਂਗਾ। ਬੱਸ ਇਹ।', 'No need to count. …I will cut this year’s wheat. Only that.', 'sad')],
 };
 const SECRETS = [
-  { id: 'sparrow', at: at(...SPARROW[1]), label: 'Hold the lamp to the wall', lines: (s: Stage): Line[] => [tell('ਤੇਰੀ ਖੁਰਚੀ ਚਿੜੀ ਦੇ ਹੇਠਾਂ, ਗੋਡੇ ਜਿੰਨੀ ਉੱਚੀ, ਇੱਕ ਹੋਰ ਏ। ਨਿੱਕੀ। ਉਹਦੇ ਕੋਲ ਦੀਵਾ ਏ।', 'Under the sparrow you scratched, no higher than your knee, there is a second one. Smaller. It is carrying a lamp.'), say(W.young, s.chose('mark') === 'high' ? 'ਮੈਂ ਤਾਂ ਕਿਸੇ ਨੂੰ ਦੱਸਿਆ ਈ ਨਹੀਂ ਸੀ।' : 'ਉਹ ਸੱਚੀਂ ਆਈ ਸੀ।', s.chose('mark') === 'high' ? 'I never told anyone about this place.' : 'She really came to look.', 'awe')] },
+  { id: 'sparrow', at: at(...SCRATCH), label: 'Hold the lamp to the wall', lines: (s: Stage): Line[] => [tell('ਤੇਰੀ ਖੁਰਚੀ ਚਿੜੀ ਦੇ ਹੇਠਾਂ, ਗੋਡੇ ਜਿੰਨੀ ਉੱਚੀ, ਇੱਕ ਹੋਰ ਏ। ਨਿੱਕੀ। ਉਹਦੇ ਕੋਲ ਦੀਵਾ ਏ।', 'Under the sparrow you scratched, no higher than your knee, there is a second one. Smaller. It is carrying a lamp.'), say(W.young, s.chose('mark') === 'high' ? 'ਮੈਂ ਤਾਂ ਕਿਸੇ ਨੂੰ ਦੱਸਿਆ ਈ ਨਹੀਂ ਸੀ।' : 'ਉਹ ਸੱਚੀਂ ਆਈ ਸੀ।', s.chose('mark') === 'high' ? 'I never told anyone about this place.' : 'She really came to look.', 'awe')] },
   { id: 'room', at: { ...FIELD, x: FIELD.x + 40, z: FIELD.z + 40 }, label: 'Look at the bricks', lines: (): Line[] => [tell('ਖੇਤ ਦੀ ਨੁੱਕਰ ਚ ਚਾਰ ਇੱਟਾਂ ਚੌਰਸ ਰੱਖੀਆਂ ਨੇ, ਤੇ ਸੂਤ ਨਾਲ ਕੰਧਾਂ ਦੀ ਲੀਕ।', 'In the corner of the field, four bricks are set in a square, with string pegged out where walls would go.'), tell('ਬਾਪੂ ਨੇ ਤੇਰੇ ਲਈ ਕਮਰਾ ਨਾਪਿਆ ਏ। ਜਦੋਂ ਤੂੰ ਮੁੜੇਂ।', 'Bapu has been measuring out a room. For when you come back.')] },
   { id: 'bittu', at: { ...hut }, label: 'Go to him', lines: (s: Stage): Line[] => (s.chose('mela') === 'helped' ? [say(W.bittu, 'ਵੇਖ। ਸੌ ਕਦਮ, ਬਿਨਾਂ ਸੋਟੀ। ਤੈਨੂੰ ਵਿਖਾਉਣਾ ਸੀ, ਪਰ ਸੋਚਿਆ ਤੂੰ ਰੋ ਪਏਂਗਾ।', 'Look. A hundred steps, no stick. I meant to show you, but I thought you would cry.', 'glad'), say(W.young, 'ਮੈਂ ਕਿੱਥੇ ਰੋਂਦਾ।', 'I am not crying.', 'sad')] : [say(W.bittu, 'ਮੈਂ ਰਾਤ ਨੂੰ ਤੁਰਦਾ ਹਾਂ, ਜਦੋਂ ਕੋਈ ਲੰਗੜਾ ਨਾ ਵੇਖੇ। …ਮੈਨੂੰ ਤੇਰੇ ਤੇ ਗੁੱਸਾ ਨਹੀਂ। ਗੁੱਸਾ ਹੁੰਦਾ ਤਾਂ ਸੌਖਾ ਸੀ।', 'I walk at night, so that nobody watches me limp. …I am not angry with you. Angry would be easier.', 'sad')]) },
 ];
@@ -122,7 +122,7 @@ const bus = (k: Karwal) => { const b = k.b, q = { x: BEND.x + 130, y: BEND.y, z:
 const look = () => ({ model: 'papa-young', pace: 60 });
 export const leave5: Record<string, SceneBuild> = {
   'k-leave': village('k-leave', 'Karwal, the last day', 'then', 'day', look, (k) => { K = k; }, (s, { person }) => cast(s, person)),
-  'k-leave-eve': village('k-leave-eve', 'Karwal, the last evening', 'then', 'evening', look, (k) => { K = k; const q = FIELD; for (const [x, z] of [[-60, -44], [60, -44], [60, 44], [-60, 44]]) k.b.box(q.x + 40 + x, q.y - 2, q.z + 40 + z, 9, 7, 18, { mat: 'brick', tint: '#c8805f', bevel: 0.6, solid: false }); }, (s, { person }) => { cast(s, person); s.prop('mark', new Thing('sparrow-mark', { ...at(...SPARROW[1]), y: 26 }, 0)); }),
+  'k-leave-eve': village('k-leave-eve', 'Karwal, the last evening', 'then', 'evening', look, (k) => { K = k; const q = FIELD; for (const [x, z] of [[-60, -44], [60, -44], [60, 44], [-60, 44]]) k.b.box(q.x + 40 + x, q.y - 2, q.z + 40 + z, 9, 7, 18, { mat: 'brick', tint: '#c8805f', bevel: 0.6, solid: false }); }, (s, { person }) => { cast(s, person); s.prop('mark', scratched(K!.plots, ...SCRATCH, s.chose('mark') === 'low' ? 44 : 62)); s.prop('mark2', scratched(K!.plots, ...SCRATCH, 20, { scale: 0.7, tag: { lamp: '1' } })); s.prop('mark3', scratched(K!.plots, -105.7, 24.4, s.chose('mark') === 'low' ? 44 : 62)); }),
   'k-leave-dawn': village('k-leave-dawn', 'Karwal, before light', 'then', 'mist', look, (k) => { K = k; bus(k); }, (s, { person }) => cast(s, person)),
 };
 void facing; void AKHARA;

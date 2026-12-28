@@ -16,7 +16,7 @@ interface UI {
 }
 export const EMPTY_HUD: Hud = { health: 16, maxHealth: 16, coins: 0, snacks: 0, heartBits: 0, keys: 0, bossKey: false, item: null, items: '', prompt: '', armed: false, objective: '', scene: '', device: 'kbm', boss: -1, cinematic: false, story: false, panel: null, riding: false };
 const KEY = 'ocarina-engine/settings';
-export const loadSettings = (): Settings => { try { return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>) }; } catch { return DEFAULTS; } };
+export const loadSettings = (): Settings => { try { return { ...DEFAULTS, /* a phone or computer already set to less motion is taken at its word */ calm: matchMedia('(prefers-reduced-motion: reduce)').matches, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>) }; } catch { return DEFAULTS; } };
 export const saveSettings = (s: Settings) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode: settings last for this visit */ } };
 /** Mirror of what the interface shows. The simulation never reads it. */
 export const useUI = create<UI>((set) => ({ screen: 'boot', hud: EMPTY_HUD, talk: null, toasts: [], banner: null, settings: DEFAULTS, debug: false, error: '', quality: 'high', loading: 0, loadStatus: 'Preparing the scene…', slot: 0, touch: false, set }));

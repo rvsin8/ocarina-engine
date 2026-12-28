@@ -1,0 +1,199 @@
+{
+ "step": 0.5,
+ "bounds": {
+  "W": -215,
+  "E": 215,
+  "S": -215,
+  "N": 175
+ },
+ "settledHectares": 5.18,
+ "footprints": {
+  "surveyed": 233,
+  "standing": 232,
+  "courtyard": 1,
+  "builtM2": 31283,
+  "surveyedM2": 31401,
+  "iou": 0.996,
+  "coveredByBuild": 0.996,
+  "outsideSurvey": 0,
+  "insideSettledEdge": 210
+ },
+ "lanes": [
+  {
+   "name": "main-road",
+   "kind": "tertiary",
+   "metres": 1462.5,
+   "width": 6,
+   "probes": 495,
+   "clear": 1,
+   "walkable": 0.998
+  },
+  {
+   "name": "north-lane",
+   "kind": "lane",
+   "metres": 307.2,
+   "width": 4,
+   "probes": 154,
+   "clear": 1,
+   "walkable": 1
+  },
+  {
+   "name": "west-lane",
+   "kind": "lane",
+   "metres": 172.3,
+   "width": 4,
+   "probes": 87,
+   "clear": 1,
+   "walkable": 1
+  },
+  {
+   "name": "south-lane",
+   "kind": "lane",
+   "metres": 252.8,
+   "width": 4,
+   "probes": 128,
+   "clear": 1,
+   "walkable": 1
+  },
+  {
+   "name": "inner-galli",
+   "kind": "galli",
+   "metres": 189.4,
+   "width": 2.6,
+   "probes": 96,
+   "clear": 1,
+   "walkable": 1
+  },
+  {
+   "name": "cross-galli",
+   "kind": "galli",
+   "metres": 61.3,
+   "width": 2.6,
+   "probes": 32,
+   "clear": 1,
+   "walkable": 1
+  },
+  {
+   "name": "canal-lane",
+   "kind": "lane",
+   "metres": 574.9,
+   "width": 3.6,
+   "probes": 288,
+   "clear": 1,
+   "walkable": 1
+  },
+  {
+   "name": "canal-road",
+   "kind": "lane",
+   "metres": 1429.6,
+   "width": 4,
+   "probes": 400,
+   "clear": 1,
+   "walkable": 1
+  },
+  {
+   "name": "north-path",
+   "kind": "path",
+   "metres": 77,
+   "width": 1.4,
+   "probes": 40,
+   "clear": 1,
+   "walkable": 1
+  },
+  {
+   "name": "talibpur-road",
+   "kind": "tertiary",
+   "metres": 565.3,
+   "width": 6,
+   "probes": 285,
+   "clear": 1,
+   "walkable": 1
+  },
+  {
+   "name": "west-path",
+   "kind": "path",
+   "metres": 263.8,
+   "width": 1.4,
+   "probes": 133,
+   "clear": 1,
+   "walkable": 1
+  }
+ ],
+ "canal": {
+  "metres": 1602.7,
+  "probes": 198,
+  "bedBelowGround": 1
+ },
+ "gaps": {
+  "sparrow": 85,
+  "cut": 66.1
+ },
+ "landmarks": {
+  "school": {
+   "source": {
+    "e": -99.2,
+    "n": -121.7,
+    "lat": 32.053102614968445,
+    "lon": 75.49344857822913
+   },
+   "block": {
+    "e": -104.3,
+    "n": -122.2,
+    "lat": 32.05309810640217,
+    "lon": 75.49339452327922
+   },
+   "codeToWall": 1.2,
+   "roofMetres": 3.1
+  },
+  "gazetteer": {
+   "e": 93.4,
+   "n": 59.9,
+   "lat": 32.05474,
+   "lon": 75.49549
+  }
+ },
+ "walks": [
+  {
+   "from": "Bus bend, main road (stand-in)",
+   "to": "Family gate (fiction, on a surveyed plot)",
+   "straight": 180.2,
+   "walked": 211.7,
+   "endsWithin": 0.3
+  },
+  {
+   "from": "Family gate (fiction, on a surveyed plot)",
+   "to": "School door (surveyed)",
+   "straight": 193.3,
+   "walked": 238.2,
+   "endsWithin": 4
+  },
+  {
+   "from": "Family gate (fiction, on a surveyed plot)",
+   "to": "North lane, west corner (surveyed)",
+   "straight": 79.4,
+   "walked": 89.4,
+   "endsWithin": 0.2
+  },
+  {
+   "from": "North lane, west corner (surveyed)",
+   "to": "South-west corner (surveyed)",
+   "straight": 171.9,
+   "walked": 171.9,
+   "endsWithin": 0.2
+  },
+  {
+   "from": "Family gate (fiction, on a surveyed plot)",
+   "to": "Canal lane meets canal (surveyed)",
+   "straight": 667.2,
+   "walked": 715.9,
+   "endsWithin": 0.3
+  },
+  {
+   "from": "Family gate (fiction, on a surveyed plot)",
+   "to": "Talibpur road, last point (surveyed ±2.5 m)",
+   "straight": 956.4,
+   "walked": 1001.2,
+   "endsWithin": 0
+  }
+ ]
+}

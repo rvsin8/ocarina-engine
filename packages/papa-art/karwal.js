@@ -2,7 +2,8 @@ import * as T from 'three';
 import { createKit, groves } from './groves.js';
 import { masonry } from './masonry.js';
 import { soil } from './land.js';
-import { blades, cropMap, fields, silt } from './fields.js';
+import { BX, BZ, HALF } from '@world/papa/city';
+import { asphalt, blades, cropMap, fields, silt } from './fields.js';
 import { detail } from './detail.js';
 import { people } from './skin.js';
 import { dressPapa } from './hero.js';
@@ -22,7 +23,7 @@ export function mountKarwal(world, game, quality = 'high', shared = null) {
   const before = scene.onBeforeRender; scene.onBeforeRender = function (gl, s, camera, target) { before.call(this, gl, s, camera, target); for (const f of frames) f(camera); }; undo.push(() => { scene.onBeforeRender = before; });
   // Only Karwal itself has a survey to lay fields on; the fair and the city are invented ground.
   const crops = /^k-(lohri|then|leave|return|last)/.test(game.sceneId) ? cropMap(/^k-(then|leave)/.test(game.sceneId) ? 'then' : 'now') : null; if (crops) undo.push(() => crops.t.dispose());
-  const seen = new Set(); scene.traverse(o => { const m = o.material; if (!m?.isMeshStandardMaterial || seen.has(m)) return; seen.add(m); const key = m.customProgramCacheKey(); if (o.geometry?.attributes.splat) { undo.push(soil(m, { field: false, brick: kit.brick, high, night, silt: true })); if (crops) undo.push(fields(m, crops)); } else if (key.startsWith('look:grass')) { if (crops) undo.push(blades(m, crops)); } else if (/\/dirt\.webp$/.test(m.map?.image?.src ?? '')) undo.push(silt(m, game.sceneId === 'k-cab' ? '#5a5a60' : undefined)); });
+  const seen = new Set(); scene.traverse(o => { const m = o.material; if (!m?.isMeshStandardMaterial || seen.has(m)) return; seen.add(m); const key = m.customProgramCacheKey(); if (o.geometry?.attributes.splat) { undo.push(soil(m, { field: false, brick: kit.brick, high, night, silt: true })); if (crops) undo.push(fields(m, crops)); } else if (key.startsWith('look:grass')) { if (crops) undo.push(blades(m, crops)); } else if (/\/dirt\.webp$/.test(m.map?.image?.src ?? '')) undo.push(game.sceneId === 'k-cab' ? asphalt(m, { bx: BX, bz: BZ, half: HALF }) : silt(m)); });
   undo.push(masonry(world, { field: true, brick: kit.brick, night, bridge: () => false }));
   if (data.instances.size) layers.push(groves(world, data, { kit, frames }));
   let sun = null; scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) sun = o; }); if (sun) { const s = sun.shadow, texel = s.camera.right * 2 / s.mapSize.x, was = [s.normalBias, s.radius]; s.normalBias = Math.max(1.6, 1.9 * texel); s.radius = 1.5; undo.push(() => { [s.normalBias, s.radius] = was; }); }

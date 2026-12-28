@@ -139,7 +139,7 @@ export function groves(world, data, { kit, canal = null, frames }) {
   for (const kind of data.instances.keys()) if (swapped(kind)) for (const part of world.kit.get(kind)) known.add(part.g);
   world.world.group.traverse(o => { if (o.isInstancedMesh && known.has(o.geometry)) { const mask = o.layers.mask; o.layers.mask = 0; undo.push(() => { o.layers.mask = mask; }); } });
 
-  kit.material.userData.uNight.value = kit.cards.material.userData.uNight.value = data.env.sky === 'dusk' ? 1 : 0;
+  for (const m of [kit.material, kit.cards.material]) if (m.userData.uNight) m.userData.uNight.value = data.env.sky === 'dusk' ? 1 : 0;
   const trees = [], plants = new Map(), color = new T.Color();
   for (const [kind, list] of data.instances) {
     if (kind.startsWith('tree-')) for (const i of list) {

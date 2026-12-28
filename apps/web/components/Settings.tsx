@@ -14,5 +14,6 @@ export function SettingsPanel({ session }: { session: Session }) {
     <Seg label="Camera follows" value={s.assist} opts={[[0, 'Never'], [1, 'While moving'], [2, 'Always']]} on={(v) => up({ assist: v as 0 | 1 | 2 })} />
     <Seg label="Look up and down" value={s.invertY} opts={[[false, 'Normal'], [true, 'Inverted']]} on={(v) => up({ invertY: v })} />
     <Range label="Mouse speed" value={s.sensitivity} min={0.3} max={2.5} step={0.1} on={(v) => up({ sensitivity: v })} /><Range label="Music" value={s.music} min={0} max={1} step={0.05} on={(v) => up({ music: v })} /><Range label="Sounds" value={s.sfx} min={0} max={1} step={0.05} on={(v) => up({ sfx: v })} />
+    <p className="rights">Village lanes and canal: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>, ODbL. Building footprints: Google Open Buildings 2.5D Temporal, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, simplified to rectangles.</p>
   </div>;
 }

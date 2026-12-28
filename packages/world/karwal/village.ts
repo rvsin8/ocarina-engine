@@ -40,8 +40,15 @@ export function standing(era: Era): Plot[] {
   return PLOTS.filter((p) => { const k = rng.next(); if (p.id === PLACE.home.plot.id) return true; if (p.id === school || p.id === PLACE.gurdwara.plot.id) return p.id !== school; return inside(p.e, p.n, CORE) ? k < 0.74 : lane(p.e, p.n).d < 14 && p.n < 40 && k < 0.24; }).map((p) => ({ ...p, h: Math.min(p.h, 3.1) }));
 }
 const flat = (e: number, n: number) => 1 - smooth(6, 26, Math.min(inside(e, n, EDGE) ? 0 : toLine(e, n, EDGE).d, lane(e, n).d));
+/**
+ * No open source gives the canal's width. The surveyed road beside it does set a limit: its centre comes within 5.5 m of the canal's, and
+ * it needs 2 m of that for itself. So the canal is drawn at the widest the survey allows, 3.5 m from the middle to the lip.
+ */
+export const LIP = 3.5;
+/** The terrain grid is too coarse to cut a channel this narrow, so it drops away under the banks and the banks are laid over it. */
+const under = (e: number, n: number) => { const c = toLine(e, n, CANAL).d; return c > 7.4 ? ground(e, n) : mix(ground(e, n), -92, 1 - smooth(5.2, 7.4, c)); };
 export function ground(e: number, n: number) {
-  const c = toLine(e, n, CANAL).d, bed = 1 - smooth(5.2, 7.4, c), bank = smooth(7.4, 11, c) * (1 - smooth(17, 25, c)), f = flat(e, n);
+  const c = toLine(e, n, CANAL).d, bed = 1 - smooth(2.3, LIP, c), bank = smooth(LIP, 5.5, c) * (1 - smooth(14, 22, c)), f = flat(e, n);
   return mix((fbm2(e * 0.02 + 9, n * 0.02) - 0.5) * 16 - 9, 0, f) * (1 - bed) * (1 - bank * 0.6) + bank * 26 * (1 - f * 0.4) - bed * 92;
 }
 /** Consolidated holdings in this district lie square to north. One killa is 220 by 198 feet. */
@@ -145,7 +152,8 @@ function ways(k: Karwal) {
     else ribbon(b, clip, [[-h, 0], [0, 1.4], [h, 0]], 'dirt', '#b89468', { lift: 1.6, uv: 100 });
   }
   // The distributary: lined slopes, a trodden bank each side.
-  ribbon(b, CANAL.filter(([e]) => e < BOUNDS.e + 40), [[-7.6, 24], [-5.6, 8], [-4.4, -34], [-3.6, -52], [3.6, -52], [4.4, -34], [5.6, 8], [7.6, 24]], 'brick', '#a7765a', { lift: 0, follow: false, solid: true, uv: 60 });
+  ribbon(b, CANAL.filter(([e]) => e < BOUNDS.e + 40), [[-LIP - 0.3, 3], [-2.9, 4], [-2.2, -34], [-1.8, -52], [1.8, -52], [2.2, -34], [2.9, 4], [LIP + 0.3, 3]], 'brick', '#a7765a', { lift: 0, follow: false, solid: true, uv: 60 });
+  for (const s of [-1, 1]) ribbon(b, CANAL.filter(([e]) => e < BOUNDS.e + 40), ([[12.6, -3], [11, 0.6], [8.5, 0.6], [6.5, 0.6], [5, 0.6], [4.2, 0.6], [LIP, 0.6]] as [number, number][]).map(([o, y]) => [o * s, y] as [number, number]).sort((p, q) => p[0] - q[0]), 'dirt', '#bd9c70', { lift: 0, solid: true, uv: 110 });
 }
 function poles(k: Karwal) {
   if (k.era === 'then') return; const { b } = k;
@@ -160,7 +168,7 @@ function wire(b: SceneBuilder, a: [number, number, number], c: [number, number, 
 function country(k: Karwal) {
   const { b, era } = k, r = b.rng, clear = (e: number, n: number, m: number) => lane(e, n, ['tertiary', 'lane', 'galli', 'path']).d > m && toLine(e, n, CANAL).d > m + 9 && k.nav.free(world(e, n).x, world(e, n).z) && !KEEP.some(([a, c, q]) => Math.hypot(a - e, c - n) < q + m * 0.4);
   // Eucalyptus and sheesham stand along the canal and the road, as they do across the district.
-  for (const [line, off, step, kinds] of [[CANAL, 13, 19, ['safeda', 'tahli', 'safeda']], [CANAL, -15, 23, ['tahli', 'safeda', 'kikar']], [WAYS['talibpur-road'].pts, 7.5, 26, ['tahli', 'safeda', 'neem']], [WAYS['talibpur-road'].pts, -8, 31, ['tahli', 'kikar', 'safeda']], [WAYS['canal-lane'].pts, 6, 30, ['tahli', 'neem']], [WAYS['main-road'].pts, -7.5, 33, ['neem', 'tahli', 'safeda']]] as [EN[], number, number, string[]][])
+  for (const [line, off, step, kinds] of [[CANAL, 14.5, 19, ['safeda', 'tahli', 'safeda']], [CANAL, -16, 23, ['tahli', 'safeda', 'kikar']], [WAYS['talibpur-road'].pts, 7.5, 26, ['tahli', 'safeda', 'neem']], [WAYS['talibpur-road'].pts, -8, 31, ['tahli', 'kikar', 'safeda']], [WAYS['canal-lane'].pts, 6, 30, ['tahli', 'neem']], [WAYS['main-road'].pts, -7.5, 33, ['neem', 'tahli', 'safeda']]] as [EN[], number, number, string[]][])
     along(line, step).forEach(([e, n], i, all) => { const q = all[Math.min(all.length - 1, i + 1)], p = all[Math.max(0, i - 1)], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, x = e - ((q[1] - p[1]) / L) * off + r.range(-1.5, 1.5), y = n + ((q[0] - p[0]) / L) * off + r.range(-1.5, 1.5); if (x < BOUNDS.w || x > BOUNDS.e || y < BOUNDS.s || y > BOUNDS.n || r.next() < 0.18 || !clear(x, y, 2.2) || inside(x, y, EDGE)) return; tree(k, kinds[i % kinds.length], x, y, r.range(0.85, 1.25)); });
   for (let i = 0; i < 46; i++) { const e = r.range(-260, 260), n = r.range(-240, 200); if (clear(e, n, 3.2) && (inside(e, n, EDGE) || bund(e, n) < 2.5)) tree(k, r.pick(['neem', 'tahli', 'neem', 'kikar']), e, n, r.range(0.7, 1.05)); }
   // Mustard close to where people walk; the splat map carries the colour further out.
@@ -171,20 +179,20 @@ function country(k: Karwal) {
 export function karwal(era: Era, hour: Hour, seed = 11): Karwal {
   const b = new SceneBuilder(seed), nav = new Nav(BOUNDS.w * M, -BOUNDS.n * M, BOUNDS.e * M, -BOUNDS.s * M, 24), lit = hour === 'lohri' || hour === 'last', k: Karwal = { b, nav, era, hour, lit, plots: standing(era), tops: [] };
   const wet = (e: number, n: number) => toLine(e, n, CANAL).d;
-  b.ground(BOUNDS.w * M, -BOUNDS.n * M, BOUNDS.e * M, -BOUNDS.s * M, 240, (x, z) => ground(x / M, -z / M), (x, z) => { const e = x / M, n = -z / M, l = lane(e, n, ['tertiary', 'lane', 'galli', 'path']).d, town = inside(e, n, EDGE), c = crop(e, n, era), edge = bund(e, n) < 2.6 ? 0.6 : 0; return [Math.min(1, Math.max(worn(e, n), town ? 0.86 + 0.14 * noise2(e * 0.2, n * 0.2) : 0, 1 - smooth(1, 7, l), c === 'plough' ? 0.95 : edge)), 0, wet(e, n) < 8 ? 0.7 : 0, town ? 0.3 : c === 'mustard' ? 1 : c === 'cane' ? 0.75 : c === 'wheat' ? 0.12 : c === 'plough' ? 0.5 : 0.3]; }, (x, z) => { const e = x / M, n = -z / M, q = lane(e, n); return q.d < 0.4 && era === 'now' ? 'stone' : inside(e, n, EDGE) || q.d < 2 ? 'dirt' : 'grass'; });
-  { const c = CANAL.map(([e, n]) => { const w = world(e, n); return { x: w.x, z: w.z }; }); nav.line(c, 7.2 * M, false); for (let i = 0; i + 1 < c.length; i++) nav.rect((c[i].x + c[i + 1].x) / 2, (c[i].z + c[i + 1].z) / 2, 7.4 * 2 * M, Math.hypot(c[i + 1].x - c[i].x, c[i + 1].z - c[i].z), Math.atan2(c[i + 1].x - c[i].x, c[i + 1].z - c[i].z), 0, true); }
+  b.ground(BOUNDS.w * M, -BOUNDS.n * M, BOUNDS.e * M, -BOUNDS.s * M, 240, (x, z) => under(x / M, -z / M), (x, z) => { const e = x / M, n = -z / M, l = lane(e, n, ['tertiary', 'lane', 'galli', 'path']).d, town = inside(e, n, EDGE), c = crop(e, n, era), edge = bund(e, n) < 2.6 ? 0.6 : 0; return [Math.min(1, Math.max(worn(e, n), town ? 0.86 + 0.14 * noise2(e * 0.2, n * 0.2) : 0, 1 - smooth(1, 7, l), c === 'plough' ? 0.95 : edge)), 0, wet(e, n) < 12 ? 0.7 : 0, town ? 0.3 : c === 'mustard' ? 1 : c === 'cane' ? 0.75 : c === 'wheat' ? 0.12 : c === 'plough' ? 0.5 : 0.3]; }, (x, z) => { const e = x / M, n = -z / M, q = lane(e, n); return q.d < 0.4 && era === 'now' ? 'stone' : inside(e, n, EDGE) || q.d < 2 ? 'dirt' : 'grass'; });
+  { const c = CANAL.map(([e, n]) => { const w = world(e, n); return { x: w.x, z: w.z }; }); nav.line(c, LIP * M, false); for (let i = 0; i + 1 < c.length; i++) nav.rect((c[i].x + c[i + 1].x) / 2, (c[i].z + c[i + 1].z) / 2, LIP * 2 * M, Math.hypot(c[i + 1].x - c[i].x, c[i + 1].z - c[i].z), Math.atan2(c[i + 1].x - c[i].x, c[i + 1].z - c[i].z), 0, true); }
   const r = new Rng(era === 'now' ? 77 : 1974), special = new Set([PLACE.home.plot.id, PLACE.gurdwara.plot.id, PLACE.school.plot.id]);
   for (const p of k.plots) if (!special.has(p.id)) house(k, p, r); family(k); gurdwara(k); if (era === 'now') school(k);
   // Keep the two documented gaps open whatever a turned rectangle rounds to.
   ways(k); poles(k); country(k);
-  b.grass = { density: 1, mask: (x, z) => { const e = x / M, n = -z / M; if (inside(e, n, EDGE)) return 0.06; const bare = worn(e, n); if (bare > 0.5) return 0.02; const l = lane(e, n, ['tertiary', 'lane', 'galli', 'path']).d, c = crop(e, n, era), w = wet(e, n); if (l < 0.8 || w < 7.6) return 0; if (c === 'plough') return bund(e, n) < 1.2 ? 0.6 : 0.03; return (c === 'wheat' ? 1 : c === 'berseem' ? 0.9 : c === 'mustard' ? 0.55 : 0.8) * smooth(0.6, 2.4, l); }, bounds: [BOUNDS.w * M, -BOUNDS.n * M, BOUNDS.e * M, -BOUNDS.s * M], tint: hour === 'last' || hour === 'lohri' ? ['#4f6b3a', '#7d9a4e'] : ['#5f8f3a', '#a3c257'] };
+  b.grass = { density: 1, mask: (x, z) => { const e = x / M, n = -z / M; if (inside(e, n, EDGE)) return 0.06; const bare = worn(e, n); if (bare > 0.5) return 0.02; const l = lane(e, n, ['tertiary', 'lane', 'galli', 'path']).d, c = crop(e, n, era), w = wet(e, n); if (l < 0.8 || w < 12.4) return 0; if (c === 'plough') return bund(e, n) < 1.2 ? 0.6 : 0.03; return (c === 'wheat' ? 1 : c === 'berseem' ? 0.9 : c === 'mustard' ? 0.55 : 0.8) * smooth(0.6, 2.4, l); }, bounds: [BOUNDS.w * M, -BOUNDS.n * M, BOUNDS.e * M, -BOUNDS.s * M], tint: hour === 'last' || hour === 'lohri' ? ['#4f6b3a', '#7d9a4e'] : ['#5f8f3a', '#a3c257'] };
   // Edge of the drawn country.
   const B = BOUNDS, m = 8, c = [world(B.w + m, B.n - m), world(B.e - m, B.n - m), world(B.e - m, B.s + m), world(B.w + m, B.s + m)]; for (let i = 0; i < 4; i++) { const a = c[i], d = c[(i + 1) % 4]; b.fence(a.x, a.z, d.x, d.z, -200, 700); }
-  const banks = along(CANAL.filter(([e]) => e < B.e + 30), 14); for (let i = 0; i + 1 < banks.length; i++) for (const s of [-1, 1]) { const [p, q] = [banks[i], banks[i + 1]], L = Math.hypot(q[0] - p[0], q[1] - p[1]), ox = (-(q[1] - p[1]) / L) * 7.3 * s, oy = ((q[0] - p[0]) / L) * 7.3 * s, A = world(p[0] + ox, p[1] + oy), D = world(q[0] + ox, q[1] + oy); b.fence(A.x, A.z, D.x, D.z, -20, 150); }
+  const banks = along(CANAL.filter(([e]) => e < B.e + 30), 14); for (let i = 0; i + 1 < banks.length; i++) for (const s of [-1, 1]) { const [p, q] = [banks[i], banks[i + 1]], L = Math.hypot(q[0] - p[0], q[1] - p[1]), ox = (-(q[1] - p[1]) / L) * 3.35 * s, oy = ((q[0] - p[0]) / L) * 3.35 * s, A = world(p[0] + ox, p[1] + oy), D = world(q[0] + ox, q[1] + oy); b.fence(A.x, A.z, D.x, D.z, -20, 150); }
   if (hour === 'lohri') festive(k); void SPARROW; void CUT; return k;
 }
 /** Strings of bulbs across the lanes for Lohri. */
 function festive(k: Karwal) { for (const name of ['inner-galli', 'south-lane', 'north-lane']) { const w = WAYS[name]; along(w.pts, 26).forEach(([e, n], i, a) => { if (i % 2 || i + 1 >= a.length) return; const d = toLine(e, n, w.pts).dir, o = w.w / 2 + 0.4, p = world(e - d[1] * o, n + d[0] * o), q = world(e + d[1] * o, n - d[0] * o); k.b.region = region(e, n); garland(k.b, [p.x, 128, p.z], [q.x, 128, q.z], 'bulbs', 14); const v = world(e, n); k.b.light(v.x, 104, v.z, '#ffbe78', 0.8, 300); }); } k.b.region = ''; void lamp; }
 export const ENVS = ENV;
 /** The distributary, running west to east at rather under a walking pace. */
-export const canalStream = () => ({ pts: along(CANAL.filter(([e]) => e < BOUNDS.e + 60), 9).map(([e, n]) => { const w = world(e, n, -21); return [w.x, w.y, w.z] as [number, number, number]; }), half: 5.0 * M, speed: 34 });
+export const canalStream = () => ({ pts: along(CANAL.filter(([e]) => e < BOUNDS.e + 60), 9).map(([e, n]) => { const w = world(e, n, -21); return [w.x, w.y, w.z] as [number, number, number]; }), half: 2.35 * M, speed: 34 });
