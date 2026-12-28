@@ -68,6 +68,40 @@ The low figure for `k-mela` was taken before its coarser people were ready. Once
 
 One step of the game takes 0.2 ms or less at the median in every campaign scene measured.
 
+## Memory
+
+Read after a forced collection at every scene change in one full recorded run, in Chromium.
+
+| | Lowest | Highest | Back at the fire at the end |
+|---|---|---|---|
+| Script memory | 95 MB | 195 MB | 162 MB |
+| Buffers held outside it | 40 MB | 178 MB | 53 MB |
+
+It does not climb from chapter to chapter. A browser that puts off collecting can hold far more for a while. How a phone behaves has not been measured.
+
+## Playtest findings
+
+There has been no human playtest, blind or otherwise. What the bots and the recorded frames did show:
+
+- A bot that follows the stated goal can finish every beat, so no goal is missing or false.
+- Bots cannot tell whether a goal is *understood*. The places to watch first with real people are the skipped gate in Chapter 1, lining up a photograph in Chapter 7, and finding Papa in the fog without a marker in Chapter 8.
+- Before the camera fix a person would have been stuck in Chapter 8. The bots were not. Treat any bot result here as proof that the game *can* be finished, and nothing more.
+
+## Score
+
+Marked against the brief's own scale. Points are given only for what is shown in this repository. This is the builder's own marking, not a review.
+
+| | Out of | Given | Why not more |
+|---|---|---|---|
+| Artistic originality | 25 | 20 | Nobody outside has judged it. The Punjabi is unread by a native speaker |
+| Visual craft | 25 | 16 | Houses repeat a small set of parts. Hands and cloth are simple. The city is plainer than the village |
+| Gameplay | 25 | 15 | Complete and free of dead ends in every bot run, but no person has played it |
+| Graphics engineering | 15 | 10 | Each layer is measured alone, but only on a software renderer |
+| Release and accessibility | 10 | 6 | Live, with touch, controller, subtitles, text size and calmer motion. Not tried on a phone or with a screen reader |
+| **Total** | **100** | **67** | **Below the target of 90** |
+
+The quickest points are outside the code: an hour on a real phone, three people who have never seen it, and one reader from Majha.
+
 ## Known gaps
 
 - **Tariq, Rahul, Malik, Jalal, Haris and Sam are not in this game.** Their names appear nowhere in any branch or in the history. They are not counted as preserved.

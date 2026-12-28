@@ -1,6 +1,20 @@
-# Ember of Lantern Cove
+# PAPA: The Last Light of Karwal
 
-A third-person 3D adventure that runs in the browser. Someone has stolen the ember from the Great Lantern on the night of a
+A third-person 3D adventure in eight chapters that runs in the browser. An old man comes home to a village in Punjab for Lohri. His sister, his son and
+the children on the lane each hold a different piece of what he left out of his stories.
+
+![The reunion](docs/evidence/papa/reunion.jpg)
+
+Karwal is a real village, laid out from open survey data ([what is surveyed and what is not](docs/KARWAL_GEODATA.md)). The family and everything they say are fiction.
+People speak Punjabi, with English beneath.
+
+[Design](docs/papa/DESIGN.md) · [Art bible](docs/papa/ART_BIBLE.md) · [How it is drawn](docs/papa/GRAPHICS.md) · [What was tested, and what was not](docs/papa/EVALUATION.md) · [Where the assets came from](docs/papa/ASSETS.md)
+
+In the campaign you need the stick, the view and one button: Space, A, or the large button on a phone. C whistles.
+
+## The winter tale: Ember of Lantern Cove
+
+The first game in this repository is kept whole. It is the story Papa tells his son, and it opens from the Lohri fire in Chapter 1 or from the title screen. Someone has stolen the ember from the Great Lantern on the night of a
 reunion festival. You are Papa, the village elder, who has told the old story of the Hollow every winter. Cross Amber Downs, get
 inside it, and bring the ember home.
 
@@ -41,7 +55,7 @@ The build is plain static files. Any web host can serve `apps/web/out`.
 | Camera behind you | C | Right stick click |
 | Pause and save | Esc | Start |
 
-While locked on, Action plus a direction hops sideways or flips back. There are no touch controls yet.
+While locked on, Action plus a direction hops sideways or flips back. On a phone these are buttons on the right.
 The arrow marks the next available lock-on target; in press-once mode, press the target button again to switch. A red edge warns when health is low.
 F3 shows the debug overlay: enemy states, hit volumes and frame timing.
 
