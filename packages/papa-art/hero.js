@@ -1,227 +1,55 @@
-import * as THREE from 'three';
+import * as T from 'three';
+import { beard } from './beard.js';
+import { clothMaterial, dastar } from './dastar.js';
+import { papaSkin } from './skin.js';
 
-// Attachments for the orange-turban-elder sculpt only. Measurements are in metres
-// relative to its bind-pose joints, before the game's 36 units/metre scale.
-const { PI, sin, cos, sqrt } = Math;
-const TAU = PI * 2;
-const clamp = x => Math.min(1, Math.max(0, x));
+// Papa's dressing: dastar, beard and shoulder cloth. Measured in metres from the joints of the
+// orange-turban-elder sculpt in its bind pose, so the rig, the blink and the walk are untouched.
+const { PI, abs, exp, hypot, max, min, sin, cos } = Math;
 
-// Batch differently shaped ribbons into one indexed mesh per material.
-function cloth() {
-  const vertices = [], colours = [], uvs = [], indices = [];
-  function patch(cols, rows, sample, loop = false) {
-    const start = vertices.length / 3, stride = cols + (loop ? 0 : 1);
-    for (let row = 0; row <= rows; row++) {
-      for (let col = 0; col < stride; col++) {
-        const u = col / cols, v = row / rows;
-        const [x, y, z, colour, light = 1] = sample(u, v);
-        vertices.push(x, y, z);
-        colours.push(colour.r * light, colour.g * light, colour.b * light);
-        uvs.push(u, v);
-        if (row && col < cols) {
-          const i = start + (row - 1) * stride + col;
-          const j = start + (row - 1) * stride + (col + 1) % stride;
-          indices.push(i, j, i + stride, j, j + stride, i + stride);
-        }
-      }
+/** Phulkari: counted-thread lozenges in silk floss. The floss changes direction, so it catches light in halves. */
+function phulkari(w) {
+  const h = w * 4, d = new Uint8Array(w * h * 4), k = w / 128, C = { indigo: [22, 62, 74], deep: [15, 44, 58], madder: [150, 40, 30], mustard: [232, 172, 48], ivory: [240, 224, 190], leaf: [70, 104, 62] };
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
+    const x = X / k, y = Y / k, H = 512, ex = min(x, 128 - x), ey = min(y, H - y), panel = ey < 74, edge = ex < 13 || panel, thread = .90 + .10 * ((X + Y) & 1);
+    let c = C.indigo, sheen = thread;
+    if (ey < 9) { const on = (x % 6.4) > 1.5; c = on ? C.mustard : C.madder; const o = (Y * w + X) * 4; d[o] = c[0] * .9; d[o + 1] = c[1] * .9; d[o + 2] = c[2] * .9; d[o + 3] = on ? 255 : 0; continue; }
+    if (panel) { // The end panel: big nested lozenges, each quarter stitched the other way.
+      const u = ((x + 64) % 32) - 16, v = ((ey - 12) % 31) - 15.5, m = abs(u) + abs(v) * 1.02, turn = (u > 0) !== (v > 0);
+      c = m < 3 ? C.ivory : m < 7 ? C.madder : m < 11.5 ? C.mustard : m < 13.2 ? C.ivory : m < 15.8 ? C.leaf : C.madder; sheen = .80 + .28 * (((turn ? X : Y) / k % 2.6) > 1.1 ? 1 : 0) * (turn ? 1 : .72); if (ey < 12 || ey > 71) c = C.mustard;
+    } else if (edge) { const u = ex - 6.8, v = (y % 12) - 6, m = abs(u) + abs(v), turn = (u > 0) !== (v > 0); c = ex < 1.5 || ex > 11.8 ? C.mustard : m < 1.7 ? C.ivory : m < 4.1 ? C.mustard : C.madder; sheen = .82 + .26 * (((turn ? X : Y) / k % 2.4) > 1 ? 1 : 0) * (turn ? 1 : .7); }
+    else { const row = Math.floor(y / 26), u = ((x + (row % 2) * 16) % 32) - 16, v = (y % 26) - 13, m = abs(u) + abs(v); if (m < 1.8) c = C.ivory; else if (m < 4.6 && (abs(u) < 1.5 || abs(v) < 1.5)) c = C.mustard; else if (m > 4.6 && m < 6) c = C.deep; }
+    const o = (Y * w + X) * 4; for (let q = 0; q < 3; q++) d[o + q] = min(255, c[q] * sheen); d[o + 3] = 255;
+  }
+  const map = new T.DataTexture(d, w, h); map.colorSpace = T.SRGBColorSpace; map.generateMipmaps = true; map.minFilter = T.LinearMipmapLinearFilter; map.magFilter = T.LinearFilter; map.anisotropy = 8; map.needsUpdate = true; return map;
+}
+
+/** From the front hem over the left shoulder to the longer end on his back, in chest space. */
+function drape(crease, high) {
+  const path = new T.CatmullRomCurve3([[.128, -.30, .172], [.116, -.10, .178], [.127, .067, .174], [.145, .195, .136], [.148, .264, .047], [.151, .27, -.032], [.142, .202, -.136], [.123, .086, -.166], [.102, -.072, -.164], [.115, -.228, -.17], [.13, -.407, -.182]].map(p => new T.Vector3(...p)));
+  const cols = high ? 20 : 10, rows = high ? 40 : 22, p = [], uv = [], ix = [];
+  for (let j = 0; j <= rows; j++) {
+    const t = j / rows, q = path.getPointAt(t), g = path.getTangentAt(t), arc = 1 - exp(-((t - .45) ** 2) / .019);
+    for (let i = 0; i <= cols; i++) {
+      // Pleats gather on the shoulder and open toward the hems.
+      const w = 2 * i / cols - 1, gather = 1 - arc, fold = (.0060 * sin(9.5 * w + 6 * t) + .0028 * sin(21 * w - 5 * t + 1)) * (.8 + .35 * gather) + .004 * sin(5 * w + 21 * t) * arc, off = fold - .049 * w * arc - .017 * w * w * arc;
+      p.push(q.x + w * (.057 + .033 * arc), q.y - g.z * off - .007 * w, q.z + g.y * off); uv.push(i / cols, t);
+      if (j && i < cols) { const a = (j - 1) * (cols + 1) + i, b = a + cols + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }
     }
   }
-  function finish(name, options) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    g.setIndex(indices);
-    g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
-      roughness: .91, vertexColors: true, side: THREE.DoubleSide, ...options
-    }));
-    m.name = name;
-    m.castShadow = m.receiveShadow = true;
-    return m;
-  }
-  return { patch, finish };
+  const geometry = new T.BufferGeometry(); geometry.setAttribute('position', new T.Float32BufferAttribute(p, 3)); geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geometry.setIndex(ix); geometry.computeVertexNormals();
+  const map = phulkari(high ? 256 : 128), mesh = new T.Mesh(geometry, clothMaterial('drape', crease, { map, along: 5, across: 3.2, bump: .14, through: .10, fold: false, alphaTest: .5, albedo: 'diffuseColor.rgb *= .84 + .30 * cr1.b;' }));
+  mesh.name = 'Papa | shoulder cloth'; mesh.castShadow = mesh.receiveShadow = true; return mesh;
 }
 
-// Unbroken spiralling pleats over a slightly offset crown. Deep rolled seams
-// alternate with wide soft faces. The lowermost edge tucks inside the sculpt.
-function dastar(detail) {
-  const web = cloth();
-  const amber = new THREE.Color(0xdb631e), sun = new THREE.Color(0xffaa4e);
-  const steps = detail ? 8 : 5;
-  const fold = [0, .045, .125, .24, .37, .56, .75, .95];
-  const belly = [0, .08, .61, .91, 1, .84, .56, .19];
-  const bands = 7;
-  web.patch(detail ? 64 : 40, bands * steps, (u, v) => {
-    const n = Math.round(v * bands * steps);
-    const i = Math.floor(n / steps);
-    const j = Math.round((n % steps) * 7 / (steps - 1));
-    const t = (i + fold[j]) / bands;
-    const a = u * TAU;
-    const foldLine = Math.sqrt(.009 + sin(a + .10) ** 2);
-    const lower = .129 + .052 * cos(a) - .018 * foldLine - .01 * sin(a);
-    const edge = Math.asin((lower - .206) / .144);
-    const arc = edge + (PI / 2 - edge) * t
-      + sin(t * PI) * (.30 * sin(a + 1.1 * t) - .22 * (foldLine - .53) + .018 * sin(5 * a + t));
-    const relief = belly[j] * (.004 + .002 * sin(2 * a + i * .7)) + sin(7 * a - 6 * t) * .0014;
-    const r = 1 - .27 * clamp(1 - 35 * t);
-    const x = (.134 + relief) * r * cos(arc) * sin(a) - .019 * t ** 4;
-    const z = (.152 + relief) * r * cos(arc) * cos(a) - .015 - .015 * t ** 3;
-    const y = .206 + (.144 + relief) * sin(arc);
-    const tint = amber.clone().lerp(sun, .14 + .58 * t + .13 * sin(2.2 * i));
-    return [x, y, z, tint, .76 + .23 * belly[j] + .035 * sin(3 * a + i)];
-  }, true);
-  return web.finish('Saffron pleats');
-}
-
-function beard(detail) {
-  const web = cloth();
-  const pewter = new THREE.Color(0x9c9893), pearl = new THREE.Color(0xeee9df);
-  const count = detail ? 82 : 38;
-  for (let i = 0; i < count; i++) {
-    const f = (i + .5) * 2 / count - 1;
-    const shade = .51 + .21 * sin(1.91 * i) + .18 * cos(5.03 * i);
-    const c = pewter.clone().lerp(pearl, shade);
-    const start = .023 + .018 * f ** 2 + .005 * cos(i * .87);
-    const length = .104 - .035 * f ** 2 + .009 * sin(i * 2.54) + .005 * sin(i * .4);
-    web.patch(2, detail ? 8 : 5, (u, t) => {
-      const edge = 2 * u - 1;
-      const width = .162 / count * (1 - t ** 3);
-      const flow = .0026 * sin(10 * t + 9 * f) + .002 * sin(14 * t + .67 * i) + .004 * sin(7 * f) * t;
-      const x = .089 * f * (1 - .64 * t ** 1.25) + flow + edge * width;
-      const y = start - t * length;
-      const z = .146 - .031 * t - .025 * t ** 2 + .0025 * sin(t * PI)
-        - (.042 * f ** 2 + .023 * f ** 4) * (1 - t) ** 2 + .018 * f ** 2 * t ** 2
-        + .003 * sin(3.9 * i) - .0008 * edge ** 2;
-      return [x, y, z, c, .79 + .19 * t + .045 * cos(7 * t + i)];
-    });
-  }
-  const mesh = web.finish('Silver wisps');
-  mesh.castShadow = false;
-  return mesh;
-}
-
-// Thin irides on the actual eyeball surface. Keep the existing lids in front
-// so Rig.apply can blink normally, without sampling or changing its pose.
-function eyes() {
-  const web = cloth(), pupil = new THREE.Color(0x130f13), brown = new THREE.Color(0x91592a);
-  const glint = new THREE.Color(0xfff6da);
-  for (const side of [-1, 1]) {
-    web.patch(24, 9, (u, t) => {
-      const a = u * TAU, x = .0082 * t * cos(a), y = .0082 * t * sin(a);
-      const ring = t > .44 && t < .96 ? .57 - .3 * sin(a) + .1 * sin(8 * a) : 0;
-      const c = pupil.clone().lerp(brown, ring);
-      const light = Math.hypot(x - .0031, y - .0023);
-      return [side * .0399 + x, .11849 + y, .09314 + sqrt(.0201 ** 2 - x * x - y * y),
-        c.lerp(glint, clamp((.0021 - light) * 880))];
-    }, true);
-  }
-  const mesh = web.finish('Catchlights', { roughness: .25 });
-  mesh.castShadow = false;
-  return mesh;
-}
-
-// Woven indigo drape with a repeating thread-count diamond and small cross stitches.
-// The hem and border use the same motif at different scales.
-function weave() {
-  const size = 128, rows = size * 4, data = new Uint8Array(size * rows * 4);
-  for (let y = 0; y < rows; y++) for (let x = 0; x < size; x++) {
-    const dx = Math.min(x, size - x - 1), dy = Math.min(y, rows - y - 1);
-    const border = Math.min(dx, dy * .72);
-    const d = Math.abs((x % 32) - 16) + Math.abs((y % 32) - 16);
-    const gold = [241, 177, 73], rust = [174, 56, 24], teal = [28, 82, 85];
-    let colour = teal;
-    if (border < 3 || (border > 13 && border < 16)) colour = gold;
-    else if (border < 13) colour = d < 4 || d > 26 || Math.abs(d - 16) < 2 ? gold : rust;
-    else if (dy < 38) colour = Math.abs(d - 15) < 3 ? gold : rust;
-    else if (d < 3 || Math.abs(d - 12) < 1) colour = [62, 112, 103];
-    const shade = .95 + .04 * sin(x * 2.7) + .05 * cos(y * 3.1);
-    const offset = (y * size + x) * 4;
-    for (let k = 0; k < 3; k++) data[offset + k] = colour[k] * shade;
-    data[offset + 3] = 255;
-  }
-  const map = new THREE.DataTexture(data, size, rows);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.generateMipmaps = true;
-  map.minFilter = THREE.LinearMipmapLinearFilter;
-  map.magFilter = THREE.LinearFilter;
-  map.needsUpdate = true;
-  return map;
-}
-
-function shawl(detail) {
-  const web = cloth(), white = new THREE.Color(0xffffff);
-  // Cross-sections in chest space go from the front hem, up over the
-  // shoulder, then down to the longer loose end on Papa's back.
-  const path = new THREE.CatmullRomCurve3([
-    [.128, -.30, .172], [.116, -.10, .178], [.127, .067, .174],
-    [.145, .195, .136], [.148, .264, .047], [.151, .27, -.032],
-    [.142, .202, -.136], [.123, .086, -.166], [.102, -.072, -.164],
-    [.115, -.228, -.17], [.13, -.407, -.182]
-  ].map(p => new THREE.Vector3(...p)));
-  web.patch(detail ? 22 : 14, detail ? 42 : 26, (u, t) => {
-    const p = path.getPointAt(t), tangent = path.getTangentAt(t);
-    const w = 2 * u - 1, arc = 1 - Math.exp(-((t - .45) ** 2) / .019);
-    const ripple = .008 * sin(19 * u + t * 7) + .003 * cos(38 * u - t * 2);
-    const offset = ripple - .049 * w * arc - .017 * w ** 2 * arc;
-    return [p.x + w * (.057 + .033 * arc), p.y - tangent.z * offset - .007 * w,
-      p.z + tangent.y * offset, white, .88 + 10 * ripple];
-  });
-  return web.finish('Woven shoulder drape', { map: weave() });
-}
-
-// The elder uses one packed material atlas. Limit the response to warm
-// pixels weighted to his head joint so his shield, eyes and outfit keep
-// their authored response. Preserve the rig's damage and fade uniforms.
-function complexion(root, head) {
-  const undo = [];
-  root.traverse(mesh => {
-    if (!mesh.isSkinnedMesh) return;
-    const index = mesh.skeleton.bones.indexOf(head);
-    if (index < 0) return;
-    const source = mesh.material, skin = source.clone();
-    skin.onBeforeCompile = (shader, gl) => {
-      source.onBeforeCompile(shader, gl);
-      shader.vertexShader = 'varying float cheekWeight;\n' + shader.vertexShader.replace(
-        '#include <begin_vertex>', `#include <begin_vertex>
-        cheekWeight = dot(vec4(1.) - step(vec4(.5), abs(skinIndex - vec4(${index}.))), skinWeight);`);
-      shader.fragmentShader = 'varying float cheekWeight;\n' + shader.fragmentShader.replace(
-        '#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        float warmth = smoothstep(.025,.11,diffuseColor.r-diffuseColor.g);
-        float skinMask = cheekWeight * warmth;
-        roughnessFactor = mix(roughnessFactor,max(.84,roughnessFactor),skinMask);
-        diffuseColor.rgb *= mix(vec3(1.),vec3(1.0,.972,.95),skinMask);`);
-    };
-    skin.customProgramCacheKey = () => source.customProgramCacheKey() + ':elder-cheeks:' + index;
-    mesh.material = skin;
-    undo.push(() => { mesh.material = source; skin.dispose(); });
-  });
-  return () => undo.forEach(restore => restore());
-}
-
-/** The attachment owns all generated meshes and restores the rig material on detach. */
-export function dressPapa(root, quality = 'high') {
-  const head = root.getObjectByName('head'), chest = root.getObjectByName('chest');
-  if (!head || !chest) throw new Error('Expected the Papa humanoid rig');
-  const detail = quality === 'high', wrap = dastar(detail), silver = beard(detail);
-  const drape = shawl(detail), iris = eyes();
-  const restoreSkin = complexion(root, head);
-  head.add(wrap, silver, iris);
-  chest.add(drape);
+/** Everything here is owned here. The shared model, its materials and its bones are never written to. */
+export function dressPapa(root, { quality = 'high', crease }) {
+  const head = root.getObjectByName('head'), chest = root.getObjectByName('chest'); if (!head || !chest) throw new Error('Expected the Papa humanoid rig');
+  const high = quality === 'high', wrap = dastar(crease, high), silver = beard(high, high), cloth = drape(crease, high), undo = [];
+  root.traverse(o => { if (o.isSkinnedMesh) undo.push(papaSkin(o, crease)); });
+  head.add(wrap, silver); chest.add(cloth);
   return {
-    update(seconds) {
-      const breeze = sin(seconds * 1.73) * .018 + sin(seconds * 2.92) * .009;
-      silver.rotation.x = .38 * breeze;
-      drape.rotation.x = breeze;
-    },
-    dispose() {
-      restoreSkin();
-      for (const piece of [wrap, silver, iris, drape]) {
-        piece.removeFromParent();
-        piece.geometry.dispose();
-        piece.material.map?.dispose();
-        piece.material.dispose();
-      }
-    }
+    update(seconds) { const breeze = sin(seconds * 1.73) * .018 + sin(seconds * 2.92) * .009; silver.rotation.x = .30 * breeze; cloth.rotation.x = breeze; },
+    dispose() { undo.forEach(f => f()); for (const m of [wrap, silver, cloth]) { m.removeFromParent(); m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); } }
   };
 }
