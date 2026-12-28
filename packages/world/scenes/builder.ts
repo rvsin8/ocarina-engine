@@ -21,7 +21,7 @@ export interface SceneData {
   batches: Batch[]; solids: Solid[]; instances: Map<string, Instance[]>; lights: LightDef[]; water: (WaterVolume & { kind: 'lake' | 'sea' })[];
   terrain: TerrainDef | null; grass: { density: number; mask: (x: number, z: number) => number; bounds: [number, number, number, number]; tint: [string, string] } | null;
   spawns: Record<string, { pos: Vec3; yaw: number }>; actors: ((p: Play) => PlayActor | PlayActor[])[]; height: (x: number, z: number) => number;
-  /** Things built once and set down many times: parked cars, fire escapes. */ repeats?: Map<string, { make: (b: SceneBuilder) => void; list: Instance[]; far: number; shadow: boolean }>;
+  /** Things built once and set down many times: parked cars, fire escapes. */ repeats?: Map<string, { make: (b: SceneBuilder) => void; list: Instance[]; far: number; shadow: boolean; near?: boolean }>;
   far?: { kind: 'mountains' | 'none' }; /** Models that join later without being on stage at the start. */ preload?: string[]; /** Moving water along a line: a canal, a furrow. */ streams?: { pts: [number, number, number][]; half: number; speed?: number }[]; /** Walkable grid for villagers. */ nav?: import('@gameplay/papa/nav').Nav; /** Looping sounds that live at a place. */ beds?: import('@engine/audio/karwal').Bed[]; onTick?: (p: Play) => void; decals: { x: number; y: number; z: number; w: number; d: number; yaw: number; kind: string }[];
 }
 interface Opt { mat?: Mat; tint?: string | number[]; yaw?: number; bevel?: number; uv?: number; solid?: boolean | Partial<Surface>; ao?: number; pitch?: number; roll?: number }
@@ -154,9 +154,9 @@ export class SceneBuilder {
   }
   /** Invisible blocker. */
   fence(x0: number, z0: number, x1: number, z1: number, y: number, h: number) { this.solid([{ x: x0, y, z: z0 }, { x: x1, y, z: z1 }, { x: x1, y: y + h, z: z1 }, { x: x0, y: y + h, z: z0 }], [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]], { mat: 'stone', invisible: true }); }
-  private repeats = new Map<string, { make: (b: SceneBuilder) => void; list: Instance[]; far: number; shadow: boolean }>();
+  private repeats = new Map<string, { make: (b: SceneBuilder) => void; list: Instance[]; far: number; shadow: boolean; near?: boolean }>();
   /** Draw `make` here as one of many copies. Give the same key the same maker. It has no collision: add a fence where one is needed. */
-  repeat(key: string, make: (b: SceneBuilder) => void, x: number, y: number, z: number, yaw = 0, s = 1, o: { far?: number; shadow?: boolean } = {}) { let q = this.repeats.get(key); if (!q) this.repeats.set(key, (q = { make, list: [], far: o.far ?? 3600, shadow: o.shadow ?? false })); q.list.push({ x, y, z, yaw, s }); }
+  repeat(key: string, make: (b: SceneBuilder) => void, x: number, y: number, z: number, yaw = 0, s = 1, o: { far?: number; shadow?: boolean; /** Only those within `far` of the eye are drawn, chosen again as it moves. For small things scattered over a wide place. */ near?: boolean } = {}) { let q = this.repeats.get(key); if (!q) this.repeats.set(key, (q = { make, list: [], far: o.far ?? 3600, shadow: o.shadow ?? false, near: o.near })); q.list.push({ x, y, z, yaw, s }); }
   place(model: string, x: number, y: number, z: number, yaw = 0, s = 1, extra: Partial<Instance> = {}) { let l = this.instances.get(model); if (!l) this.instances.set(model, (l = [])); l.push({ x, y, z, yaw, s, ...extra }); }
   /** Same as place but in the local frame. */
   put(model: string, x: number, y: number, z: number, yaw = 0, s = 1, extra: Partial<Instance> = {}) { const w = this.world(x, y, z); this.place(model, w.x, w.y, w.z, yaw + this.oyaw, s, extra); }

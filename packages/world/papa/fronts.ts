@@ -36,7 +36,7 @@ export function front(b: SceneBuilder, w: Wall, floors: number, style: 'shops' |
     for (let k = 0; k <= n; k++) {
       if (k === (side < 0 ? 0 : n)) { lay(pane(DOOR), t + 29, 5, 58, 104, 1.2); t += 58 + rest; if (k === n) break; }
       let i = r.int(0, SHOPS - 1); if (i === last) i = (i + 3) % SHOPS; last = i; const c = t + SHOP_W / 2; lay(shop(i), c, 5, SHOP_W, SHOP_H, 1.6); t += SHOP_W + rest;
-      if (i < 6 && r.next() < 0.5) { const h = SHOP_W / 2 - 6, tint = r.pick(AWNING), v = [at(c - h, 93, 1.8), at(c + h, 93, 1.8), at(c + h, 78, 30), at(c - h, 78, 30), at(c + h, 70, 30), at(c - h, 70, 30)], up = V(w.nx * 0.45, 0.89, w.nz * 0.45); b.poly('cloth', v, [[0, 2, 1], [0, 3, 2], [3, 5, 4], [3, 4, 2], [0, 1, 2], [0, 2, 3], [3, 4, 5], [3, 2, 4]], { tint, nrm: [up, up, up, up, N, N], solid: false }); }
+      if (i < 6 && r.next() < 0.5) { const h = SHOP_W / 2 - 6, tint = r.pick(AWNING), v = [at(c - h, 93, 1.8), at(c + h, 93, 1.8), at(c + h, 78, 30), at(c - h, 78, 30), at(c + h, 70, 30), at(c - h, 70, 30)], up = V(w.nx * 0.45, 0.89, w.nz * 0.45); b.poly('cloth', v, [[0, 2, 1], [0, 3, 2], [3, 5, 4], [3, 4, 2]], { tint, nrm: [up, up, up, up, N, N], solid: false }); }
       if (k === n) break;
     }
   } else {

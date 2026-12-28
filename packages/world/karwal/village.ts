@@ -4,13 +4,16 @@ import { fbm2, garland, lamp, mix, noise2, smooth } from '../scenes/kit';
 import { Nav } from '@gameplay/papa/nav';
 import { Rng } from '@engine/core/rng';
 import { CANAL, CORE, CUT, EDGE, EN, M, PLACE, PLOTS, Plot, SPARROW, WAYS, along, inside, lane, toLine, world } from './geo';
+import { lived, type Front } from './lived';
 import { charpai, handpump, haystack, matka, sitLedge, upla, waterTank } from './props';
 
 export type Era = 'now' | 'then';
 export type Hour = 'lohri' | 'morning' | 'day' | 'evening' | 'mist' | 'last';
-export interface Karwal { b: SceneBuilder; nav: Nav; era: Era; hour: Hour; lit: boolean; plots: Plot[]; tops: { x: number; z: number; w: number; d: number; yaw: number; h: number; id: number }[] }
+export interface Karwal { b: SceneBuilder; nav: Nav; era: Era; hour: Hour; lit: boolean; plots: Plot[]; tops: { x: number; z: number; w: number; d: number; yaw: number; h: number; id: number }[]; fronts: Front[] }
 /** Open ground the story needs. Trees and ricks stay off it; the footprints already do. */
 export const KEEP: [number, number, number][] = [[-196, -32, 17], [-36, -127, 7], [-214, -100, 9], [706, 632, 16], [226, 142, 7], [402, 322, 9], [500, 380, 6], [268, 176, 6], [560, 486, 7], [30, -92, 6], [515, -272, 10], [46, -40, 5]];
+/** Doors and corners where a chapter happens. Nothing is left standing in front of them. */
+const STORY: [number, number, number][] = [[24, -44, 5], [-30, 4, 5], [-18, 77, 5], [62, 75, 5], [6, -80, 5], [4, -84, 5], [28, -97, 5], [-26, -112, 6], [-107, 17.6, 6]];
 /** Ground worn bare by people: the pitch, the akhara and its fire, the banyan, the bend, the school, the well and the mill. */
 export const BARE: [number, number, number][] = [[-196, -32, 15], [-36, -127, 8.5], [46, -40, 6], [30, -92, 6], [706, 632, 15], [226, 142, 6], [402, 322, 8], [560, 486, 5]];
 const worn = (e: number, n: number) => { let k = 0; for (const [a, b, r] of BARE) k = Math.max(k, 1 - smooth(r * 0.72, r * 1.25, Math.hypot(e - a, n - b))); return k; };
@@ -88,6 +91,7 @@ function house(k: Karwal, p: Plot, r: Rng) {
     if (open) { // The lane side: an iron gate or plank door under a painted arch, and barred windows.
       const gw = W > 220 && now ? 84 : 46, gx = W > 150 ? r.range(-0.25, 0.25) * W : 0, gh = gw > 60 ? 86 : 74;
       b.box(gx, 0, Z + 1, gw + 14, gh + 9, 6, { mat: 'plaster', tint: trim, ...q }); b.box(gx, 0, Z + 3.4, gw, gh, 4, { mat: now ? 'paint' : 'planks', tint: now ? gate : '#7c5a3a', ...q, uv: 50 }); b.box(gx, 0, Z + 5.6, 1.6, gh, 1.2, { mat: 'dark', ...q }); for (const s of [-1, 1]) for (const yy of now ? [16, 46] : [22, 52]) b.box(gx + s * gw * 0.25, yy, Z + 5.6, gw * 0.34, now ? 20 : 3, 1.2, { mat: 'paint', tint: now ? '#d8c48c' : '#5a4028', ...q });
+      k.fronts.push({ plot: p, x: w.x, z: w.z, yaw: f.yaw, W, D, gate: gx, wide: gw + 24, room: f.d * M - 14, body: body + 4 });
       if (gw > 60) { b.box(gx, gh + 9, Z + 1, gw + 26, 12, 12, { mat: 'plaster', tint: trim, ...q }); b.lathe(gx, gh + 21, Z, [[15, 0], [13, 6], [5, 11], [1, 15]], { mat: 'plaster', tint: trim, seg: 10, solid: false }); }
       b.box(gx, -4, Z + 15, gw + 24, 9, 26, { mat: 'brick', tint: '#9c6249', bevel: 0, uv: 40, solid: { noLedge: true } });
       for (const s of [-1, 1]) { const wx = s * W * 0.36; if (Math.abs(wx - gx) < gw / 2 + 30) continue; const lit = k.lit && r.next() < 0.5; b.box(wx, 40, Z + 1, 36, 38, 5, { mat: 'timber', tint: now ? trim : '#8a6644', ...q }); b.box(wx, 43, Z + 2.6, 29, 31, 3.6, { mat: lit ? 'glow' : 'dark', ...q }); for (let i = -2; i <= 2; i++) b.box(wx + i * 6, 43, Z + 5, 1.3, 31, 1.3, { mat: 'metal', tint: now ? gate : '#4a4038', ...q }); b.box(wx, 80, Z + 9, 46, 4, 18, { mat: 'plaster', tint: trim, ...q }); if (lit && r.next() < 0.5) { const v = b.world(wx, 60, Z + 26); b.lights.push({ x: v.x, y: v.y, z: v.z, color: '#ffb765', power: 0.7, radius: 190, flicker: 0 }); } }
@@ -177,14 +181,14 @@ function country(k: Karwal) {
 }
 
 export function karwal(era: Era, hour: Hour, seed = 11): Karwal {
-  const b = new SceneBuilder(seed), nav = new Nav(BOUNDS.w * M, -BOUNDS.n * M, BOUNDS.e * M, -BOUNDS.s * M, 24), lit = hour === 'lohri' || hour === 'last', k: Karwal = { b, nav, era, hour, lit, plots: standing(era), tops: [] };
+  const b = new SceneBuilder(seed), nav = new Nav(BOUNDS.w * M, -BOUNDS.n * M, BOUNDS.e * M, -BOUNDS.s * M, 24), lit = hour === 'lohri' || hour === 'last', k: Karwal = { b, nav, era, hour, lit, plots: standing(era), tops: [], fronts: [] };
   const wet = (e: number, n: number) => toLine(e, n, CANAL).d;
   b.ground(BOUNDS.w * M, -BOUNDS.n * M, BOUNDS.e * M, -BOUNDS.s * M, 240, (x, z) => under(x / M, -z / M), (x, z) => { const e = x / M, n = -z / M, l = lane(e, n, ['tertiary', 'lane', 'galli', 'path']).d, town = inside(e, n, EDGE), c = crop(e, n, era), edge = bund(e, n) < 2.6 ? 0.6 : 0; return [Math.min(1, Math.max(worn(e, n), town ? 0.86 + 0.14 * noise2(e * 0.2, n * 0.2) : 0, 1 - smooth(1, 7, l), c === 'plough' ? 0.95 : edge)), 0, wet(e, n) < 12 ? 0.7 : 0, town ? 0.3 : c === 'mustard' ? 1 : c === 'cane' ? 0.75 : c === 'wheat' ? 0.12 : c === 'plough' ? 0.5 : 0.3]; }, (x, z) => { const e = x / M, n = -z / M, q = lane(e, n); return q.d < 0.4 && era === 'now' ? 'stone' : inside(e, n, EDGE) || q.d < 2 ? 'dirt' : 'grass'; });
   { const c = CANAL.map(([e, n]) => { const w = world(e, n); return { x: w.x, z: w.z }; }); nav.line(c, LIP * M, false); for (let i = 0; i + 1 < c.length; i++) nav.rect((c[i].x + c[i + 1].x) / 2, (c[i].z + c[i + 1].z) / 2, LIP * 2 * M, Math.hypot(c[i + 1].x - c[i].x, c[i + 1].z - c[i].z), Math.atan2(c[i + 1].x - c[i].x, c[i + 1].z - c[i].z), 0, true); }
   const r = new Rng(era === 'now' ? 77 : 1974), special = new Set([PLACE.home.plot.id, PLACE.gurdwara.plot.id, PLACE.school.plot.id]);
   for (const p of k.plots) if (!special.has(p.id)) house(k, p, r); family(k); gurdwara(k); if (era === 'now') school(k);
   // Keep the two documented gaps open whatever a turned rectangle rounds to.
-  ways(k); poles(k); country(k);
+  ways(k); poles(k); country(k); lived(b, nav, k.fronts, era === 'now', hour === 'lohri', [...KEEP, ...STORY]);
   b.grass = { density: 1, mask: (x, z) => { const e = x / M, n = -z / M; if (inside(e, n, EDGE)) return lane(e, n, ['tertiary', 'lane', 'galli', 'path']).d < 0.5 ? 0 : 0.06; const bare = worn(e, n); if (bare > 0.5) return 0.02; const l = lane(e, n, ['tertiary', 'lane', 'galli', 'path']).d, c = crop(e, n, era), w = wet(e, n); if (l < 0.8 || w < 12.4) return 0; if (c === 'plough') return bund(e, n) < 1.2 ? 0.6 : 0.03; return (c === 'wheat' ? 1 : c === 'berseem' ? 0.9 : c === 'mustard' ? 0.55 : 0.8) * smooth(0.6, 2.4, l); }, bounds: [BOUNDS.w * M, -BOUNDS.n * M, BOUNDS.e * M, -BOUNDS.s * M], tint: hour === 'last' || hour === 'lohri' ? ['#4f6b3a', '#7d9a4e'] : ['#5f8f3a', '#a3c257'] };
   // Edge of the drawn country.
   const B = BOUNDS, m = 8, c = [world(B.w + m, B.n - m), world(B.e - m, B.n - m), world(B.e - m, B.s + m), world(B.w + m, B.s + m)]; for (let i = 0; i < 4; i++) { const a = c[i], d = c[(i + 1) % 4]; b.fence(a.x, a.z, d.x, d.z, -200, 700); }
@@ -192,7 +196,7 @@ export function karwal(era: Era, hour: Hour, seed = 11): Karwal {
   if (hour === 'lohri') festive(k); void SPARROW; void CUT; return k;
 }
 /** Strings of bulbs across the lanes for Lohri. */
-function festive(k: Karwal) { for (const name of ['inner-galli', 'south-lane', 'north-lane']) { const w = WAYS[name]; along(w.pts, 26).forEach(([e, n], i, a) => { if (i % 2 || i + 1 >= a.length) return; const d = toLine(e, n, w.pts).dir, o = w.w / 2 + 0.4, p = world(e - d[1] * o, n + d[0] * o), q = world(e + d[1] * o, n - d[0] * o); k.b.region = region(e, n); garland(k.b, [p.x, 128, p.z], [q.x, 128, q.z], 'bulbs', 14); const v = world(e, n); k.b.light(v.x, 104, v.z, '#ffbe78', 0.8, 300); }); } k.b.region = ''; void lamp; }
+function festive(k: Karwal) { for (const name of ['inner-galli', 'south-lane', 'north-lane']) { const w = WAYS[name]; along(w.pts, 26).forEach(([e, n], i, a) => { if (i % 2 || i + 1 >= a.length) return; const d = toLine(e, n, w.pts).dir, o = w.w / 2 + 0.4, p = world(e - d[1] * o, n + d[0] * o), q = world(e + d[1] * o, n - d[0] * o); k.b.region = region(e, n); garland(k.b, [p.x, 128, p.z], [q.x, 128, q.z], 'bulbs', 14); for (const c of [p, q]) { k.b.cyl(c.x, -8, c.z, 2.2, 1.5, 142, { mat: 'timber', tint: '#c2a062', seg: 7 }); k.nav.rect(c.x, c.z, 6, 6, 0, 8); } const v = world(e, n); k.b.light(v.x, 104, v.z, '#ffbe78', 0.8, 300); }); } k.b.region = ''; void lamp; }
 export const ENVS = ENV;
 /** The distributary, running west to east at rather under a walking pace. */
 export const canalStream = () => ({ pts: along(CANAL.filter(([e]) => e < BOUNDS.e + 60), 9).map(([e, n]) => { const w = world(e, n, -21); return [w.x, w.y, w.z] as [number, number, number]; }), half: 2.35 * M, speed: 34 });
