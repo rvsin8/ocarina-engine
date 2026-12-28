@@ -62,7 +62,10 @@ One thing left out at a time, at high quality:
 | `k-last` | crops | 553 ms | 153,890 | 104 |
 | `k-last` | detail | 720 ms | 222,384 | 104 |
 
-Differences of about 15 ms are within the noise of this machine. The painted layer as a whole costs nothing measurable here, because it replaces the stock trees and people with fewer triangles.
+Differences under about 25 ms are within the noise of this machine, so most single layers cannot be told apart from nothing. The painted layer as a whole is not slower here than the plain finish, because it draws trees and people with fewer triangles. Coarser distant people (`detail`) are the one layer with a clear effect: without them the last scene takes 720 ms instead of 564 ms.
+
+The low figure for `k-mela` was taken before its coarser people were ready. Once they are, the same scene draws about 116,000 triangles at low.
+
 One step of the game takes 0.2 ms or less at the median in every campaign scene measured.
 
 ## Known gaps
