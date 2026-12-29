@@ -15,8 +15,8 @@ const PAGES = [
   ['canal', 'A lantern lights the canal crossing at dusk.',
     'Papa tells his son how he carried a lantern through five gates. His son has one question.',
     'ਬੂਹਾ ਕਿਹਨੇ ਫੜਿਆ ਸੀ?', 'Who held the gate?'],
-  ['friends', 'Bittu and Papa posing for a picture at the fair.',
-    'Bittu and Papa sit for a picture at the fair. The photographer tells them to hold still. They take him very seriously.',
+  ['friends', 'Papa and Bittu in red and orange turbans pose against a painted canal at the fair.',
+    'Bittu and Papa pose for a picture at the fair. The photographer tells them to hold still. They take him very seriously.',
     'ਸਾਡੇ ਦੋਵਾਂ ਵਿੱਚੋਂ ਕੋਈ ਵੀ ਨਹੀਂ ਹੱਸਿਆ।', 'Neither of us smiled.'],
   ['ticket', 'Papa takes a ticket from a man at the edge of the fields.',
     'The ticket fits in a shirt pocket. Before the bus comes, Deepo presses the brass cap of her lantern into Papa’s palm.',
@@ -24,7 +24,7 @@ const PAGES = [
   ['river', 'A man stands beside a yellow cab on the New York waterfront.',
     'New York. There is nobody in the back seat. By the river, Papa plays a tape he made when he was eleven.',
     'ਮੀਟਰ ਬੰਦ।', 'Meter off.'],
-  ['page', 'Papa sits beside the courtyard pump, studying the last page.',
+  ['page', 'Papa and Deepo read the last page side by side on a woven cot.',
     'The logbook begins with fares and miles. Papa and Deepo have one page left. Whose handwriting will his son find there?',
     'ਸਫ਼ਾ ਛੋਟਾ ਏ।', 'It is a small page.'],
   ['charpai', 'Father and son on a woven cot in the mist.',
@@ -58,7 +58,7 @@ export function Photographs({ close }: { close: () => void }) {
     <div className="spread">
       <figure key={id}>
         <div className="exposure">
-          <img src={`memories/${id}.webp`} alt={alt} width="600" height="400" />
+          <img src={`memories/${id}.webp`} alt={alt} width="1200" height="800" />
         </div>
         <figcaption><span lang="pa">{pa}</span>{en}</figcaption>
       </figure>

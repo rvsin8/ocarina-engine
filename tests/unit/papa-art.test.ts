@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
+import { MEMORIES } from '@web/lib/memories';
 import { SHOTS } from '@world/papa/ch7';
 import { canalBeam } from '@engine/rendering/canal-beam';
 import { BANK, RIVER } from '@world/papa/city';
@@ -57,6 +59,12 @@ describe('opt-in Karwal authored art', () => {
     const earlier = canalBeam(()=>0);
     expect(earlier.aimFrom).toBeUndefined();
     earlier.dispose();
+  });
+  it.each(Object.keys(MEMORIES))('ships a full-size album print for %s', async (id) => {
+    const print = sharp(`apps/web/public/memories/${id}.webp`);
+    expect(await print.metadata()).toMatchObject({ format: 'webp', width: 1200, height: 800 });
+    const { channels } = await print.stats();
+    expect(channels.slice(0, 3).some(({ mean, stdev }) => mean >= 12 && stdev >= 8)).toBe(true);
   });
   it('ships a transparent period print for each roof projection', () => {
     for (const {id} of SHOTS) {

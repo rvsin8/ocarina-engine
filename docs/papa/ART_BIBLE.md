@@ -63,7 +63,7 @@ It is made from what is in the family's tin trunk.
 | Speech | The speaker in the scene, with a name between two fine rules above the subtitles | Warm paper and gold |
 | Eight photographs | A photograph from each chapter on bookcloth | Blue linen and cream |
 | Pause menu | An inland letter, unfolded | `#cfdce4`, airmail edge |
-| Album and endings | Prints with white borders | Painted by `tools/papa/paint.c` from staged scenes |
+| Album and endings | Prints with white borders | Staged and captured in the running game by `tools/papa/memories.mjs` |
 | Cab meter | Dark enamel and a warm brass edge | Midnight and gold |
 | Chapter titles | A Gurmukhi numeral with a fine rule | `#ffd18a` |
 | Night behind it all | Lamp soot | `#171a2b` |

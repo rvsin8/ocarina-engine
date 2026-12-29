@@ -29,7 +29,13 @@ The optional painted layer can be removed for comparisons with `?plain`. Individ
 
 The entire 4∶3 canal illustration sits beside the title and menu in landscape, and between them in portrait. The lettering stays live in both orientations. The cover is opaque, so after the title view is ready the production menu can rest the renderer. The introduction reuses the album photographs and can open without allocating a WebGL canvas.
 
+The cover reappears at the fair. The photographer’s cloth in `fair.ts` leaves room for two people between the sun and the tree. The river and bridge sit just beyond Bittu’s shoulder. The album camera uses that same stall.
+
 The campaign creates its cast on its first simulation tick. During a scene change the renderer lets the stage run that tick behind the curtain, collects its model requests, then waits for the required assets and three drawn frames. This keeps the bicycle handoff and the entrance to the fair populated from the moment the player sees them. The title and save slots retain the lighter menu loading path.
+
+The camera checks the space beside the listener’s head before committing to a close-up. When Deepo opens her hands, the insert ends on Bebe’s next line, even if the reader advances quickly. In the lanes, `lane-camera.ts` looks over a shoulder when the collision arm is short and slides away from a wall beside the lens. Movement keeps the heading the player chose.
+
+The family’s narrow texture strips use trilinear filtering. A strip can shrink to one point in profile and some drivers return a non-finite colour when sampling it anisotropically. The highlight extraction in `post.ts` also drops invalid samples before blurring. One bad pixel can otherwise spread through the whole frame.
 
 ## Light and motion
 

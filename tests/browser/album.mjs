@@ -15,7 +15,7 @@ export default async (h) => {
     const framed = await page.locator('.exposure img').evaluate((img, id) => {
       const frame = img.parentElement;
       return img.currentSrc.endsWith('/memories/' + id + '.webp') &&
-        img.naturalWidth >= 600 && img.naturalWidth * 2 === img.naturalHeight * 3 &&
+        img.naturalWidth === 1200 && img.naturalHeight === 800 &&
         img.clientWidth === frame.clientWidth && img.clientHeight === frame.clientHeight &&
         getComputedStyle(img).objectFit === 'contain';
     }, ids[i]);

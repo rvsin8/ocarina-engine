@@ -1,7 +1,7 @@
-// The album's pictures, staged and photographed inside the game, then painted by paint.c.
-// npm run build && node tools/papa/memories.mjs [id ...]     needs: playwright chromium, gcc, python3 with Pillow
+// Stage the album with the same cast, scenery and lighting as the game.
+// npm run build && node tools/papa/memories.mjs [id ...]    Requires Chromium.
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
+import sharp from 'sharp';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { launch } from '../preview/play.mjs';
@@ -93,8 +93,10 @@ const S = {
     const a=W(30,-92);
     put(F.bapu,a,-2.2,'idle');
     F.bapu.view.ch.ticket=1;
-    me(off(a,-2.2,.98),.95,'idle');
-    cam(off(a,-.89,2.21,1.28),off(a,-2.2,.45,1.36),38)`],
+    me(off(a,-2.2,1.03),.95,'idle');
+    pl.look.pitch=.30;
+    F.bapu.look.pitch=.08;
+    cam(off(a,-1.61,2.45,1.43),off(a,-2.2,.45,1.46),39)`],
   cot: ['5.2', `
     s.set('clock',21.32);
     g.dialogue.start([{text:'',cot:W(-67.62,62.3)}],F.bapu);
@@ -136,13 +138,14 @@ const S = {
 };
 const shots = only.length ? only : [...Object.keys(S),'canal'];
 for (const key of shots) if (!Object.hasOwn(S,key) && key!=='canal') throw new Error('Unknown memory '+key);
-const {page,open,errors,close}=await launch({w:1200,h:800});
+const {page,open,errors,close}=await launch({w:600,h:400});
 const timeout=300000;
 page.setDefaultTimeout(timeout);
 page.on('pageerror',e=>console.error('Page error',e.message));
 async function capture(id) {
   const first=errors.length;
   const [at,pose]=S[id]??['3.0'];
+  await page.setViewportSize({width:600,height:400});
   await open('?papa='+at+'&debug=1&q=high');
   console.log('Opened',id,at);
   // A full-size software-rendered print can need more than thirty seconds
@@ -207,6 +210,13 @@ async function capture(id) {
       await s.art?.settle?.();
     });
   }
+  // Frame at half size so a software renderer can finish the full warmup.
+  // Resize before the final draw, retaining the composition and 3:2 aspect.
+  await page.setViewportSize({width:1200,height:800});
+  await page.waitForFunction(()=>{
+    const canvas=window.game.world.gl.domElement;
+    return canvas.width===1200 && canvas.height===800;
+  },null,{polling:150});
   const scene=await page.evaluate(async()=>{
     const s=window.game,g=s.game;
     await new Promise(requestAnimationFrame);
@@ -237,7 +247,9 @@ async function capture(id) {
   }));
   const bad=errors.slice(first).filter(e=>!/GL Driver Message|THREE.Clock|ScriptProcessorNode/.test(e));
   if(bad.length)throw new Error(bad.join('\n'));
-  await page.screenshot({ path: path.join(tmp,id+'.png') });
+  const frame = await page.screenshot({ path: path.join(tmp,id+'.png'),timeout });
+  const { channels } = await sharp(frame).stats();
+  if (channels.slice(0,3).every(c => c.stdev < 8 || c.mean < 12)) throw new Error('Empty photograph: '+id);
   console.log('Captured',id,scene);
 }
 
@@ -245,7 +257,7 @@ try {
   for (const id of shots) {
     try {
       await capture(id);
-      execFileSync('python3',['tools/papa/paint.py',tmp,dest,id],{stdio:'inherit'});
+      await sharp(path.join(tmp,id+'.png')).webp({quality:88,effort:5,smartSubsample:true}).toFile(path.join(dest,id+'.webp'));
     } catch(error) {
       process.exitCode=1;
       const state=await page.evaluate(()=>{
