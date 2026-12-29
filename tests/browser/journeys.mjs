@@ -12,6 +12,28 @@ export default async (h) => {
   const activeSlot = () => page.evaluate(() => window.game.game.slot);
   await open('?debug&q=probe');
   await ready();
+  // A shortcut installed during a review must still open the normal game, without debug flags.
+  const home = await page.evaluate(async () => {
+    const link = document.querySelector('link[rel="manifest"]');
+    const apple = document.querySelector('link[rel="apple-touch-icon"]');
+    const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content;
+    const manifest = await (await fetch(link.href)).json();
+    const icons = [{ src: apple.href, sizes: '180x180' }, ...manifest.icons];
+    const sizes = await Promise.all(icons.map(async ({ src, sizes }) => {
+      const image = new Image();
+      image.src = new URL(src, link.href).href;
+      await image.decode();
+      return sizes === `${image.naturalWidth}x${image.naturalHeight}`;
+    }));
+    return {
+      app: manifest.display === 'standalone' && meta('apple-mobile-web-app-capable') === 'yes'
+        && meta('apple-mobile-web-app-title') === 'Papa',
+      launch: new URL(manifest.start_url, link.href).href,
+      icons: sizes.every(Boolean),
+    };
+  });
+  h.ok('Home Screen launches Papa standalone at the title', home.app && home.launch === h.base, home.launch);
+  h.ok('the Apple touch icon and manifest icons decode at their declared sizes', home.icons);
   await controls('begin').tap();
   await atRest();
   await h.ticks(45);

@@ -37,6 +37,14 @@ decompilation and written again from scratch. All art, music, maps, text and cha
 | ![Amber Downs](docs/images/field.jpg) | ![The Hollow Warden](docs/images/boss.jpg) |
 | ![Papa, the hero](docs/images/hero.jpg) | ![The festival after the ending](docs/images/dusk.jpg) |
 
+## Add Papa to an iPhone Home Screen
+
+1. Open [Papa](https://ocarina-engine.vercel.app/) in Safari.
+2. Tap **Share → Add to Home Screen**. If **Open as Web App** appears, leave it on. Tap **Add**.
+3. Launch **Papa** from the new icon, turn the phone sideways and tap **Begin**. For later sessions, use **Menu → Save and close**, then **Continue** from that same icon.
+
+Install before starting a long journey. Safari tabs, Home Screen apps and different site addresses can have separate saves. You need an internet connection to load the game.
+
 ## Run it
 
 Use Node 24 to match the release checks.
