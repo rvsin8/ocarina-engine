@@ -128,9 +128,12 @@ export class Session {
     try {
       const print = document.createElement('canvas');
       print.width = 600; print.height = 400;
-      // Leaf coverage can survive in the WebGL alpha channel. Keep the visible
-      // colour in the print so the album paper cannot show through the trees.
+      // The scene already contains the visible colours, but some leaves still
+      // carry partial alpha. WebKit can preserve that alpha in a WebP even
+      // with alpha disabled. Black underneath keeps the premultiplied RGB.
       const ctx = print.getContext('2d', { alpha: false })!;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, print.width, print.height);
       const scale = Math.max(print.width / c.width, print.height / c.height);
       const w = c.width * scale, h = c.height * scale;
       ctx.drawImage(c, (print.width - w) / 2, (print.height - h) / 2, w, h);
