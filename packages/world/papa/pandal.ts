@@ -109,7 +109,8 @@ export function bazaar(b: SceneBuilder, dye:string, kind:number) {
 export const MARQUEES = [
   [18,15,1.26],[27,14,.88],[7,28,1.1],[-19,28,.89],[-33,15,1.3],[-24,-8,.92],
   [24,-24,1.06],[-36,-5,1.15],[4,-48,.91],[-34,38,1.4],[37,35,1.5],[47,18,.9],[42,-10,1.3],[-45,-14,1.1],
-  [-9,29,1.04],[0,24,.9],[16,32,1.03],[-17,36,1.11],[-33,-26,.93],[27,26,1.09],
+  // Keep the green shelter south of the camera on the cut to the wheel.
+  [-9,29,1.04],[0,24,.9],[16,32,1.03],[-17,36,1.11],[-29,-32,.93],[27,26,1.09],
 ] as const;
 
 /** A fringe of safeda and spreading trees at the limits of the fair.
