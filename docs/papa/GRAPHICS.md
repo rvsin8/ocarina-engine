@@ -63,6 +63,8 @@ and at medium and above by inverting the tone curve, mixing, and going back. The
 
 **In range** (`post.ts`). Saturated red went out of range between two grading steps and came back as black patches. A clamp between them fixes it. This fault was in the engine before this branch.
 
+**Ground seen from close by** (`ground.js`, `land.js`). Grit, stones and broken straw come from one tile painted at start-up; the same tile, read wide and blurred, gives clods and packed patches in place of noise worked out for each pixel. The stock shader also read grass, sand and rock everywhere and then gave them no weight on bare earth. They are read only where they show. Four village and fair scenes draw 15% faster on average in the software renderer than before the detail was added. See [the gate's results](VISUAL_GATE.md).
+
 ## Shape and motion
 
 **Dastar** (`dastar.js`). Seven wraps, each low over one ear and high over the other, alternating, so they cross at the brow and the nape. Only the part of each wrap that shows is modelled. One mesh serves nine characters, scaled from the head joint and the eyelid joint.
