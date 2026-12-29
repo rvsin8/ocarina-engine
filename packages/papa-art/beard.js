@@ -23,7 +23,7 @@ function strands(w, h) {
 /** Front of the sculpted beard at a point across and up the face. */
 const face = (x, y) => .154 - 5.6 * x * x - 90 * x ** 4 - max(0, .02 - y) * .55 - max(0, y - .075) * .5;
 
-function build(high) {
+function build(high, campaign) {
   const p = [], n = [], uv = [], tone = [], ix = [], rows = high ? 5 : 3, C = [0, .055, .020];
   /** One card along a curve a, b, c; `wide` metres across, pushed `off` from the face. */
   const card = (a, b, c, wide, off, shade, u0 = 0, u1 = 1, taper = .45) => {
@@ -39,24 +39,39 @@ function build(high) {
   const fan = (count, half, y0, drop, wide, off, shade, phase) => { for (let i = 0; i < count; i++) { const f = count > 1 ? i / (count - 1) * 2 - 1 : 0, j = sin(i * 5.1 + phase), k = cos(i * 3.3 + phase), x = half * f, y = y0 + .046 * f * f + .004 * k, z = face(x, y), end = y0 - drop * (1 - .22 * f * f) + .008 * j, x2 = x * .66 + .006 * k; card([x, y, z - .004], [x * 1.10 + .005 * j, (y + end) / 2 + .010, z + .008 - .02 * f * f], [x2, end, .118 - .026 * f * f + .006 * j], wide * (1 + .12 * k), off, shade + .05 * j, i % 2, 1 - i % 2); } };
   fan(7, .074, -.020, .072, .056, .000, .74, 1); fan(high ? 9 : 7, .086, .010, .090, .052, .0035, .88, 2.3); fan(high ? 8 : 6, .070, .034, .088, .046, .0060, .97, 4.1);
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 3; i++) { const y = .124 - .010 * i, z = .024 + .020 * i; card([s * .1085, y, z], [s * .1125, y - .032, z + .006], [s * .1080, y - .070, z + .016], .034, .0030, .92); }
-    for (let i = 0; i < 4; i++) { const t = i / 3, y = .100 - .022 * i, x = s * (.109 - .004 * i), z = .040 + .019 * i; card([x, y, z], [x * 1.01, y - .040, z + .012], [s * (.080 - .008 * i), y - .088 + .006 * i, z + .032], .038, .0035, .86 + .06 * t); }
+    if (campaign) {
+      // The temples of the elder sculpt narrow towards the face. Bury
+      // the root and follow the cheek all the way down to the jaw.
+      for(let i=0;i<3;i++) {
+        const y=.122-.01*i,z=.024+.02*i,x=.096-.0028*i;
+        card([s*x,y,z],[s*(x+.006),y-.032,z+.006],[s*(x+.001),y-.074,z+.017],.035,.0025,.92);
+      }
+      for(let i=0;i<4;i++) {
+        const y=.1-.022*i,x=s*(.097-.0038*i-.00135*i*i),z=.040+.019*i;
+        card([x,y,z],[x*1.032,y-.04,z+.009],[s*(.075-.009*i),y-.087+.006*i,z+.026],
+          .044,.0031,.86+.02*i);
+      }
+    } else {
+      for (let i = 0; i < 3; i++) { const y = .124 - .010 * i, z = .024 + .020 * i; card([s * .1085, y, z], [s * .1125, y - .032, z + .006], [s * .1080, y - .070, z + .016], .034, .0030, .92); }
+      for (let i = 0; i < 4; i++) { const t = i / 3, y = .100 - .022 * i, x = s * (.109 - .004 * i), z = .040 + .019 * i; card([x, y, z], [x * 1.01, y - .040, z + .012], [s * (.080 - .008 * i), y - .088 + .006 * i, z + .032], .038, .0035, .86 + .06 * t); }
+    }
     // The moustache sweeps out from under the nose, down past the mouth and lifts a little at the tips.
     for (let i = 0; i < 4; i++) { const f = i / 3; card([s * (.002 + .010 * f), .0735 - .0025 * i, .1590 - .001 * i], [s * (.034 + .008 * f), .066 - .007 * i, .1555], [s * (.066 - .007 * f), .040 - .010 * i + .010 * (1 - f), .128 + .005 * f], .026 - .002 * i, .0045 + .0008 * i, .96 + .04 * (1 - f), .08, .92, .62); }
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('aTone', new T.Float32BufferAttribute(tone, 1)); g.setIndex(ix); return g;
 }
 
-export function beard(high, msaa) {
+export function beard(high, msaa, campaign=false) {
   const map = strands(high ? 128 : 64, high ? 256 : 128);
   const material = patch(new T.MeshStandardMaterial({ roughness: .82, metalness: 0, envMapIntensity: .45, side: T.DoubleSide, map, alphaTest: .42 }), {
-    key: 'papa-beard', rim: .10, wrap: .45, vpars: 'attribute float aTone; varying float vTone;', vertex: 'vTone = aTone;', pars: 'varying float vTone;',
+    key: campaign?'papa-beard-lit':'papa-beard', rim: .10, wrap: .45, vpars: 'attribute float aTone; varying float vTone;', vertex: 'vTone = aTone;', pars: 'varying float vTone;',
     albedo: `vec4 st = texture2D(map, vMapUv); vec2 tx = vMapUv * vec2(textureSize(map, 0)); float lod = max(0., .5 * log2(max(dot(dFdx(tx), dFdx(tx)), dot(dFdy(tx), dFdy(tx))))); st.a *= 1. + lod * .34;
       diffuseColor.rgb = mix(${glsl('#858280')}, ${glsl('#ebe5d9')}, smoothstep(.44, .92, st.r)) * vTone * mix(.72, 1.04, smoothstep(.02, .55, vMapUv.y)); diffuseColor.a = st.a;`,
     // Lit from both sides as part of one soft mass, not as separate leaves of paper.
-    normal: 'normal = normalize(vNormal);'
+    normal: 'normal = normalize(vNormal);',
+    emissive: !campaign?undefined:'totalEmissiveRadiance += diffuseColor.rgb * (vec3(.21,.24,.33)+vec3(.46,.34,.21)*max(0.,dot(normal,vec3(-.55,.56,.62))));'
   });
   // Coverage softens the edge; the canvas keeps its own alpha, or the page would show through the beard.
   if (msaa) Object.assign(material, { alphaToCoverage: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
-  const mesh = new T.Mesh(build(high), material); mesh.name = 'Papa | beard'; mesh.receiveShadow = true; return mesh;
+  const mesh = new T.Mesh(build(high,campaign), material); mesh.name = 'Papa | beard'; mesh.receiveShadow = true; return mesh;
 }

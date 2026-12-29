@@ -22,6 +22,8 @@ export class Bicycle extends Actor<Play> {
     if (i && !talk && i.mag > 6) { const to = wrapAngle(p.camera.inputYaw + i.angle), d = angleDelta(this.yaw, to), back = Math.abs(d) > 2.3; if (!back) { const r = lerp(0.115, 0.05, clamp(this.speed / this.top, 0, 1)); turn = clamp(d, -r, r); this.yaw = wrapAngle(this.yaw + turn); want = (i.mag / 60) * this.top * (Math.abs(d) > 0.9 ? 0.55 : 1); } else if (this.speed < 1) this.yaw = turnTo(this.yaw, to, 0.12); }
     this.speed = stepTo(this.speed, want, want > this.speed ? 0.34 : want === 0 ? 0.3 : 0.55); const v = fromYaw(this.yaw, this.speed), q = { x: this.pos.x + v.x, y: this.pos.y, z: this.pos.z + v.z }, hit = p.col.pushOut(q, 22, 15, 20); if (hit) this.speed = Math.min(this.speed, 5);
     const f = p.col.floor(q.x, q.y + 44, q.z); if (f && Math.abs(f.point.y - q.y) < 40) q.y = f.point.y; else if (!f) { q.x = this.pos.x; q.z = this.pos.z; this.speed = 0; } this.pos = q; c.roll += this.speed / 12.6; c.steer = lerp(c.steer, turn * 3.4, 0.3); c.lean = lerp(c.lean, -turn * this.speed * 0.32, 0.2);
+    const rider = p.player.view!.ch;
+    rider.pedal = c.roll; rider.fork = c.steer; rider.tilt = c.lean;
     const pl = p.player; pl.pos = clone(q); pl.yaw = this.yaw; pl.moveYaw = this.yaw; pl.speed = Math.min(6, this.speed * 0.5); pl.lean = { pitch: 0, roll: c.lean }; pl.anim.speed = Math.max(0.05, this.speed * 0.11); if (this.speed > 1 && p.tick % Math.max(4, Math.round(16 - this.speed)) === 0) p.sfx('wheel', q, 0.5, 0.8 + this.speed * 0.03); if (this.ring > 0) this.ring--;
   }
 }

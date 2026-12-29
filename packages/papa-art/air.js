@@ -150,12 +150,12 @@ function snow(high) {
   return m;
 }
 
-export function winterAir(scene, game, high) {
+export function winterAir(scene, game, high, hasWater=false) {
   const objects = [], { env, halos } = game.scene;
   if (halos?.length) objects.push(halation(game.scene, high));
-  const river = game.sceneId === 'k-cab' ? waterfront() : null;
+  const river = game.sceneId === 'k-cab' && !hasWater ? waterfront() : null;
   if (river) objects.push(river);
-  const drifting = river ? snow(high) : game.scene.terrain && env.music !== 'last' && env.music !== 'city' && env.music !== 'memory'
+  const drifting = game.sceneId === 'k-cab' ? snow(high) : game.scene.terrain && env.music !== 'last' && env.music !== 'city' && env.music !== 'memory'
     ? flight(game.player.pos, env.sky === 'dusk', high) : null;
   if (drifting) objects.push(drifting);
   for (const m of objects) scene.add(m);

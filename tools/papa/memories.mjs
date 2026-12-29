@@ -1,44 +1,256 @@
 // The album's pictures, staged and photographed inside the game, then painted by paint.c.
 // npm run build && node tools/papa/memories.mjs [id ...]     needs: playwright chromium, gcc, python3 with Pillow
-import { chromium } from 'playwright'; import http from 'node:http'; import { readFile, mkdir } from 'node:fs/promises'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
-const root = path.resolve('apps/web/out'), tmp = '/tmp/papa-memories', only = process.argv.slice(2); await mkdir(tmp, { recursive: true });
-const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
-const srv = http.createServer(async (q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/') p = '/index.html'; if (!path.extname(p)) p += '.html'; try { const b = await readFile(path.join(root, p)); r.writeHead(200, { 'content-type': TYPE[path.extname(p)] ?? 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); } }).listen(0); await new Promise((r) => srv.once('listening', r));
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { launch } from '../preview/play.mjs';
+
+const tmp = process.env.ALBUM_RAW ?? await mkdtemp(path.join(tmpdir(),'papa-prints-'));
+const dest = process.env.ALBUM_OUT ?? 'apps/web/public/memories';
+const only = process.argv.slice(2);
+for (const dir of [tmp,dest]) await mkdir(dir,{recursive:true});
 // Every scene is held still: the stage stops directing and each person simply keeps their pose.
-const HELP = `(()=>{const g=window.game.game,s=[...g.actors.all()].find(a=>a.type==='stage');g.dialogue.close();s.update=()=>{};s.mode=null;g.panel=null;const M=36,W=(e,n,h=0)=>({x:e*M,y:h*M,z:-n*M}),F=s.folk,pl=g.player;
-window.k={g,s,F,pl,W,yaw:(a,b)=>Math.atan2(b.x-a.x,b.z-a.z),off:(p,a,d,h=0)=>({x:p.x+Math.sin(a)*d*M,y:p.y+h*M,z:p.z+Math.cos(a)*d*M}),
-put(f,p,yaw,clip,tag){f.view.hidden=false;f.update=function(){this.an.advance();};f.teleport(p,yaw);f.way=[];f.act(clip);f.look.yaw=f.look.pitch=0;if(tag)f.view.tag={handR:tag};},
-me(p,yaw,clip,tag){pl.update=()=>{};pl.teleport(p,yaw);pl.script(clip,yaw,'scripted');pl.view.tag=tag?{handR:tag}:{};const an=pl.anim;const u=pl.update;pl.update=()=>an.advance();},
-hide(...ids){for(const i of ids)if(F[i])F[i].view.hidden=true;},cam(eye,at,fov=40){window.game.shot=()=>({eye,at,fov,roll:0});}};document.querySelectorAll('.story,.touch').forEach(e=>e.style.display='none');})()`;
+const HELP = `(()=>{const g=window.game.game,s=[...g.actors.all()].find(a=>a.type==='stage');g.dialogue.close();s.update=()=>{};s.mode=null;g.panel=null;const M=36,F=s.folk,pl=g.player;
+const W=(e,n,h=0)=>({x:e*M,y:h*M+g.scene.height(e*M,-n*M),z:-n*M});
+const ground=p=>{
+  const hit=g.col.floor(p.x,p.y+34,p.z);
+  return hit && Math.abs(hit.point.y-p.y)<24 ? {...p,y:hit.point.y} : p;
+};
+window.k={g,s,F,pl,W,ground,yaw:(a,b)=>Math.atan2(b.x-a.x,b.z-a.z),off:(p,a,d,h=0)=>({x:p.x+Math.sin(a)*d*M,y:p.y+h*M,z:p.z+Math.cos(a)*d*M}),
+put(f,p,yaw,clip,tag){f.view.hidden=false;f.update=function(){this.an.advance();};f.put(p,yaw);f.act(clip,0);f.look.yaw=f.look.pitch=0;f.view.tag=tag?{handR:tag}:{};},
+me(p,yaw,clip,tag){pl.view.hidden=false;pl.update=()=>{};pl.teleport(p,yaw);pl.script(clip,yaw,'scripted');pl.view.tag=tag?{handR:tag}:{};const an=pl.anim;pl.update=()=>an.advance();},
+hide(...ids){for(const i of ids)if(F[i])F[i].view.hidden=true;},
+// Keep the in-game seats and turn the lens up for a print without subtitles.
+family(){
+  const dir=window.game.world.direction,frame=dir.frame.bind(dir);
+  dir.frame=(...a)=>{
+    const shot=frame(...a);
+    if(!shot || !dir.parts.get(g.player.id)?.seat)throw new Error('Family missing from photograph');
+    shot.at.y+=3.7;
+    return shot;
+  };
+},cam(eye,at,fov=40){g.camera.view=()=>({eye,at,fov,roll:0});}};document.querySelectorAll('.story,.touch').forEach(e=>e.style.display='none');})()`;
 const S = {
   'photo-boy': ['2.1', `const p=W(-55.6,66.9);s.props.bike.pos=W(-55.2,66.1);s.props.bike.prevPos=s.props.bike.pos;s.props.bike.yaw=s.props.bike.prevYaw=.5;me(p,1.35,'idle');cam(W(-51.9,67.4,1.05),W(-55.4,66.5,.72),36)`],
-  pump: ['2.0', `const P=W(-61.52,61.5);me(W(-62.1,62.1),k.yaw(W(-62.1,62.1),P),'pump');s.g;g.fx('ripple',{...P,y:6});cam(W(-59.6,64.6,1.25),W(-61.9,61.9,.7),38)`],
-  lassi: ['2.0', `const a=F.aunty.pos,y=F.aunty.yaw;put(F.aunty,a,y,'talk');me(off(a,y,1.5),y+3.14,'idle','can');cam(off(a,y+.75,3.6,1.35),off(a,y,.75,.85),40)`],
+  pump: ['2.0', `
+    const P=W(-61.52,61.5),p=W(-62.1,62.1);
+    me(p,k.yaw(p,P),'pump');
+    g.panel={kind:'beat',label:'Pump',mark:.61,done:4,need:7,from:.55,to:.88,pa:''};
+    const d=window.game.world.direction,f=d.frame.bind(d);
+    d.frame=(...args)=>{
+      const s=f(...args);
+      if(!s)throw new Error('No pump in courtyard');
+      s.at.y=24;
+      s.fov=39;
+      return s;
+    }`],
+  lassi: ['2.0', `
+    const a=F.aunty.pos,y=F.aunty.yaw;
+    put(F.aunty,a,y,'talk');
+    me(off(a,y,1.31),y+3.14,'idle','can');
+    cam(off(a,y+.92,3.26,1.21),off(a,y,.66,.81),40)`],
   water: ['2.0', `s.props.flow.view.ch.fill=1;s.props.flow.view.prevCh.fill=1;put(F.bapu,W(-212.4,-98.6),1.2,'armsCrossed');me(W(-211.2,-97.6),-2.2,'pump');cam(W(-206.4,-94.0,1.7),W(-212,-98.6,.45),44)`],
   's-tubewell': ['2.1', `me(W(220.4,146.6),k.yaw(W(220.4,146.6),W(226,142)),'handsPockets');cam(W(217.6,149.2,1.7),W(226,142,1.0),46)`],
   's-chakki': ['2.1', `me(W(404.6,315.4),k.yaw(W(404.6,315.4),W(402,324)),'handsPockets');cam(W(410,309.5,1.7),W(402,323,1.7),48)`],
   's-safeda': ['2.1', `me(W(494.6,386.4),2.4,'idle');cam(W(489.6,381.8,1.0),W(500,394,3.5),56)`],
   'p-mustard': ['2.1', `const m=W(438.4,340.4);me(m,k.yaw(m,W(453,330)),'toast');cam(W(434.6,342.6,1.6),W(446,335.6,.85),46)`],
   'p-sparrows': ['2.1', `cam(W(557.6,482.6,2.2),W(560,486,2.35),34)`],
-  masterji: ['2.1', `put(F.masterji,W(701,627),-2.3,'talk');me(W(699.6,625.8),.8,'handsPockets');cam(W(697.9,630.6,1.35),W(700.8,626.2,1.05),42)`],
+  masterji: ['2.1', `
+    const a=W(701,627),b=W(699.72,627.07);
+    put(F.masterji,ground(a),-1.36,'talk');
+    me(ground(b),1.37,'handsPockets');
+    cam(W(699.67,624.26,1.37),W(700.39,627,1.05),39)`],
   six: ['2.2', `me(W(-205,-32),1.57,'batSwing','bat');const b=s.props.ball;b.view.hidden=false;b.teleport(W(-202.6,-31.4,2.15),0);cam(W(-208.8,-34.6,.75),W(-203.4,-31.8,1.25),44)`],
   sparrow: ['2.3', `const m=s.props.mark2;m.view.hidden=false;const p=m.pos,a=m.yaw;cam({x:p.x+Math.sin(a+.35)*46,y:p.y+7,z:p.z+Math.cos(a+.35)*46},{x:p.x,y:p.y+1,z:p.z},36)`],
-  akhara: ['4.0', `const A=W(-36,-127);put(F.pehlwan,W(-34.2,-125.4),-2.4,'kushti');me(W(-35.6,-126.6),.75,'kushti');cam(W(-31.6,-129.2,1.15),W(-34.9,-126.2,.72),42)`],
-  friends: ['4.1', `me(W(11.35,-20.55),-1.57,'idle');put(F.pehlwan,W(11.35,-21.45),-1.57,'handsPockets');hide('photo');cam(W(8.7,-19.2,1.25),W(11.5,-21.05,.98),40)`],
-  mala: ['4.3&bits=final:fight', `hide('rival');me(W(0,0,.08),2.7,'cheer');cam(W(1.9,-4.4,.85),W(0,.6,1.35),50)`],
-  dust: ['4.3&bits=final:fight', `me(W(0,0,.08),1.2,'pinned');put(F.rival,W(1.1,.7,.08),-2.2,'armsCrossed');cam(W(-1.5,-3.4,.7),W(.3,.3,.55),46)`],
+  akhara: ['4.0', `
+    hide('challenger');
+    const a=W(-36,-127);
+    const f=F.pehlwan;
+    put(f,ground(off(a,Math.PI/2,.557)),-Math.PI/2,'clinch');
+    me(ground(off(a,-Math.PI/2,.557)),Math.PI/2,'clinch');
+    g.panel={kind:'bout',foe:f.id,grip:.2,ring:1,tell:null,wind:42,them:'Bittu',round:'Practice',call:''};
+    cam(W(-34.86,-130.48,1.42),W(-36,-127,.94),36)`],
+  friends: ['4.1', `
+    hide('photo');
+    me(W(11.46,-20.70),-1.56,'support');
+    put(F.pehlwan,W(11.46,-21.30),-1.56,'support');
+    F.pehlwan.look.pitch=-.39;
+    pl.look.pitch=-.28;
+    pl.look.yaw=-.26;
+    pl.view.ch.mood=F.pehlwan.view.ch.mood=1;
+    cam(W(9.83,-21,1.66),W(11.39,-21,1.39),49)`],
+  mala: ['4.3&bits=final:fight,mela:won', `hide('rival');me(W(0,0,.23),.29,'cheer');cam(W(1.37,-3.47,1.49),W(0,0,1.43),39)`],
+  dust: ['4.3&bits=final:fight', `me(W(0,0,.30),1.2,'pinned');put(F.rival,W(.96,.96,.28),-2.2,'idle');F.rival.look.pitch=.69;cam(W(-1.68,-3.5,1.13),W(.3,.3,.94),40)`],
   carried: ['4.3&bits=final:help', `const a=W(8,-13),y=2.4;me(a,y,'support');put(F.pehlwan,off(a,y+1.57,.58),y,'support');cam(off(a,y+.5,3.7,1.25),off(a,y+1.2,.3,.9),42)`],
-  ticket: ['5.1&bits=fare:village', `for(const f of Object.values(F))if(f!==F.bapu&&f.view)f.view.hidden=true;const B=W(30,-92);put(F.bapu,B,-2.2,'talk');me(off(B,-2.2,1.05),.95,'handsPockets');cam(off(B,-.75,3.0,1.35),off(B,-2.2,.5,1.02),42)`],
-  cot: ['5.2', `const c=W(-67.6,62.3,.42);put(F.bebe,W(-68.15,62.35),0,'sitCot');put(F.bapu,W(-67.75,62.35),0,'sitCot');me(W(-67.35,62.35),0,'sitCot');put(F['sis-girl'],W(-66.98,62.35),0,'sitCot');cam(W(-69.35,61.4,1.3),W(-67.55,62.3,.74),50)`],
-  cap: ['5.3', `const a=W(-57.0,65.6);put(F['sis-girl'],a,2.2,'handsPockets','gateLamp');me(off(a,2.2,.95),-.94,'handsPockets');cam(off(a,.9,2.9,1.2),off(a,2.2,.48,1.0),38)`],
-  river: ['6.4', `const c=s.props.cab,p=W(-259,99);c.update=()=>{};c.teleport(p,-1.4);pl.view.hidden=false;me(W(-262.2,98.2),-1.57,'handsPockets');cam(W(-252.6,95.4,2.0),W(-264,99.4,1.0),44)`],
-  saag: ['6.5', `me({x:104,y:0,z:-60},3.14,'stir');cam({x:18,y:58,z:-20},{x:106,y:38,z:-84},46)`],
+  ticket: ['5.1&bits=fare:village', `
+    for (const f of Object.values(F)) if (f!==F.bapu && f.view) f.view.hidden=true;
+    const a=W(30,-92);
+    put(F.bapu,a,-2.2,'idle');
+    F.bapu.view.ch.ticket=1;
+    me(off(a,-2.2,.98),.95,'idle');
+    cam(off(a,-.89,2.21,1.28),off(a,-2.2,.45,1.36),38)`],
+  cot: ['5.2', `
+    s.set('clock',21.32);
+    g.dialogue.start([{text:'',cot:W(-67.62,62.3)}],F.bapu);
+    k.family()`],
+  cap: ['5.3', `
+    const a=W(-57.0,65.6);
+    put(F['sis-girl'],a,2.2,'idle','gateLamp');
+    me(off(a,2.2,.95),-.94,'idle');
+    pl.view.ch.cap=1;
+    cam(off(a,1,2.61,1.38),off(a,2.2,.46,1.245),43)`],
+  river: ['6.4', `
+    const c=s.props.cab;
+    c.update=()=>{};
+    c.teleport(W(-308.45,100.63),-1.01);
+    me(W(-311.48,97.09),-1.57,'handsPockets');
+    cam(W(-301.9,98.9,2.06),W(-310,99.2,1.6),38)`],
+  saag: ['6.5', `me({x:104,y:0,z:-62},Math.PI,'stir');cam({x:62,y:77,z:-109},{x:106,y:50,z:-78},43)`],
   logbook: ['6.5', `me({x:52,y:0,z:92},3.14,'sitCot');cam({x:96,y:70,z:92},{x:54,y:32,z:46},40)`],
-  page: ['7.3', `put(F['sis-elder'],W(-67.2,62.35),0,'sitCot');me(W(-67.95,62.35),0,'sitCot');cam(W(-69.9,61.3,1.2),W(-67.4,62.35,.76),46)`],
-  charpai: ['8.2&bits=met-son', `const c=W(-211.2,-100.2);put(F['orange-turban-elder'],{...c,x:c.x+16},.45,'sitCot');me({...c,x:c.x-14},.45,'sitCot');cam(W(-208.6,-104.0,1.15),W(-211.1,-100.2,.75),38)`],
-  lamp: ['8.3', `hide('aunty','kid-red','kid-shawl','blue-polo-elder');const t=W(-57.24,65.4);put(F['sis-elder'],off(t,.2,.3),1.7,'handsPockets','gateLamp');put(F['orange-turban-elder'],off(t,1.5,.95),-2.0,'handsPockets');me(off(t,2.6,1.0),-.7,'handsPockets');pl.view.tag={};cam(off(t,1.25,4.0,1.35),off(t,1.4,.4,.95),40)`],
+  page: ['7.3', `
+    const d=F['sis-elder'];
+    g.dialogue.start([{text:'',face:'sis-elder'}],d);
+    k.family()`],
+  charpai: ['8.2&bits=met-son', `
+    const c=W(-211.2,-100.2), a=Math.PI*.6;
+    c.y=F['orange-turban-elder'].pos.y;
+    const front=off(c,a,.16);
+    put(F['orange-turban-elder'],off(front,a-Math.PI/2,.35),a+.17,'sitCot');
+    me(off(front,a+Math.PI/2,.35),a-.19,'sitCot');
+    cam(off(c,a-.08,3.31,1.28),off(c,a,.18,.79),37)`],
+  lamp: ['8.3', `
+    const lamp=s.props.lamp, t={...lamp.pos,y:0};
+    lamp.view.hidden=false;
+    lamp.view.ch.steady=lamp.view.prevCh.steady=1;
+    hide('aunty','kid-red','kid-shawl','blue-polo-elder');
+    put(F['sis-elder'],off(t,.78,1.23),2.85,'idle');
+    put(F['orange-turban-elder'],off(t,2.33,1.17),-.48,'idle');
+    me(off(t,2.60,1.72),-.02,'idle');
+    cam(off(t,1.36,4.48,1.28),off(t,1.95,.52,.91),37)`],
 };
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] }), shoot = async (id, url, js) => { const pg = await b.newPage({ viewport: { width: 1200, height: 800 } }); pg.on('pageerror', (e) => console.log(id, 'page error', e.message)); try { await pg.goto(`http://127.0.0.1:${srv.address().port}${url}`); await pg.waitForFunction('window.game?.world?.ready', null, { timeout: 180000, polling: 300 }); await pg.waitForTimeout(3500); await pg.evaluate(js); await pg.addStyleTag({ content: '.story,.touch,.hud,.banner,.talk,nextjs-portal{display:none!important}' }); await pg.waitForTimeout(9000); await pg.screenshot({ path: `${tmp}/${id}.png` }); console.log(id, 'taken'); } catch (e) { console.log(id, 'FAILED', String(e.message).slice(0, 200)); } await pg.close(); };
-for (const [id, [at, js]] of Object.entries(S)) if (!only.length || only.includes(id)) await shoot(id, `/?papa=${at}&debug=1&q=high`, `${HELP};(()=>{const {g,s,F,pl,W,off,put,me,hide,cam}=k;${js}})()`);
-if (!only.length || only.includes('canal')) await shoot('canal', '/?scene=gate-light&debug=1&q=high', `(()=>{const g=window.game.game;g.dialogue.close();const p=g.player.pos;window.game.shot=()=>({eye:{x:p.x+130,y:p.y+92,z:p.z+150},at:{x:p.x-30,y:p.y+22,z:p.z-190},fov:46,roll:0});})()`);
-await b.close(); srv.close(); execFileSync('python3', ['tools/papa/paint.py', tmp, 'apps/web/public/memories', ...only], { stdio: 'inherit' });
+const shots = only.length ? only : [...Object.keys(S),'canal'];
+for (const key of shots) if (!Object.hasOwn(S,key) && key!=='canal') throw new Error('Unknown memory '+key);
+const {page,open,errors,close}=await launch({w:1200,h:800});
+const timeout=300000;
+page.setDefaultTimeout(timeout);
+page.on('pageerror',e=>console.error('Page error',e.message));
+async function capture(id) {
+  const first=errors.length;
+  const [at,pose]=S[id]??['3.0'];
+  await open('?papa='+at+'&debug=1&q=high');
+  console.log('Opened',id,at);
+  // A full-size software-rendered print can need more than thirty seconds
+  // for the first sun shadow. This changes only the authoring tab.
+  await page.waitForFunction(()=>!!window.game?.world);
+  await page.evaluate(()=>{window.game.world.warmup.frameLimitMs=180000;});
+  await page.waitForFunction(()=>{
+    const w=window.game?.world;
+    if (w?.warmup?.phase==='failed') throw new Error(w.warmup.error);
+    return w?.ready;
+  },null,{polling:200});
+  console.log('Loaded',id);
+  if (id==='canal') {
+    // Keep the campaign flag so the crossing has the same twilight and clothes.
+    await page.evaluate(()=>window.game.game.load('gate-light','start'));
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  }
+  await page.waitForFunction(()=>{
+    const s=window.game;
+    if(s.world.warmup.phase==='failed') throw new Error(s.world.warmup.error);
+    return s.artFailed || s.world.ready && s.art && !s.artBusy && s.veil<.02;
+  },null,{polling:200});
+  console.log('Settled',id);
+  await page.addStyleTag({ content: '.story,.touch,.hud,.banner,.talk,nextjs-portal{display:none!important}' });
+  // Freeze the story before setting the mark. Use the regular camera
+  // accessor, retaining the cast's posture, lamps and other held objects.
+  await page.evaluate(()=>{
+    const s=window.game;
+    if(s.artFailed) throw new Error('Art failed');
+    s.printFrame=s.frame.bind(s);
+    s.frame=()=>{};
+    s.game.frame=()=>1;
+    s.adapt=()=>{};
+  });
+  if (id==='canal') {
+    await page.evaluate(()=>{
+      const g=window.game.game;
+      g.dialogue.close();
+      const p=g.player.pos;
+      g.camera.view=()=>({eye:{x:p.x+130,y:p.y+92,z:p.z+150},at:{x:p.x-30,y:p.y+22,z:p.z-190},fov:46,roll:0});
+    });
+  } else {
+    await page.evaluate(HELP+';(()=>{const {g,s,F,pl,W,ground,off,put,me,hide,cam}=k;'+pose+'})()');
+  }
+  await page.evaluate(()=>{
+    const s=window.game,g=s.game;
+    for(let i=0;i<7;i++)g.step({x:0,y:0,angle:0,mag:0,held:0,pressed:0,released:0,lookX:0,lookY:0});
+    s.printFrame(.19);
+  });
+  // Some family members first enter on the opening simulation tick of a
+  // checkpoint. Their meshes can arrive after the scene has warmed. Allow
+  // asynchronous body attachment and another pass for items on sockets.
+  for(let pass=0;pass<2;pass++){
+    await page.waitForFunction(()=>{
+      const {assets}=window.game.world;
+      if(assets.failed.length) throw new Error('Missing '+assets.failed.join(','));
+      return assets.loaded===assets.pending;
+    },null,{polling:100});
+    await page.evaluate(async()=>{
+      const s=window.game;
+      s.printFrame(.19);
+      await s.art?.settle?.();
+    });
+  }
+  const scene=await page.evaluate(async()=>{
+    const s=window.game,g=s.game;
+    await new Promise(requestAnimationFrame);
+    s.printFrame(.19);
+    for(const a of g.actors.all()){
+      if(!a.view?.model.startsWith('cast/')||a.view.hidden) continue;
+      const v=s.world.views.live.get(a.id)?.v;
+      if(v?.root.visible && (!v.joints || !v.body || v.body.scale.x<2))
+        throw new Error('Unposed '+a.view.model+' in '+g.sceneId);
+    }
+    if(!s.world.ready || s.artBusy || !s.art || s.veil>.01 || s.world.gl.getContext().isContextLost()) throw new Error('Unsettled camera in '+g.sceneId);
+    return g.sceneId;
+  });
+  if(process.env.ALBUM_TRACE) console.log(id,await page.evaluate(()=>{
+    const s=window.game,g=s.game;
+    const out=[];
+    for (const a of g.actors.all()) {
+      const v=s.world.views.live.get(a.id)?.v;
+      if(v && a.view?.model.startsWith('cast/') && v.root.position.distanceTo(s.world.camera.position)<300){
+        const p=v.root.position.clone();
+        const head=v.joints?.bone('lids');
+        if(head) head.getWorldPosition(p);
+        out.push([a.view.model,!!a.view.hidden,v.root.visible,p.project(s.world.camera).toArray().map(x=>x.toFixed(2)),
+          v.body?.visible,v.body?.scale.x,v.mats?.[0]?.userData?.fx?.uFade?.value]);
+      }
+    }
+    return JSON.stringify(out);
+  }));
+  const bad=errors.slice(first).filter(e=>!/GL Driver Message|THREE.Clock|ScriptProcessorNode/.test(e));
+  if(bad.length)throw new Error(bad.join('\n'));
+  await page.screenshot({ path: path.join(tmp,id+'.png') });
+  console.log('Captured',id,scene);
+}
+
+try {
+  for (const id of shots) {
+    try {
+      await capture(id);
+      execFileSync('python3',['tools/papa/paint.py',tmp,dest,id],{stdio:'inherit'});
+    } catch(error) {
+      process.exitCode=1;
+      const state=await page.evaluate(()=>{
+        const s=window.game;
+        return {scene:s?.game?.sceneId,art:!!s?.art,veil:s?.veil,phase:s?.world?.warmup?.phase,failed:s?.assets?.failed};
+      }).catch(()=>null);
+      console.error('FAILED',id,String(error.message).slice(0,500),state,errors.slice(-2));
+    }
+  }
+} finally {
+  await close();
+  if (!process.env.ALBUM_RAW) await rm(tmp,{recursive:true,force:true});
+}

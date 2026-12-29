@@ -24,5 +24,5 @@ export function findFace(scene: THREE.Object3D): Omit<Face, 'uFace'> | null {
 const LOOKS: [number, number, number, number][] = [[0, 0, 0.12, 0], [0.34, 0.08, 1, 0.16], [0.12, 1, -0.62, 0.16], [-0.4, -1, -0.34, 0.14], [0.3, 0.42, 0.36, 0.22], [-0.42, 0.3, -0.22, 0.42], [1, 0.3, 0.14, 0]];
 export class Expression {
   readonly now = new THREE.Vector4(0, 0, 0.12, 0); lids = 0;
-  update(mood: number, talk: number, t: number, dt: number) { const l = LOOKS[Math.round(mood)] ?? LOOKS[0], k = 1 - Math.exp(-dt * 7), n = this.now; n.x += (l[0] - n.x) * k; n.y += (l[1] - n.y) * k; n.z += (l[2] - n.z) * k; this.lids += (l[3] - this.lids) * k; const open = talk ? talk * Math.abs(Math.sin(t * 10.7) * Math.sin(t * 6.3 + 1)) * 1.15 : 0; n.w += (open - n.w) * (1 - Math.exp(-dt * 26)); }
+  update(mood: number, talk: number, t: number, dt: number, smile = 0, brow = 0) { const l = LOOKS[Math.round(mood)] ?? LOOKS[0], k = 1 - Math.exp(-dt * 7), n = this.now; n.x += (l[0] - n.x) * k; n.y += (l[1] + brow - n.y) * k; n.z += (l[2] + smile - n.z) * k; this.lids += (l[3] - this.lids) * k; const open = talk ? talk * Math.abs(Math.sin(t * 10.7) * Math.sin(t * 6.3 + 1)) * 1.15 : 0; n.w += (open - n.w) * (1 - Math.exp(-dt * 26)); }
 }

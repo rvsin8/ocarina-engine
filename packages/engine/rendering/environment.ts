@@ -1,3 +1,4 @@
+import { winter } from './winter';
 import * as THREE from 'three';
 import type { Env } from '@world/scenes/builder';
 import { GRADE, look } from './look';
@@ -11,15 +12,42 @@ export class Atmosphere {
     const s = def.sun, d = this.dir.set(Math.sin(s.az) * Math.cos(s.el), Math.sin(s.el), Math.cos(s.az) * Math.cos(s.el)).normalize(); look.uSunDir.value.copy(d); look.uFogSun.value.set(def.fog.sun); look.uRim.value.set(def.ambient.sky); look.uWind.value = def.wind ?? 0; look.uFill.value.set(def.sky === 'cave' ? '#a9b4d6' : def.sky === 'dusk' ? '#6a5f86' : '#fff0d6').multiplyScalar(def.sky === 'cave' ? 0.62 : def.sky === 'dusk' ? 0.4 : 0.16);
     this.sun = new THREE.DirectionalLight(s.color, s.power); this.sun.castShadow = shadow.size > 0; this.radius = def.sky === 'cave' ? 460 : shadow.radius; const c = this.sun.shadow; c.mapSize.set(shadow.size || 1, shadow.size || 1); Object.assign(c.camera, { left: -this.radius, right: this.radius, top: this.radius, bottom: -this.radius, near: 10, far: 4200 }); c.bias = -0.0004; c.normalBias = 1.1; c.radius = 2.2; c.intensity = def.sky === 'cave' ? 0.75 : 1; this.group.add(this.sun, this.sun.target);
     this.hemi = new THREE.HemisphereLight(def.ambient.sky, def.ambient.ground, def.ambient.power * 1.15); this.group.add(this.hemi); this.fog = new THREE.Fog(def.fog.color, def.fog.near, def.fog.far); if (def.pal) { /* drawing straight to the screen, three.js makes this conversion itself */ if (reflections) this.fog.color.convertLinearToSRGB(); look.uFogSun.value.convertLinearToSRGB(); }
-    const p = def.pal ?? PAL[def.sky], C = (x: string) => { const c = new THREE.Color(x); return { value: def.pal && x.startsWith('#') ? c.convertLinearToSRGB() : c }; }; const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { uTime: look.uTime, uSun: { value: d.clone() }, zen: C(p[0]), mid: C(p[1]), hor: C(p[2]), glow: C(p[3]), cl: C(p[4]), cs: C(p[5]), stars: { value: p[6] }, cave: { value: def.sky === 'cave' ? 1 : 0 }, uCloud: { value: def.clouds ?? 1 }, uDisc: { value: def.pal ? 0.99982 : 0.9994 }, uPal: { value: def.pal ? 1 : 0 }, uNight: { value: this.sun.color.b > this.sun.color.r ? 1 : 0 }, uFogSun: look.uFogSun, fogc: C(def.fog.color), uLow: { value: 0 }, uHdr: look.uHdr, uExposure: look.uExposure },
+    const p = def.pal ?? PAL[def.sky], C = (x: string) => { const c = new THREE.Color(x); return { value: def.pal && x.startsWith('#') ? c.convertLinearToSRGB() : c }; }; const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { uTime: look.uTime, uSun: { value: d.clone() }, zen: C(p[0]), mid: C(p[1]), hor: C(p[2]), glow: C(p[3]), cl: C(p[4]), cs: C(p[5]), stars: { value: p[6] }, cave: { value: def.sky === 'cave' ? 1 : 0 }, sunset: { value: def.sunset ? 1 : 0 }, uCloud: { value: def.clouds ?? 1 }, uDisc: { value: def.pal ? 0.99982 : 0.9994 }, uPal: { value: def.pal ? 1 : 0 }, uNight: { value: this.sun.color.b > this.sun.color.r ? 1 : 0 }, uFogSun: look.uFogSun, fogc: C(def.fog.color), uLow: { value: 0 }, uHdr: look.uHdr, uExposure: look.uExposure },
       vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
-      fragmentShader: def.pal ? WINTER_SKY : `varying vec3 vD; uniform float uTime, stars, cave, uLow, uCloud, uDisc, uPal; uniform vec3 uFogSun; uniform vec3 uSun, zen, mid, hor, glow, cl, cs, fogc; ${GRADE}
+      fragmentShader: def.pal ? WINTER_SKY : `varying vec3 vD; uniform float uTime, stars, cave, uLow, uCloud, uDisc, uPal, sunset; uniform vec3 uFogSun; uniform vec3 uSun, zen, mid, hor, glow, cl, cs, fogc; ${GRADE}
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float t=0.,a=.5;for(int i=0;i<6;i++){t+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return t;}
 void main(){ vec3 d = normalize(vD); if (cave > .5) { gl_FragColor = vec4(mix(fogc, zen, max(d.y, 0.)), 1.); if (uHdr > .5) gl_FragColor.rgb = dIn(gl_FragColor.rgb); return; }
- float y = max(d.y, 0.); vec3 c = mix(hor, mid, smoothstep(0., .22, y)); c = mix(c, zen, smoothstep(.12, .85, y)); float s = max(dot(d, uSun), 0.); c += glow * (pow(s, 7.) * .20 + pow(s, 48.) * .35) * (1. - .62 * uPal); 
- if (d.y > .015) { vec2 q = d.xz / (d.y + .16) * 1.15 + uTime * .004; float w = fb(q * 1.1 + fb(q * .6) * .8); float k = smoothstep(.50, .74, w) * smoothstep(.015, .16, d.y) * uCloud; float lit = fb(q * 1.1 + fb(q * .6) * .8 + uSun.xz * .16); vec3 cc = mix(cs, cl, clamp((w - lit) * 3.4 + .62, 0., 1.)) + glow * pow(s, 5.) * .30; c = mix(c, cc, k * .88);
-  if (stars > .5) { vec2 g = d.xz / (d.y + .35) * 90.; float r = h(floor(g)); c += vec3(.9, .95, 1.) * smoothstep(.988, 1., r) * (1. - smoothstep(.0, .45, length(fract(g) - .5))) * (.5 + .5 * sin(uTime * 2. + r * 400.)) * smoothstep(.12, .5, y) * (1. - k); } }
+ float y = max(d.y, 0.);
+ float s = clamp(dot(d, uSun), 0., 1.);
+ vec3 c = mix(hor, mid, smoothstep(0., mix(.22, .34, sunset), y));
+ c = mix(c, zen, smoothstep(.12, .85, y));
+ c += glow * (pow(s, 7.) * .20 + pow(s, 48.) * .35) * (1. - .62 * uPal);
+ // The last sunlight catches the undersides of the cloud banks. Keep the
+ // opposite side of the sky cool, and leave the mist and night palettes alone.
+ float afterglow = sunset * pow(s, 4.) * (1. - smoothstep(.08, .42, y));
+ c = mix(c, vec3(1., .53, .28), afterglow * .64);
+ c += vec3(.16, .18, .06) * sunset * pow(s, 60.);
+ if (d.y > .015) {
+   vec2 q = d.xz / (d.y + .16) * 1.15 + uTime * .004;
+   // Reuse the warped coordinate for the second sample toward the light.
+   vec2 warped = q * 1.1 + fb(q * .6) * .8;
+   float w = fb(warped);
+   float lit = fb(warped + uSun.xz * .16);
+   float k = smoothstep(.50 - .075 * sunset, .74, w) * smoothstep(.015, .16, y) * uCloud;
+   float rim = clamp((w - lit) * 3.4 + .62, 0., 1.);
+   vec3 cc = mix(cs, cl, rim) + glow * pow(s, 5.) * .30;
+   cc = mix(cc, mix(vec3(.47,.24,.38), vec3(1.,.75,.42), rim), afterglow);
+   c = mix(c, cc, k * .88);
+   if (stars > .5) {
+     vec2 g = d.xz / (d.y + .35) * 90.;
+     float r = h(floor(g));
+     c += vec3(.9, .95, 1.) * smoothstep(.988, 1., r) *
+       (1. - smoothstep(.0, .45, length(fract(g) - .5))) *
+       (.5 + .5 * sin(uTime * 2. + r * 400.)) * smoothstep(.12, .5, y) * (1. - k);
+   }
+ }
+ c += glow * sunset * (.22 * pow(s, 230.) + .32 * pow(s, 1300.));
  c += glow * smoothstep(uDisc, uDisc + .5 * (1. - uDisc), s) * 5. * (1. - uLow); c = mix(c, mix(fogc, uFogSun, uPal * .8 * pow(s, 5.)), mix((1. - smoothstep(-.06, .03, d.y)), (1. - smoothstep(-.004, .10, d.y)), uPal)); gl_FragColor = vec4(uHdr > .5 ? dIn(c) + max(c - 1., 0.) * 2. : c, 1.); }` });
     // The dome is at depth 1. Draw through gaps in the opaque geometry, before glass and particles.
     if (def.pal) mat.depthTest = true;
@@ -38,6 +66,12 @@ void main(){ vec3 d = normalize(vD); if (cave > .5) { gl_FragColor = vec4(mix(fo
         mesh.material.dispose();
       }
     }
+  }
+  private hour=-1;
+  setWinterSun(h:number) {
+    if (this.hour===h) return;
+    this.hour=h;
+    winter(h,this.dir,this.sun,this.hemi,this.fog,this.dome.material as THREE.ShaderMaterial);
   }
   private radius: number;
   attach(scene: THREE.Scene) { scene.fog = this.fog; scene.background = null; scene.environment = this.probe?.texture ?? null; scene.environmentIntensity = this.def.sky === 'cave' ? 0.35 : 0.42; scene.add(this.group); }

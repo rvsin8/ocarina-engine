@@ -4,7 +4,7 @@ import type { CollisionWorld, Surface, SurfaceMat, WaterVolume } from '@engine/p
 import type { Play, PlayActor } from '@gameplay/context';
 
 /** Material slots; the renderer decides what each one looks like. */
-export type Mat = 'plaster' | 'timber' | 'planks' | 'stone' | 'brick' | 'cobble' | 'roof' | 'thatch' | 'metal' | 'gold' | 'cloth' | 'glass' | 'glow' | 'paint' | 'crystal' | 'moss' | 'dark' | 'leaf' | 'bark' | 'tile' | 'ember' | 'photo' | 'rock' | 'dirt' | 'front' | 'brickpale';
+export type Mat = 'plaster' | 'timber' | 'planks' | 'stone' | 'brick' | 'cobble' | 'roof' | 'thatch' | 'metal' | 'gold' | 'brass' | 'pewter' | 'cloth' | 'glass' | 'chimney' | 'glow' | 'paint' | 'crystal' | 'moss' | 'dark' | 'leaf' | 'bark' | 'tile' | 'ember' | 'photo' | 'siblings' | 'rock' | 'dirt' | 'front' | 'brickpale';
 const SURF_OF: Partial<Record<Mat, SurfaceMat>> = { timber: 'wood', planks: 'wood', bark: 'wood', metal: 'metal', gold: 'metal', cloth: 'cloth', moss: 'grass', leaf: 'grass', thatch: 'wood' };
 
 export interface Batch { mat: Mat; pos: number[]; nrm: number[]; uv: number[]; col: number[]; idx: number[] }
@@ -13,7 +13,7 @@ export interface Instance { x: number; y: number; z: number; yaw: number; s: num
 export interface LightDef { x: number; y: number; z: number; color: string; power: number; radius: number; flicker?: number }
 export interface TerrainDef { x0: number; z0: number; cell: number; nx: number; nz: number; h: Float32Array; splat: Float32Array; }
 export interface Env {
-  sky: 'day' | 'gold' | 'dusk' | 'cave'; /** Own sky colours: zenith, middle, horizon, glow, lit cloud, shaded cloud, stars. */ pal?: readonly [string, string, string, string, string, string, number]; /** 0 clear haze, 1 full cloud. */ clouds?: number; sun: { az: number; el: number; color: string; power: number }; ambient: { sky: string; ground: string; power: number };
+  sky: 'day' | 'gold' | 'dusk' | 'cave'; /** Own sky colours: zenith, middle, horizon, glow, lit cloud, shaded cloud, stars. */ pal?: readonly [string, string, string, string, string, string, number]; /** 0 clear haze, 1 full cloud. */ clouds?: number; sunset?: boolean; sun: { az: number; el: number; color: string; power: number }; ambient: { sky: string; ground: string; power: number };
   fog: { color: string; sun: string; near: number; far: number; height?: number }; exposure: number; music: string; ambience?: string; wind?: number;
 }
 /** A point of light visible in the air, without another real-time light or shadow map. */
@@ -24,6 +24,7 @@ export interface SceneData {
   paving?: (x: number, z: number) => number;
   id: string; name: string; env: Env; indoor: boolean;
   batches: Batch[]; solids: Solid[]; instances: Map<string, Instance[]>; lights: LightDef[]; water: (WaterVolume & { kind: 'lake' | 'sea' })[];
+  /** Contact shade at the foot of buildings. */ groundEdges?: Float32Array;
   terrain: TerrainDef | null; grass: { density: number; mask: (x: number, z: number) => number; bounds: [number, number, number, number]; tint: [string, string] } | null;
   spawns: Record<string, { pos: Vec3; yaw: number }>; actors: ((p: Play) => PlayActor | PlayActor[])[]; height: (x: number, z: number) => number;
   /** Things built once and set down many times: parked cars, fire escapes. */ repeats?: Map<string, { make: (b: SceneBuilder) => void; list: Instance[]; far: number; shadow: boolean; near?: boolean }>;
@@ -88,6 +89,12 @@ export class SceneBuilder {
   solid(verts: Vec3[], tris: number[][], surf: Surface) {
     const key = JSON.stringify(surf); let s = this.solids.get(key); if (!s) this.solids.set(key, (s = { surf, pos: [], idx: [] }));
     const base = s.pos.length / 3; for (const v of verts) { const w = this.world(v.x, v.y, v.z); s.pos.push(w.x, w.y, w.z); } for (const f of tris) s.idx.push(base + f[0], base + f[1], base + f[2]);
+  }
+  /** Original rectangular collision volume for a prop with open legs. */
+  boxCollider(x:number,y:number,z:number,w:number,h:number,d:number,mat:Mat) {
+    const corners = [-1,1].flatMap(i => [-1,1].flatMap(j => [-1,1].map(k =>
+      ({x:x+i*w/2,y:y+h/2+j*h/2,z:z+k*d/2}))));
+    this.solid(corners,BOX_TRIS,this.surfFor(mat));
   }
   /** Box centred on x/z, sitting on y. Edges are chamfered so they catch light. */
   box(x: number, y: number, z: number, w: number, h: number, d: number, o: Opt = {}) {

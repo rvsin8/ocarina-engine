@@ -26,4 +26,35 @@ export default async (h) => {
     ok('route, meter, directions and controls stay clear at ' + width, !issues.length, issues.join(', '));
     await h.shot('shift-' + width);
   }
+
+  // Keep the route readable with real labels from the later shifts. Fit
+  // the longest names synchronously so the probe's next tick can't reset them.
+  for (const touch of [true, false]) {
+    await page.evaluate(t=>window.game.setSettings({touch:t?'on':'off'}),touch);
+    await h.frames(2);
+    for(const [width,height] of [[1440,900],[1024,768],[864,486],[844,390],[768,432],[667,375],[390,844]]) {
+      await page.setViewportSize({width,height});
+      await h.frames(2);
+      const issues = await page.evaluate(touch=>{
+        const problems=[];
+        const story=document.querySelector('.story'), label=story.querySelector('.bearing b');
+        const text=label.textContent;
+        if (story.dataset.touch!==String(touch)) problems.push('input method');
+        const box=name=>story.querySelector(name).getBoundingClientRect();
+        const hits=(a,b)=>Math.min(a.right,b.right)>Math.max(a.left,b.left)
+          && Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top);
+        const long=['The man in the good coat · the tall building',
+          'A boy with a tin trunk · a number on a scrap of paper'];
+        for(const name of long) {
+          label.textContent=name;
+          const p=box('.purpose'), r=box('.bearing'), m=box('.meter');
+          if (hits(p,r)||hits(m,p)||hits(m,r)) problems.push('overlap');
+          if (r.left<0 || r.right>innerWidth+1 || label.scrollWidth>label.clientWidth+1) problems.push('clipped');
+        }
+        label.textContent=text;
+        return problems;
+      },touch);
+      ok('long fares at '+width+' with '+(touch?'touch':'keyboard'),!issues.length,issues.join(', '));
+    }
+  }
 };

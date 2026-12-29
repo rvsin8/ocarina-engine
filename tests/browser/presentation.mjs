@@ -6,7 +6,13 @@ export default async (h) => {
   await ready(180000);
   await page.waitForFunction(() => window.game.art && window.game.veil < .02, null, { timeout: 90000 });
   await page.evaluate(() => document.fonts.ready.then(() => true));
-  for (const [width, height] of [[1024, 640], [390, 844], [667, 375]]) {
+  const cover = page.locator('.karwal-sunset img');
+  await cover.evaluate((img) => img.decode());
+  ok('the title painting loads behind the menu', await cover.isVisible());
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  ok('the title embers stop with reduced motion', !await page.locator('.karwal-sunset i').first().isVisible());
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  for (const [width, height] of [[1440, 900], [1024, 640], [960, 540], [390, 844], [320, 568], [568, 320], [667, 375]]) {
     await page.setViewportSize({ width, height });
     await h.frames(3);
     const cover = await page.locator('.front picture img').evaluate(async img => {
@@ -24,6 +30,7 @@ export default async (h) => {
       }).map((el) => el.innerText);
     });
     ok('title and four reachable actions at ' + width, !clipped.length && await page.locator('.front nav button').count() === 4, clipped.join(', '));
+    ok('the fiction notice remains visible at ' + width, await page.locator('.front .fiction').isVisible());
     await h.shot('front-' + width);
   }
   await page.getByRole('button', { name: 'Eight photographs' }).tap();

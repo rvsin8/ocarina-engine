@@ -65,6 +65,8 @@ export class CameraController {
   cut = true;
 
   /** Heading that stick-up maps to. */
+  /** Presentation cues yield while the player is steering the camera. */
+  get lookingAround() { return this.freeTicks>0; }
   get inputYaw() { return this.cur.yaw; }
 
   snapBehind(s: CameraSubject) {

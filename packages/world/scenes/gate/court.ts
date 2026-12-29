@@ -5,7 +5,7 @@ import { HERO } from '@gameplay/inventory/save';
 import { quest, toast } from '@gameplay/quest';
 import { SceneBuilder } from '../builder';
 import { garland, house, lamp, tree, bench } from '../kit';
-import { at, Beam, cast, checkpoint, Direction, dusk, knock, leave, walk } from './common';
+import { at, Beam, cast, checkpoint, Direction, dusk, knock, leave, told, walk } from './common';
 
 const gate = -185;
 const frame = at(145, -113, 70);
@@ -121,7 +121,10 @@ export function court(festival: boolean) {
   });
   b.onTick = (p) => {
     const pl = p.player.pos;
-    if (!age++ && !festival) p.dialogue.start([{ text: 'Papa, if you carried the lantern, who held the gate?' }], child);
+    if (!age++ && !festival) p.dialogue.start([{
+      text: 'Papa, if you carried the lantern, who held the gate?',
+      ...(told(p) ? { pa: 'ਪਾਪਾ, ਜੇ ਲਾਲਟੈਣ ਤੁਸੀਂ ਚੁੱਕੀ ਸੀ, ਤਾਂ ਬੂਹਾ ਕਿਹਨੇ ਫੜਿਆ ਸੀ?', face: 'kid-blocks' } : {}),
+    }], child);
     if (p.dialogue.open) {
       if (age === 120 && p.dialogue.speaker === child) p.dialogue.close();
       return;
@@ -139,7 +142,11 @@ export function court(festival: boolean) {
         if (stood && !held) {
           phase = 'child';
           time = 0;
-          p.dialogue.start([{ who: 'Papa', text: 'My knees. They used to be quicker.' }, { text: 'My turn.' }], null);
+          p.dialogue.start([
+            { who: 'Papa', text: 'My knees. They used to be quicker.',
+              ...(told(p) ? { pa: 'ਮੇਰੇ ਗੋਡਿਆਂ ਨੇ। ਪਹਿਲਾਂ ਬੜੇ ਤੇਜ਼ ਹੁੰਦੇ ਸਨ।', face: 'orange-turban-elder' } : {}) },
+            { text: 'My turn.', ...(told(p) ? { pa: 'ਹੁਣ ਮੇਰੀ ਵਾਰੀ।', face: 'kid-blocks' } : {}) },
+          ], null);
         }
       } else if (phase === 'child') {
         if (walk(child, plate) && ++ageOnStone > 36) {

@@ -1,3 +1,4 @@
+import { RoofPhoto } from './RoofPhoto';
 import type { Panel } from '@gameplay/papa/panel';
 import { CHAPTER_NAMES, MEMORIES, photo } from '@web/lib/memories';
 import { CHAPTERS } from '@gameplay/papa/stage';
@@ -34,8 +35,37 @@ export function PanelView({ p, pad }: { p: Panel; pad: string }) {
     case 'carry': return <div className="carry"><p>{p.pain > 0.75 ? 'Stop. Let him breathe.' : p.pain > 0.4 ? 'Slower.' : `${Math.round(p.far)} metres to the vaid`}</p><div className="track"><b style={{ width: pc(p.pain) }} data-bad={p.pain > 0.7} /></div></div>;
     case 'day': { const u = p.dusk ? (p.clock - 18) / 4 : (p.clock - 7) / 11, a = Math.PI * (1 - u); return <div className="day" data-dusk={p.dusk}><svg viewBox="0 0 200 74" width="230" height="85" aria-hidden="true"><path d="M12 66A88 60 0 0 1 188 66" /><circle cx={100 + 88 * Math.cos(a)} cy={66 - 60 * Math.sin(a)} r={p.dusk ? 6 : 8} /></svg><strong>{hour(p.clock)}</strong><span>{p.dusk ? 'The lamp goes out at ten' : 'Due at the bend by six'}</span>{p.dusk ? <ul>{p.home.map((h) => <li key={h.id} data-had={h.had} data-gone={!h.had && !h.left}>{HOMES[h.id]}</li>)}</ul> : p.knows.length > 0 && <dl>{p.knows.map((k) => <div key={k.who}><dt>{k.who}</dt><dd>{k.facts.map((f) => FACT[f]).join(', ')}</dd></div>)}</dl>}{p.heard && <p className="heard" aria-live="polite">{p.heard}</p>}</div>; }
     case 'cab': return <><div className="meter" data-mood={p.mood}><strong>${Math.max(0, Math.round(p.cash))}</strong><span>{hour(p.clock)}</span><p>{MOOD[p.mood]}</p><div className="track" aria-label="Tiredness"><b style={{ width: pc(p.tired) }} data-bad={p.tired > 0.8} /></div></div><div className="bearing"><svg viewBox="-20 -20 40 40" width="54" height="54" style={{ transform: `rotate(${(-p.bearing * 180) / Math.PI}deg)` }} aria-hidden="true"><path d="M0 -16L10 12L0 6L-10 12Z" /></svg><div><b>{p.fare}</b><span>{p.far < 6 ? 'Pull over here' : `${Math.round(p.far)} metres`}</span></div></div>{(p.bark || p.barkPa) && <div className="spoken bark">{p.barkPa && subs !== 'en' && <p className="pa" lang="pa">{p.barkPa}</p>}{(subs !== 'pa' || !p.barkPa) && <p className="en">{p.bark}</p>}</div>}</>;
-    case 'cook': return <div className="kitchen"><div className="letter">{subs !== 'en' && <p className="pa" lang="pa">{smudge(p.notePa)}</p>}{subs !== 'pa' && <p className="en">{smudge(p.note)}</p>}</div>{p.phase === 'stir' ? <div className="stir"><div className="track"><b style={{ width: pc(p.fill) }} /></div><p>Turn the stick, or keep pressing {pad}</p></div> : <><ul className="shelf">{p.shelf.map((s, i) => <li key={s.id} className={i === p.pick ? 'on' : ''}>{subs !== 'en' && <b lang="pa">{s.pa}</b>}{subs !== 'pa' && <span>{s.en}</span>}</li>)}</ul><p className="recipe-hint">Step {p.step + 1} of {p.steps} · Move left or right, then press {pad}</p></>}</div>;
-    case 'roof': { const k = innerWidth < innerHeight ? Math.tan((26 * Math.PI) / 180) / Math.tan((35.1 * Math.PI) / 180) : 1, h = innerHeight * k, w = h * 1.5, ok = p.near && Math.abs(p.turn) < 0.055; return <div className="roof"><svg width={w} height={h} viewBox="-150 -100 300 200" preserveAspectRatio="none" style={{ position: 'absolute', left: (innerWidth - w) / 2, top: (innerHeight - h) / 2 }} aria-hidden="true"><polygon points={[...p.line.map(([x, y]) => `${x * 150},${-y * 100}`), '150,40', '-150,40'].join(' ')} data-ok={ok} /><polyline points={p.line.map(([x, y]) => `${x * 150},${-y * 100}`).join(' ')} data-ok={ok} /></svg><p aria-live="polite">{ok ? 'Hold it there.' : p.near ? (p.turn > 0 ? 'Turn right a little' : 'Turn left a little') : 'Step until the roofs are the right size'}{ok && <span className="track"><b style={{ width: pc(p.held) }} /></span>}</p></div>; }
+    case 'cook': {
+      // The simulation cycles through the original shelf. On a small
+      // display keep the current item and its two neighbours on screen.
+      const n=p.shelf.length, displayed=Math.min(5,n);
+      return <div className="kitchen">
+        <div className="letter">
+          {subs !== 'en' && <p className="pa" lang="pa">{smudge(p.notePa)}</p>}
+          {subs !== 'pa' && <p className="en">{smudge(p.note)}</p>}
+        </div>
+        <div className="cooking">
+          {p.phase === 'stir' ? <div className="stir">
+            <div className="track"><b style={{ width: pc(p.fill) }} /></div>
+            <p>Turn the stick, or keep pressing {pad}</p>
+          </div> : <>
+            <ul className="shelf">
+              {Array.from({length:displayed},(_,j)=>{
+                const slot=j-Math.floor(displayed/2);
+                const i=(p.pick+slot+n)%n, item=p.shelf[i];
+                return <li key={item.id} data-far={Math.abs(slot)>1} aria-current={slot===0}
+                  aria-posinset={i+1} aria-setsize={n} className={slot===0 ? 'on' : ''}>
+                  {subs !== 'en' && <b lang="pa">{item.pa}</b>}
+                  {subs !== 'pa' && <span>{item.en}</span>}
+                </li>;
+              })}
+            </ul>
+            <p className="recipe-hint">Step {p.step+1} of {p.steps} · Move left or right, then press {pad}</p>
+          </>}
+        </div>
+      </div>;
+    }
+    case 'roof': return <RoofPhoto p={p} subs={subs} />;
     case 'book': { const q = p.pages[p.page]; return <div className="ledger" key={p.page}><h2>{q.title}</h2>{q.lines.map((l) => <p key={l}>{l}</p>)}<small>Page {p.page + 1} of {p.pages.length}. {p.page < p.pages.length - 1 ? `${pad} turns the page` : `${pad} closes the book`}</small></div>; }
     case 'end': { const l = p.lines[p.i]; return <div className="closing" key={p.i}><Print id={l.art} slot={slot} /><div className="spoken">{subs !== 'en' && <p className="pa" lang="pa">{l.pa}</p>}{subs !== 'pa' && <p className="en">{l.en}</p>}</div></div>; }
   }
