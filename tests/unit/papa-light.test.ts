@@ -4,10 +4,12 @@ import { HUMANOID } from '@engine/animation/skeleton';
 import { HUMAN } from '@engine/animation/library/humanoid';
 import { bonePoint, newPose } from '@engine/animation/pose';
 import { sampleClip } from '@engine/animation/clip';
+import { Rng } from '@engine/core/rng';
 import { fairWheel } from '@engine/rendering/mela';
 import { lightBonfire } from '@engine/rendering/lohri';
 import { M, WAYS } from '@world/karwal/geo';
 import { dhurries, paving } from '@world/karwal/lane-details';
+import { front } from '@world/papa/fronts';
 import { SceneBuilder } from '@world/scenes/builder';
 import { DAY } from '@world/scenes/village';
 import { winterAir } from '../../packages/papa-art/air.js';
@@ -62,6 +64,20 @@ describe('people in the lanes', () => {
 });
 
 describe('winter light', () => {
+  it.each([.2, .8])('fits two shops and a doorway on their own frontage (roll %s)', roll => {
+    const b = new SceneBuilder(), rng = new Rng();
+    vi.spyOn(rng, 'next').mockReturnValue(roll);
+    front(b, { x: 0, z: 0, nx: 0, nz: 1, length: 540 }, 2, 'shops', '#abbacc', rng);
+    const wall = b.build('block', '', DAY, false).batches.find(batch => batch.mat === 'front')!;
+    const edges: number[] = [];
+    for (let i = 0; i < wall.pos.length; i += 3) {
+      if (wall.pos[i + 1] === 5) edges.push(wall.pos[i]);
+    }
+    expect(edges).toHaveLength(6);
+    expect(Math.max(...edges.map(Math.abs))).toBeLessThan(270);
+    expect(edges[1] - edges[0]).toBeCloseTo(roll < .5 ? 58 : 206);
+  });
+
   it.each([true, false])('stills the river and hides snow for reduced motion, then releases all three layers (high = %s)', high => {
     const scene = new T.Scene(), b = new SceneBuilder();
     b.halo(1, 2, 3, 89, '#ffbc63', .4);
