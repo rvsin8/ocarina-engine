@@ -14,6 +14,9 @@ import { ActorViews } from './views';
 import { MaterialLib, WorldMesh } from './world-mesh';
 import { SceneWarmup } from './warmup';
 
+/** In Karwal Papa has a finer sculpt of his own. The Cove keeps the one it was made with. */
+const KARWAL = { 'cast/orange-turban-elder': 'cast/papa-elder' };
+
 /** Presentation root. Reads the simulation, never writes to it. */
 export class WorldRenderer {
   readonly views: ActorViews; readonly particles = new Particles(); private lib: MaterialLib; private kit: FoliageKit; private world: WorldMesh | null = null; private air: Atmosphere | null = null; private grass: Grass | null = null; private lights: LightPool | null = null; private post: Post | null = null; private overlay = new THREE.Group(); private version = -1; private actorsRoot = new THREE.Group(); private size = new THREE.Vector2();
@@ -26,7 +29,7 @@ export class WorldRenderer {
   /** Called before a scene's meshes are replaced, so anything mounted on them can let go. */ onBuild: (() => void) | null = null;
   private build(g: Game, menu: boolean) {
     this.onBuild?.();
-    const s = g.scene, q = this.quality, started = performance.now(); this.warmup.cancel(); this.moteT = 0; this.views.clear(); if (this.world) { this.scene.remove(this.world.group); this.world.dispose(); } if (this.grass) { this.scene.remove(this.grass.group); this.grass.dispose(); this.grass = null; } if (this.lights) this.scene.remove(this.lights.group); this.air?.dispose(this.scene); this.post?.dispose(); this.post = null;
+    const s = g.scene, q = this.quality, started = performance.now(); this.warmup.cancel(); this.moteT = 0; this.assets.stand = g.sceneId.startsWith('k-') ? KARWAL : {}; this.views.clear(); if (this.world) { this.scene.remove(this.world.group); this.world.dispose(); } if (this.grass) { this.scene.remove(this.grass.group); this.grass.dispose(); this.grass = null; } if (this.lights) this.scene.remove(this.lights.group); this.air?.dispose(this.scene); this.post?.dispose(); this.post = null;
     this.air = new Atmosphere(s.env, this.gl, { size: q.shadow, radius: q.shadowRadius }, q.post); this.air.attach(this.scene); this.world = new WorldMesh(s, this.assets, this.lib, this.kit, { far: q.plantFar, trees: q.treeFar }); this.scene.add(this.world.group); if (s.grass && q.grassFar > 0) { this.grass = new Grass(s, q.grassStep, q.grassFar); this.scene.add(this.grass.group); }
     const day = s.env.sky === 'day' || s.env.sky === 'gold'; this.lights = new LightPool(s.lights, day ? 2 : q.lights, day ? 0.5 : 1); this.scene.add(this.lights.group); this.gl.toneMappingExposure = look.uExposure.value = s.env.exposure; look.uHdr.value = q.post ? 1 : 0; this.gl.toneMapping = q.post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; if (q.post) this.post = new Post(this.gl, this.scene, this.camera, q, s.indoor); this.shown = g; this.version = g.sceneVersion; this.menu = menu;
     // The title is a view, not a playable scene. Draw its static world first;
