@@ -1,6 +1,6 @@
 # PAPA release checks
 
-[Play](https://ocarina-engine.vercel.app/) · [Eight photographs](https://ocarina-engine.vercel.app/?photos) · [GitHub checks](https://github.com/rvsin8/ocarina-engine/pull/13/checks)
+[Play](https://ocarina-engine.vercel.app/) · [Eight photographs](https://ocarina-engine.vercel.app/?photos) · [GitHub checks](https://github.com/rvsin8/ocarina-engine/actions/workflows/papa-checks.yml)
 
 A release must pass all ten checks on the same revision. A failed or missing suite leaves its check open. The table measures reproducible behavior. It cannot assign a score to how a player feels about the ending.
 
