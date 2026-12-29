@@ -9,11 +9,21 @@ export const glsl = hex => { const c = new T.Color(hex); return `vec3(${[c.r, c.
  */
 export function extend(material, key, edit) {
   const before = material.onBeforeCompile, stock = material.customProgramCacheKey;
-  material.onBeforeCompile = function (shader, renderer) { before.call(this, shader, renderer); edit(shader); };
+  // Materials outlive the places they are used in. When one comes back with an edit it has had before, the renderer takes the
+  // program it already built and does not ask again, so what the program reads (a brick relief, a crop map) would still be the
+  // last place's, which has been thrown away. Hand the new ones over here: walls lost their brick after a few chapters without this.
+  const made = built.get(material) ?? built.set(material, new Map()).get(material);
+  for (const uniforms of made.get(key) ?? []) edit({ uniforms, vertexShader: '', fragmentShader: '' });
+  material.onBeforeCompile = function (shader, renderer) {
+    before.call(this, shader, renderer); edit(shader);
+    const list = made.get(key) ?? []; if (!list.includes(shader.uniforms)) list.push(shader.uniforms); made.set(key, list.slice(-4));
+  };
   material.customProgramCacheKey = () => stock.call(material) + ':' + key;
   material.needsUpdate = true;
   return () => { material.onBeforeCompile = before; material.customProgramCacheKey = stock; material.needsUpdate = true; };
 }
+/** What each material's edited programs read, by edit. */
+const built = new WeakMap();
 
 /** Insert after a shader chunk, or say nothing and leave the stock look if the chunk is gone. */
 export const after = (source, chunk, code) => source.replace(`#include <${chunk}>`, `#include <${chunk}>\n${code}`);

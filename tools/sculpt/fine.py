@@ -158,7 +158,7 @@ class Fine(Person):
             for p, f in zip(G.parts, fs): p.sdf = (lambda f: lambda P: f((P-np.array([0, s.hp[1]+.165*s.hs, 0], F))/.93+np.array([0, s.hp[1]+.165*s.hs, 0], F))*.93)(f)
         if 'legs' in by and (s.top or s.jacket):
             fits = [(o.get('ease', .014), o.get('hem', .88)) for o in (s.top, s.jacket) if o]; ease, hem = max(fits, key=lambda e: (e[1] < .8, e[0])); L = by['legs']; bare = L.parts[0].sdf
-            L.parts[0].sdf = lambda P: smax(bare(P), np.where(P[:, 1] > s.y(hem)-.004, Person.torso(s, P, ease=ease, hem=hem-.03, sleeve=-1, fold=0)+.0075, -1.), .006)
+            L.parts[0].sdf = lambda P: smax(bare(P), np.where(P[:, 1] > s.y(hem)-.004, Person.torso(s, P, ease=ease, hem=hem-.03, sleeve=-1, fold=0)+.0085+(.016*ss(s.y(hem), s.y(hem)+.16*s.k, P[:, 1]) if hem < .80 else 0), -1.), .006)
 
     def save(s, path, size=1024): build(s.L, s.bones, path, size, {'height': round(s.H, 3), 'hipY': round(s.hipY, 4), 'armBind': 42})
 

@@ -58,9 +58,10 @@ export class Rig {
   private leg = new THREE.Vector3();
   /** Long garments: four panels follow whichever thigh pushes them. */
   private drape(sway: number) {
-    let f = 0, bk = 0, l = 0, r = 0;
-    for (const n of ['L', 'R'] as const) { const b = this.bone('leg' + n)!; const v = this.leg.set(0, -1, 0).applyQuaternion(b.quaternion); const p = Math.atan2(v.z, -v.y), s = Math.atan2(v.x, Math.hypot(v.y, v.z)); f = Math.max(f, p); bk = Math.min(bk, p); if (n === 'L') l = Math.max(l, s); else r = Math.min(r, s); }
-    this.extra.skirtF.rotation.x = -f * 0.72; this.extra.skirtB.rotation.x = -bk * 0.72 + sway * 0.25; this.extra.skirtL.rotation.set(-(f + bk) * 0.3, 0, l * 0.8 + 0.02); this.extra.skirtR.rotation.set(-(f + bk) * 0.3, 0, r * 0.8 - 0.02);
+    let f = 0, bk = 0, l = 0, r = 0; const own = { L: 0, R: 0 };
+    for (const n of ['L', 'R'] as const) { const b = this.bone('leg' + n)!; const v = this.leg.set(0, -1, 0).applyQuaternion(b.quaternion); const p = Math.atan2(v.z, -v.y), s = Math.atan2(v.x, Math.hypot(v.y, v.z)); own[n] = p; f = Math.max(f, p); bk = Math.min(bk, p); if (n === 'L') l = Math.max(l, s); else r = Math.min(r, s); }
+    // The cloth goes nearly as far as the thigh behind it. When it lagged further, the leg came through it at every stride.
+    this.extra.skirtF.rotation.x = -f * 0.95; this.extra.skirtB.rotation.x = -bk * 0.97 + sway * 0.12; this.extra.skirtL.rotation.set(-(own.L * 0.62 + (f + bk) * 0.1), 0, l * 0.8 + 0.03); this.extra.skirtR.rotation.set(-(own.R * 0.62 + (f + bk) * 0.1), 0, r * 0.8 - 0.03);
   }
 }
 const e = new THREE.Euler(), qq = new THREE.Quaternion();
