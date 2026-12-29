@@ -32,10 +32,11 @@ describe('how a conversation is filmed', () => {
 });
 
 describe('a material that comes back in a later chapter', () => {
-  it('reads the new place’s texture even when the renderer keeps its old program', () => {
-    const m = new THREE.MeshStandardMaterial(), old = { value: 'chapter 1' }, now = { value: 'chapter 5' }, shader = { uniforms: {} as Record<string, unknown>, vertexShader: '', fragmentShader: '' };
-    const off = extend(m, 'brick', (s: typeof shader) => { s.uniforms.uBrick = old; }); m.onBeforeCompile(shader as never, null as never); expect(shader.uniforms.uBrick).toBe(old); off();
-    // Same cache key, so three.js does not call onBeforeCompile a second time.
-    extend(m, 'brick', (s: typeof shader) => { s.uniforms.uBrick = now; }); expect(shader.uniforms.uBrick).toBe(now);
+  it('reads the new place’s texture, though the renderer kept the old program and last built the plain one', () => {
+    const m = new THREE.MeshStandardMaterial(), shader = () => ({ uniforms: {} as Record<string, unknown>, vertexShader: '', fragmentShader: '' }), build = () => { const s = shader(); m.onBeforeCompile(s as never, null as never); return s; };
+    const undo = extend(m, 'brick', (s) => { s.uniforms.uBrick = 'chapter 2'; }), village = build(); expect(village.uniforms.uBrick).toBe('chapter 2'); undo();
+    const canal = build(); expect(canal.uniforms.uBrick).toBeUndefined();
+    // Same program as Chapter 2, so three.js never asks again. It goes on reading from the table it built at the canal.
+    extend(m, 'brick', (s) => { s.uniforms.uBrick = 'chapter 5'; }); expect(canal.uniforms.uBrick).toBe('chapter 5'); expect(village.uniforms.uBrick).toBe('chapter 5');
   });
 });

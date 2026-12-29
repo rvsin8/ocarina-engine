@@ -8,22 +8,23 @@ export const glsl = hex => { const c = new T.Color(hex); return `vec3(${[c.r, c.
  * stock patch; the returned function puts the material back exactly as it was.
  */
 export function extend(material, key, edit) {
+  // Materials outlive the places they are used in. three.js keeps every program a material has had, but only one table of what they
+  // read: the last one it built. Coming back to an edited program after a place that used the plain one, it would look for a brick relief
+  // or a crop map in a table that never had it, and walls went bare from Chapter 5 on for anyone playing straight through. So every
+  // table this material has is remembered, and each new edit is written into all of them.
+  for (const uniforms of tables(material)) edit({ uniforms, vertexShader: '', fragmentShader: '' });
   const before = material.onBeforeCompile, stock = material.customProgramCacheKey;
-  // Materials outlive the places they are used in. When one comes back with an edit it has had before, the renderer takes the
-  // program it already built and does not ask again, so what the program reads (a brick relief, a crop map) would still be the
-  // last place's, which has been thrown away. Hand the new ones over here: walls lost their brick after a few chapters without this.
-  const made = built.get(material) ?? built.set(material, new Map()).get(material);
-  for (const uniforms of made.get(key) ?? []) edit({ uniforms, vertexShader: '', fragmentShader: '' });
-  material.onBeforeCompile = function (shader, renderer) {
-    before.call(this, shader, renderer); edit(shader);
-    const list = made.get(key) ?? []; if (!list.includes(shader.uniforms)) list.push(shader.uniforms); made.set(key, list.slice(-4));
-  };
+  material.onBeforeCompile = function (shader, renderer) { before.call(this, shader, renderer); edit(shader); };
   material.customProgramCacheKey = () => stock.call(material) + ':' + key;
   material.needsUpdate = true;
   return () => { material.onBeforeCompile = before; material.customProgramCacheKey = stock; material.needsUpdate = true; };
 }
-/** What each material's edited programs read, by edit. */
-const built = new WeakMap();
+const kept = new WeakMap();
+function tables(material) {
+  let list = kept.get(material); if (list) return list; kept.set(material, list = []); const stock = material.onBeforeCompile;
+  material.onBeforeCompile = function (shader, renderer) { stock.call(this, shader, renderer); if (!list.includes(shader.uniforms)) { list.push(shader.uniforms); if (list.length > 12) list.shift(); } };
+  return list;
+}
 
 /** Insert after a shader chunk, or say nothing and leave the stock look if the chunk is gone. */
 export const after = (source, chunk, code) => source.replace(`#include <${chunk}>`, `#include <${chunk}>\n${code}`);
