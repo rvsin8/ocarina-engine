@@ -120,6 +120,15 @@ describe('opt-in Karwal authored art', () => {
       for (const geometry of [near, far]) {
         for (const attribute of Object.values(geometry.attributes)) expect(Array.from(attribute.array).every(Number.isFinite)).toBe(true);
         expect(Math.max(...Array.from(geometry.index!.array))).toBeLessThan(geometry.attributes.position.count);
+        const uv = geometry.attributes.uv, ids = geometry.index!.array;
+        let minArea = Infinity;
+        for (let i = 0; i < ids.length; i += 3) {
+          const a = ids[i], b = ids[i+1], c = ids[i+2];
+          const u = uv.getX(a), v = uv.getY(a);
+          const twiceArea = (uv.getX(b)-u)*(uv.getY(c)-v) - (uv.getY(b)-v)*(uv.getX(c)-u);
+          minArea = Math.min(minArea, Math.abs(twiceArea));
+        }
+        expect(minArea, 'every triangle covers a patch of the atlas').toBeGreaterThan(0);
       }
     } finally { near.dispose(); same.dispose(); far.dispose(); }
   });
