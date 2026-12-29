@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest';
-import { Bone, Group, PerspectiveCamera, Quaternion, Ray, Vector3 } from 'three';
+import { Bone, Group, Line3, PerspectiveCamera, Quaternion, Ray, Vector3 } from 'three';
 import { Btn, makeInput, neutralInput } from '@engine/input/input';
 import { CollisionWorld } from '@engine/physics/collision-world';
 import { Assets } from '@engine/rendering/assets';
@@ -15,6 +15,8 @@ import { CHAPTERS } from '@gameplay/papa/stage';
 import { LEDGE, SCRATCHED_BRICK } from '@world/karwal/village';
 import { kitchen } from '@engine/rendering/supper';
 import { room, roomEnv } from '@world/papa/city';
+import { F, WHEEL } from '@world/papa/fair';
+import { MARQUEES } from '@world/papa/pandal';
 import { GRIP, PAN } from '@world/papa/stove';
 import { projectRoof } from '@web/components/papa/RoofPhoto';
 import { PapaBot } from '../support/papa-bot';
@@ -311,6 +313,20 @@ describe('the canal, the gate and the lamp',()=>{
 });
 
 describe('geometry of a performance',()=>{
+  it('keeps the fair tents out of the sightline to the wheel on the five-rupee cut',()=>{
+    const bot=start(4,'fair'), g=bot.g;
+    expect(bot.until(g=>g.dialogue.line?.text==='Five rupees. A whole fair.',240),bot.report).toBe(true);
+    g.step(neutralInput());
+    expect(g.camera.inShot).toBe(true);
+    const {eye}=g.camera.view(1);
+    const sight=new Line3(new Vector3(eye.x,0,eye.z),new Vector3(WHEEL.x,0,WHEEL.z));
+    for(const [e,n,scale] of MARQUEES) {
+      const pole=new Vector3().copy(F(e,n));
+      const nearest=sight.closestPointToPoint(pole,true,new Vector3());
+      // The lowest row of fabric hangs at lens height, 139 units from the pole.
+      expect(nearest.distanceTo(pole),`tent at ${e}, ${n}`).toBeGreaterThan(139*scale);
+    }
+  });
   it('keeps feet and heads in frame inside the fairground posts on the way into the pit',()=>{
     const entry={eye:{x:-63,y:92,z:405},at:{x:-49,y:55,z:170},fov:55,roll:0};
     const orbit={eye:{x:205,y:92,z:0},at:{x:0,y:30,z:0},fov:46,roll:0};
