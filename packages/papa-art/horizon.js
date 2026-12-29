@@ -46,11 +46,15 @@ function shelterBelts() {
   return texture;
 }
 
-export function horizon(scene, sunset) {
+export function horizon(scene, env) {
+  const ink = env.sunset ? '#492843' : env.sky === 'dusk' ? '#111535' : '#415666';
   const belt = shelterBelts();
   const material = new T.ShaderMaterial({
     transparent: true, depthWrite: false, side: T.BackSide, forceSinglePass: true,
-    uniforms: { belt: { value: belt }, ink: { value: new T.Color(sunset ? '#492843' : '#415666') } },
+    uniforms: {
+      belt: { value: belt }, ink: { value: new T.Color(ink) },
+      visibility: { value: .37 * Math.min(1, env.fog.far / 5200) },
+    },
     vertexShader: `
       varying vec2 st;
       void main() {
@@ -62,10 +66,11 @@ export function horizon(scene, sunset) {
       varying vec2 st;
       uniform sampler2D belt;
       uniform vec3 ink;
+      uniform float visibility;
       void main() {
         vec4 t = texture2D(belt, st);
         float opacity = t.a * t.r * smoothstep(.06, .53, st.y);
-        gl_FragColor = vec4(ink, opacity * .37);
+        gl_FragColor = vec4(ink, opacity * visibility);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

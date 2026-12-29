@@ -2,6 +2,8 @@
 
 [Play all eight chapters](https://ocarina-engine.vercel.app/) · [Read Eight photographs](https://ocarina-engine.vercel.app/?photos) · [Release checks](docs/papa/RELEASE.md)
 
+![Papa and a child beside a lantern, looking across Karwal at sunset](docs/evidence/papa/rooftop.jpg)
+
 Papa comes home to Karwal for Lohri. He remembers carrying a lantern through five gates at the canal. His son has one question. **Who held the gates?**
 
 Walk the lanes of a village in Punjab, ride a bicycle to the fair and drive a yellow cab in New York. What you promise before you leave, what you send home and whose account you write down follow you back to the village.

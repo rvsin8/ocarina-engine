@@ -1,6 +1,6 @@
 import type { Env, Mat } from '../scenes/builder';
 import { SceneBuilder } from '../scenes/builder';
-import { fbm2, garland, lamp, mix, noise2, smooth } from '../scenes/kit';
+import { fbm2, garland, mix, noise2, smooth } from '../scenes/kit';
 import { Nav } from '@gameplay/papa/nav';
 import { Rng } from '@engine/core/rng';
 import { CANAL, CORE, CUT, EDGE, EN, M, PLACE, PLOTS, Plot, SPARROW, WAYS, along, inside, lane, toLine, world } from './geo';
@@ -198,7 +198,44 @@ export function karwal(era: Era, hour: Hour, seed = 11): Karwal {
   if (hour === 'lohri') festive(k); void SPARROW; void CUT; return k;
 }
 /** Strings of bulbs across the lanes for Lohri. */
-function festive(k: Karwal) { for (const name of ['inner-galli', 'south-lane', 'north-lane']) { const w = WAYS[name]; along(w.pts, 26).forEach(([e, n], i, a) => { if (i % 2 || i + 1 >= a.length) return; const d = toLine(e, n, w.pts).dir, o = w.w / 2 + 0.4, p = world(e - d[1] * o, n + d[0] * o), q = world(e + d[1] * o, n - d[0] * o); k.b.region = region(e, n); garland(k.b, [p.x, 128, p.z], [q.x, 128, q.z], 'bulbs', 14); for (const c of [p, q]) { k.b.cyl(c.x, -8, c.z, 2.2, 1.5, 142, { mat: 'timber', tint: '#c2a062', seg: 7 }); k.nav.rect(c.x, c.z, 6, 6, 0, 8); } const v = world(e, n); k.b.light(v.x, 104, v.z, '#ffbe78', 0.8, 300); }); } k.b.region = ''; void lamp; }
+function festive(k: Karwal) {
+  const { b } = k;
+  for (const name of ['inner-galli', 'south-lane', 'north-lane']) {
+    const w = WAYS[name];
+    along(w.pts, 26).forEach(([e, n], i, a) => {
+      if (i % 2 || i + 1 >= a.length) return;
+      const d = toLine(e, n, w.pts).dir, o = w.w / 2 + .4;
+      const p = world(e - d[1] * o, n + d[0] * o), q = world(e + d[1] * o, n - d[0] * o);
+      b.region = region(e, n);
+      garland(b, [p.x, 128, p.z], [q.x, 128, q.z], 'bulbs', 14);
+      for (const c of [p, q]) {
+        b.cyl(c.x, -8, c.z, 2.2, 1.5, 142, { mat: 'timber', tint: '#c2a062', seg: 7 });
+        k.nav.rect(c.x, c.z, 6, 6, 0, 8);
+      }
+      const v = world(e, n);
+      b.light(v.x, 104, v.z, '#ffbe78', .8, 300);
+    });
+  }
+
+  // Warm pools lead from the children's meeting place to the first gate.
+  // The temporary bamboo canes sit outside the paving and leave navigation alone.
+  const lane = WAYS['south-lane'], colours = ['#ffe8ae', '#ffaf57', '#fff4d3', '#fb673b', '#fff1be'];
+  for (const [e, n] of [[7, -75], [12, -66], [15, -58], [20, -50]]) {
+    const { at: [x, z], dir: [dx, dz] } = toLine(e, n, lane.pts);
+    b.region = region(x, z);
+    const cane = (side: number): [number, number, number] => {
+      const offset = side * (lane.w / 2 + .28);
+      const p = world(x + dz * offset, z - dx * offset);
+      b.cyl(p.x, -6, p.z, 1.7, 1.2, 141, { mat: 'timber', tint: '#ae7444', seg: 6, solid: false });
+      for (const y of [77, 86, 95]) b.cyl(p.x, y, p.z, 2.2, 2.2, 5, { mat: 'cloth', tint: '#dc4c27', seg: 6, solid: false });
+      return [p.x, 132, p.z];
+    };
+    garland(b, cane(-1), cane(1), 'bulbs', 22, colours);
+    const mid = world(x, z);
+    b.light(mid.x, 94, mid.z, '#ffb05c', 1.52, 315);
+  }
+  b.region = '';
+}
 export const ENVS = ENV;
 /** The distributary, running west to east at rather under a walking pace. */
 export const canalStream = () => ({ pts: along(CANAL.filter(([e]) => e < BOUNDS.e + 60), 9).map(([e, n]) => { const w = world(e, n, -21); return [w.x, w.y, w.z] as [number, number, number]; }), half: 2.35 * M, speed: 34 });

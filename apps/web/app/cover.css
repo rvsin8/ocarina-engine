@@ -158,7 +158,20 @@ html[data-calm=true] .karwal-sunset i { display: none; }
   .front nav .line.go { font-size: 1.35rem; }
   .front nav .line small { font-size: .8rem; }
   .front nav .scratch { width: 24px; }
-  .front .fiction { display: none; }
+  .front .fiction { font-size: .83rem; }
+}
+@media (orientation: landscape) and (max-height: 460px) {
+  .front:not([data-screen=title]) .fiction { display: none; }
+  .front[data-screen=title] .fiction {
+    position: absolute;
+    right: max(2vw, env(safe-area-inset-right));
+    bottom: max(.45rem, env(safe-area-inset-bottom));
+    max-width: 47vw;
+    font-size: .8rem;
+    text-align: right;
+    text-wrap: balance;
+    text-shadow: 0 1px 3px #080b16, 0 0 7px #080b16;
+  }
 }
 @media (orientation: portrait) and (max-height: 700px) {
   .karwal-sunset img { height: 40%; }
