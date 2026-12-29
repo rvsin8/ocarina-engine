@@ -6,8 +6,10 @@ import { sampleClip } from '@engine/animation/clip';
 import { Animator } from '@engine/animation/animator';
 import { HUMAN } from '@engine/animation/library/humanoid';
 import { newPose } from '@engine/animation/pose';
+import { Spade } from '@engine/rendering/digging';
 import { Pump } from '@engine/rendering/pumping';
-import { PUMP } from '@world/karwal/pump';
+import { handpump, PUMP, pumpLever } from '@world/karwal/pump';
+import { SceneBuilder } from '@world/scenes/builder';
 import { Rig } from '@engine/rendering/rig';
 import { GRIP, PAN } from '@world/papa/stove';
 import { Supper } from '@engine/rendering/supper';
@@ -103,6 +105,14 @@ describe('contact with the world',()=>{
       if(t===1) expect(normal.y).toBeGreaterThan(.95);
     }
   });
+  it('keeps the pump and both handles out of the wall cutaway',()=>{
+    const geometry=new SceneBuilder(4);
+    handpump(geometry,true);
+    pumpLever(geometry);
+    new Spade({piece:(_id,make)=>{ make(geometry); return new Group(); }},new Group());
+    const materials=geometry.build('tools','',null as never,false).batches.map(x=>x.mat);
+    expect([...new Set(materials)].sort()).toEqual(['pewter','stone','tool']);
+  });
   it('keeps the boy’s knuckles around the pump bar for a whole stroke',()=>{
     const pump=new Pump({piece:()=>new Group()});
     const boy=actor('papa-boy','pump',0);
@@ -126,6 +136,29 @@ describe('contact with the world',()=>{
     expect(Math.max(...stroke)-Math.min(...stroke)).toBeGreaterThan(10);
     pump.rest();
     expect(pump.group.children[1].visible).toBe(false);
+  });
+  it('cuts into the bank with planted feet and a split grip through a whole stroke',()=>{
+    const boy=actor('papa-boy','pump',0);
+    const spade=new Spade({piece:()=>new Group()},boy.root);
+    const planted=[new Vector3(),new Vector3()],heights:number[]=[];
+    for(let i=0;i<=56;i++){
+      const pose=spade.swing(boy.root,i/56);
+      boy.rig.apply(pose,pose,1);
+      spade.grip(boy.rig,boy.root);
+      for(const side of ['L','R'] as const){
+        const left=side==='L', foot=boy.point('foot'+side), start=planted[left?0:1];
+        if(!i) start.copy(foot);
+        expect(start.distanceTo(foot)).toBeLessThan(.01);
+        const length=boy.rig.bone('fing'+side)!.position.length();
+        const shaft=spade.shaft.localToWorld(new Vector3(0,left?-8.51:0,0));
+        const palm=boy.rig.socket('hand'+side).localToWorld(new Vector3((left?-.34:.34)*length,-.93*length,0));
+        expect(palm.distanceTo(shaft)).toBeLessThan(.02);
+      }
+      const tip=spade.shaft.localToWorld(new Vector3(0,-28.86,.85));
+      heights.push(tip.y-boy.root.position.y);
+    }
+    expect(Math.min(...heights)).toBeLessThan(2);
+    expect(Math.max(...heights)).toBeGreaterThan(11);
   });
   it('keeps both feet under the wrestlers and the pressure visible without breaking the hold',()=>{
     const heads=[];

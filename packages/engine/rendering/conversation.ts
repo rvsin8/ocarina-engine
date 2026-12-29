@@ -1,3 +1,6 @@
+import { PUMP_ACTION } from '@world/karwal/pump';
+import { CUT_BANK } from '@world/papa/irrigation';
+import { bankCamera } from './digging';
 import { pumpCamera } from './pumping';
 import { angleDelta, clamp, distXZ, lerp, lerpAngle, yawTo, type Vec3 } from '@engine/core/math';
 import type { Actor } from '@engine/core/actor';
@@ -138,9 +141,9 @@ export class Conversation {
       this.clear();
       return null;
     }
-    if(g.sceneId==='k-then' && g.panel?.kind==='beat' && g.panel.label==='Pump') {
+    if(g.sceneId==='k-then' && g.panel?.kind==='beat' && (g.panel.label===PUMP_ACTION || g.panel.label===CUT_BANK)) {
       this.clear();
-      return pumpCamera(aspect);
+      return g.panel.label===PUMP_ACTION ? pumpCamera(aspect) : bankCamera(aspect);
     }
     if(g.sceneId==='k-room' && !g.camera.inShot) {
       if (g.panel?.kind==='cook') { this.clear(); return kitchen(aspect); }

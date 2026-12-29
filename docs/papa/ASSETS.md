@@ -11,6 +11,7 @@ Nothing was bought, and no model, texture, sound, tune, line or picture was take
 | Cab upholstery, condensation, knitted bundle, note, iron bridge and water | Original meshes and shaders in `upholstery.ts`, `cabin.ts`, `waterfront.ts` and `river.js`. The waterfront is fictional. | This project |
 | Studio print beside the canal gate | `tools/preview/children.ts` poses the childhood models and tones the print. The grain and crease are generated. No personal photograph is used. | This project |
 | Lantern, brass lid, blue ticket, scratched bird, sweet dishes, courtyard fittings, fair stalls and New York lodging | Procedural meshes in `karwal-views.ts`, `threshold.ts`, `frontage.ts`, `pandal.ts` and `lodging.ts` | This project |
+| Hand pump, copper pot, wooden spade and irrigation channel | Built in `pump.ts`, `pumping.ts`, `digging.ts` and `irrigation.ts`. The wrists and ankles are posed by `contact.ts`. | This project |
 | Fields, ground haze, spectators and rooftop photographs | Procedural stem drawings, noise, cast poses and silver prints in `harvest.js`, `mist.js`, `spectators.js` and `tools/preview/prints.ts` | This project |
 | Turbans | Pleated cloth built wrap by wrap in `packages/papa-art/dastar.js` | This project |
 | Trees, crops, bicycle, taxi, bonfire, sparrows, bat, dhol, everything in the fair and the city, parked cars, fire escapes and snow included | Geometry in code (`groves.js`, `fields.js`, `karwal-views.ts`, `props.ts`, `fair.ts`, `city.ts`, `street.ts`) | This project |

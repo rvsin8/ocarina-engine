@@ -32,7 +32,7 @@ export class Pump {
     this.group.rotation.y=PUMP.yaw;
     this.lever.position.set(0,PUMP.yoke,PUMP.pin);
     this.water=views.piece('pot-stream',b=>{
-      const drop={mat:'paint' as const,tint:'#a6c3c5',solid:false as const,seg:10};
+      const drop={mat:'pewter' as const,tint:'#a6c3c5',solid:false as const,seg:10};
       b.lathe(0,0,0,[[.7,0],[.55,5.7],[.75,11],[.91,13.34]],drop);
       b.cyl(.26,.12,.4,.16,.25,12.91,{...drop,tint:'#eff6ec'});
     });

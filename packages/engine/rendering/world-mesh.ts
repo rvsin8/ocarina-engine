@@ -12,6 +12,9 @@ const MATS: Record<Mat, MatDef> = {
   // the hammered metal in the village gates would swallow the fine ribs.
   siblings: { tex:'siblings', relief:'', lit:'siblings', glowK:.36, rough:.72 },
   chimney: { color:'#ffe6ac',rough:.15,metal:.19,env:1.4,opacity:.22 },
+  // The campaign fades timber and paint when the camera enters a wall.
+  // Hand tools and the body of the pump stay solid at the same distance.
+  tool: { rough:.71 },
   pewter: { metal:.33, rough:.32, env:1.21 },
   brass: { metal:.37, rough:.34, env:1.16, glow:'#f6ab42', glowK:.22 },
   front: { tex: 'front', relief: '', lit: 'front-l', rough: 0.72, glowK: 1.15 }, brickpale: { tex: 'brick-pale', relief: 'brick-n' }, plaster: { tex: 'plaster' }, timber: { tex: 'timber' }, planks: { tex: 'planks' }, stone: { tex: 'stone', color: '#efe8dc' }, brick: { tex: 'brick' }, cobble: { tex: 'cobble', color: '#f3e9d8' }, roof: { tex: 'roof' }, thatch: { tex: 'thatch' }, metal: { tex: 'metal', metal: 0.8, rough: 0.55 }, gold: { tex: 'gold', metal: 0.9, rough: 0.6, env: 1.5 }, cloth: { tex: 'cloth', side: THREE.DoubleSide }, glass: { color: '#bcd6de', rough: 0.12, metal: 0.1, opacity: 0.34, env: 2 }, glow: { color: '#ffdf9e', glow: '#ffc46b', glowK: 1.5 }, paint: { tex: 'paint', rough: 0.6 }, crystal: { color: '#8fe4ff', glow: '#39b6ff', glowK: 0.8, rough: 0.15 }, moss: { tex: 'moss' }, dark: { color: '#0d0c0e', rough: 1, env: 0 }, leaf: { tex: 'moss' }, bark: { tex: 'bark' }, tile: { tex: 'tile', color: '#f6efe2' }, ember: { tex: 'ember', glow: '#ff8a2a', glowK: 2.2 }, photo: { tex: 'photo', rough: 0.4 }, rock: { tex: 'rock' }, dirt: { tex: 'dirt' },

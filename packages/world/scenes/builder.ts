@@ -4,7 +4,7 @@ import type { CollisionWorld, Surface, SurfaceMat, WaterVolume } from '@engine/p
 import type { Play, PlayActor } from '@gameplay/context';
 
 /** Material slots; the renderer decides what each one looks like. */
-export type Mat = 'plaster' | 'timber' | 'planks' | 'stone' | 'brick' | 'cobble' | 'roof' | 'thatch' | 'metal' | 'gold' | 'brass' | 'pewter' | 'cloth' | 'glass' | 'chimney' | 'glow' | 'paint' | 'crystal' | 'moss' | 'dark' | 'leaf' | 'bark' | 'tile' | 'ember' | 'photo' | 'siblings' | 'rock' | 'dirt' | 'front' | 'brickpale';
+export type Mat = 'plaster' | 'timber' | 'planks' | 'stone' | 'brick' | 'cobble' | 'roof' | 'thatch' | 'metal' | 'gold' | 'brass' | 'tool' | 'pewter' | 'cloth' | 'glass' | 'chimney' | 'glow' | 'paint' | 'crystal' | 'moss' | 'dark' | 'leaf' | 'bark' | 'tile' | 'ember' | 'photo' | 'siblings' | 'rock' | 'dirt' | 'front' | 'brickpale';
 const SURF_OF: Partial<Record<Mat, SurfaceMat>> = { timber: 'wood', planks: 'wood', bark: 'wood', metal: 'metal', gold: 'metal', cloth: 'cloth', moss: 'grass', leaf: 'grass', thatch: 'wood' };
 
 export interface Batch { mat: Mat; pos: number[]; nrm: number[]; uv: number[]; col: number[]; idx: number[] }

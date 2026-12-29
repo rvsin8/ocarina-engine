@@ -39,10 +39,12 @@ try{
       }
       s.start(save,0,false);
       s.game.frame=()=>1;
+      // Populate each stage on its first tick. With the real-time loop
+      // paused, warmup otherwise waits indefinitely for stage.ready.
+      const g=s.game;
+      const wait={x:0,y:0,mag:0,angle:0,lookX:0,lookY:0,held:0,pressed:0,released:0};
+      g.step(wait);
       if(fare!==undefined){
-        const g=s.game;
-        const wait={x:0,y:0,mag:0,angle:0,lookX:0,lookY:0,held:0,pressed:0,released:0};
-        g.step(wait);
         const {mode}=g.actors.find(a=>a.type==='stage');
         mode.cab.teleport(mode.fares[fare].from,Math.PI);
         for(let i=0;i<12&&!g.dialogue.line;i++)g.step(wait);

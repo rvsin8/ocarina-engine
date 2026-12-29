@@ -66,9 +66,17 @@ type Shot = { id: string; silhouette?: boolean; mood?: number; expression?: numb
       d.castShadow = false;
     } else sc.add(fl);
     const cam = new THREE.PerspectiveCamera(28, w / h, .05, 60), z = s.zoom ?? 'body';
-    const cy = z==='body' ? H*.53 : z==='study' ? H*.952 : z==='face' ? H*(extras.family ? .935 : .92) : H*.74;
     const dist = z==='body' ? H*2.5 : z==='bust' ? H*1.15 :
-      (z==='study' ? 1.29 : extras.family ? 1.06 : .86) * (H/1.76)**.4;
+      (z==='study' ? 1.42 : extras.family ? 1.06 : .86) * (H/1.76)**.4;
+    let cy = z==='body' ? H*.53 : z==='face' ? H*(extras.family ? .935 : .92) : H*.74;
+    if (z==='study') {
+      // A patka knot or the final wrap can rise above the recorded body
+      // height. Reserve room for the actual crown in all four profiles.
+      root.updateMatrixWorld(true);
+      const crown = new THREE.Box3().setFromObject(root,true).max.y;
+      const half = Math.tan(THREE.MathUtils.degToRad(cam.fov*.5));
+      cy = Math.max(H*.94, crown - half*(dist-.2) + .045);
+    }
     cam.position.set(dist * .12, cy + dist * .06, dist); cam.lookAt(0, cy, 0); const x = (i % cols) * w, y = (rows - 1 - Math.floor(i / cols)) * h; R.setViewport(x, y, w, h); R.setScissor(x, y, w, h); R.render(sc, cam);
   }
   return true;

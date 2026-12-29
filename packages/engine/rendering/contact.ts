@@ -85,24 +85,41 @@ export function onBicycle(r:Rig, root:T.Group, roll:number, steer:number, lean:n
 }
 const right = new T.Vector3(1,0,0);
 
-/** The handle turns about its X axis. The wrists stay over the wood,
- * elbows to either side of the column, as his weight rolls forward. */
+// The near hand closes around the wood, not at the wrist. The working
+// pose may lower the shoulders, but neither foot should slide on the soil.
+function takeHandle(r:Rig,root:T.Group,side:'L'|'R',target:T.Vector3,grasp:T.Quaternion,
+  elbow:T.Vector3,x:number,z:number) {
+  const s=side==='L'?1:-1;
+  const c=r.bone('hand'+side)!, socket=r.socket('hand'+side);
+  const length=r.curl(side,71)*socket.getWorldScale(tmp).y;
+  dst.copy(target).sub(tmp.set(-s*.34*length,-.93*length,0).applyQuaternion(grasp));
+  angle.copy(grasp).multiply(inv.copy(socket.quaternion).invert());
+  reach(r.bone('arm'+side)!,r.bone('fore'+side)!,c,dst,elbow);
+  orient(c,angle);
+  root.localToWorld(dst.set(x,s===1?1.81:3.85,z));
+  pole.set(s*.39,0,1).applyQuaternion(root.quaternion);
+  reach(r.bone('leg'+side)!,r.bone('shin'+side)!,r.bone('foot'+side)!,dst,pole);
+}
+
+/** Both hands side by side on the crossbar. */
 export function pullLever(r:Rig,root:T.Group,lever:T.Group,span:number) {
   for(const side of sides) {
-    const s=side==='L'?1:-1;
-    const c=r.bone('hand'+side)!, socket=r.socket('hand'+side);
-    const length=r.curl(side,71)*socket.getWorldScale(tmp).y;
+    const left=side==='L', s=left?1:-1;
     lever.localToWorld(dst.set(s*4.05,0,-span));
     pole.set(s,-.69,-.56).applyQuaternion(root.quaternion);
     q.copy(root.quaternion).multiply(before.setFromAxisAngle(right,-.52));
-    dst.sub(tmp.set(-s*.34*length,-.93*length,0).applyQuaternion(q));
-    angle.copy(q).multiply(inv.copy(socket.quaternion).invert());
-    reach(r.bone('arm'+side)!,r.bone('fore'+side)!,c,dst,pole);
-    orient(c,angle);
-    // The forward ankle stays low. Only the rear heel is allowed up.
-    root.localToWorld(dst.set(s===1?6:-4.7,s===1?1.81:3.85,s===1?-3.54:-10.8));
-    pole.set(s*.39,0,1).applyQuaternion(root.quaternion);
-    reach(r.bone('leg'+side)!,r.bone('shin'+side)!,r.bone('foot'+side)!,dst,pole);
+    takeHandle(r,root,side,dst,q,pole,left?6:-4.7,left?-3.54:-10.8);
+  }
+}
+
+/** A split grip with the left hand nearest the iron. */
+export function gripSpade(r:Rig,root:T.Group,shaft:T.Group) {
+  for(const side of sides) {
+    const left=side==='L';
+    shaft.localToWorld(dst.set(0,left?-8.51:0,0));
+    pole.set(left?1:-1,-.48,-.79).applyQuaternion(root.quaternion);
+    shaft.getWorldQuaternion(q).multiply(before.setFromAxisAngle(right,-Math.PI/2));
+    takeHandle(r,root,side,dst,q,pole,left?5.7:-4.7,left?-2.89:-10.25);
   }
 }
 
