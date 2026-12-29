@@ -76,7 +76,9 @@ export const ch2 = chapter({
       done: (s) => done(s) === 3 && !s.has('nakka') && !carry(s) && s.p.panel?.kind !== 'memory',
     },
     {
-      id: 'ride', scene: 'k-then', from: from(HOME.step[0] + 0.6, HOME.step[1] + 1, [-50, 76]), goal: (s) => {
+      // On a checkpoint load, look back towards the kitchen from the lane.
+      // The returning camera then clears the gatepost and shows both wheels.
+      id: 'ride', scene: 'k-then', from: from(HOME.step[0] + 0.6, HOME.step[1] + 1, HOME.chulha), goal: (s) => {
         if (!s.mode) return 'Take the bicycle.';
         const found = kept(s);
         if (enough(s)) return 'Ride on to the school in Talibpur.';
