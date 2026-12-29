@@ -18,6 +18,32 @@ export default async (h) => {
   for (let i = 0; i < 160 && (s = await h.look()).talk; i++) await h.tap('e'); await h.until((q) => !q.talk && !q.busy, 'they finish'); const a = await h.frames(3); h.ok('there is something to do', both(await h.see('objective')) || (await h.see('objective'))?.length > 8, await h.see('objective'));
   await h.keys(['w']); await h.ticks(30); await h.keys([]); const b = await h.frames(3); h.ok('W walks', Math.hypot(b.x - a.x, b.z - a.z) > 40, `${Math.hypot(b.x - a.x, b.z - a.z).toFixed(0)} units`);
   await page.keyboard.press('Escape'); await page.waitForSelector('[data-testid="save"]', { timeout: 60000 }); await h.shot('4-letter'); const t0 = (await papa(page)).tick; await page.waitForTimeout(700); h.ok('the world waits while the letter is open', (await papa(page)).tick === t0); await h.click('save'); await page.waitForTimeout(400);
+  // Tree edges can carry partial coverage in the render buffer. Pass a known
+  // patch through the shutter and check the actual encoded print after saving.
+  const print = await page.evaluate(async () => {
+    const s = window.game, original = s.canvas, source = document.createElement('canvas');
+    const key = 'ocarina-engine/photo/' + s.game.slot + '/p-mustard';
+    source.width = 900; source.height = 400;
+    const paint = source.getContext('2d');
+    paint.fillStyle = 'rgba(88, 192, 60, 0.5)';
+    paint.fillRect(0, 0, source.width, source.height);
+    try {
+      s.canvas = source;
+      s.photo = 'p-mustard';
+      s.develop();
+    } finally { s.canvas = original; }
+    const url = localStorage.getItem(key);
+    localStorage.removeItem(key);
+    if (!url) return false;
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    paint.clearRect(0, 0, source.width, source.height);
+    paint.drawImage(image, 0, 0);
+    const [r, g, b, a] = paint.getImageData(300, 200, 1, 1).data;
+    return image.width === 600 && image.height === 400 && a === 255 && g > r && g > b;
+  });
+  h.ok('a player photograph keeps the foliage opaque on the album page', print);
   // Every control on the letter can be reached and seen with a keyboard alone.
   await page.keyboard.press('Tab'); const ring = await page.evaluate(() => { const e = document.activeElement, c = getComputedStyle(e); return { tag: e.tagName, text: e.innerText?.slice(0, 20), ring: c.outlineStyle !== 'none' || c.boxShadow !== 'none' }; }); h.ok('focus lands on a control and shows', ring.tag !== 'BODY' && ring.ring, JSON.stringify(ring));
   const was = await papa(page); await page.reload(); await ready(); await h.click('continue'); await h.until((q) => q.scene === 'k-lohri' && q.phase === 'play', 'the journey resumes'); const now = await papa(page); h.ok('a reload keeps the chapter and the place in it', now.ch === was.ch && now.beat === was.beat, JSON.stringify([was, now]));

@@ -121,7 +121,26 @@ export class Session {
   private setQuality(q: QualityId) { if (ui().quality === q) return; ui().set({ quality: q }); try { this.world?.setQuality(QUALITY[q], this.game); } catch (e) { ui().set({ screen: 'error', error: e instanceof Error ? e.message : String(e) }); } }
   private applySettings() { const s = ui().settings; if (this.query.get('q') === 'probe') this.game.loop.maxCatchUp = 2; /* scripted hands cannot steer four ticks per frame */ if (this.input) Object.assign(this.input.settings, { mouseSensitivity: s.sensitivity, invertY: s.invertY }); this.game.player.lock.mode = s.lockMode; this.game.camera.assist = s.assist; Object.assign(this.audio.vol, { music: s.music, sfx: s.sfx }); this.audio.apply(); ui().set({ touch: this.wantsTouch() }); if (typeof document !== 'undefined') document.documentElement.dataset.calm = String(s.calm); }
   /** Keep what the lens was pointed at. Read straight after drawing, while the frame is still there. */
-  private develop() { const id = this.photo!, c = this.canvas; this.photo = null; if (!c || !this.game.store) return; try { const o = document.createElement('canvas'), x = o.getContext('2d')!; o.width = 600; o.height = 400; const s = Math.max(600 / c.width, 400 / c.height), w = c.width * s, h = c.height * s; x.drawImage(c, (600 - w) / 2, (400 - h) / 2, w, h); photo.put(ui().slot, id, o.toDataURL('image/webp', 0.82), !this.store.sessionOnly && this.store.state(this.game.slot) === 'ready' && this.store.unchanged(this.game.slot)); } catch { /* the staged print is used instead */ } }
+  private develop() {
+    const id = this.photo!, c = this.canvas;
+    this.photo = null;
+    if (!c || !this.game.store) return;
+    try {
+      const print = document.createElement('canvas');
+      print.width = 600; print.height = 400;
+      // The scene already contains the visible colours, but some leaves still
+      // carry partial alpha. WebKit can preserve that alpha in a WebP even
+      // with alpha disabled. Black underneath keeps the premultiplied RGB.
+      const ctx = print.getContext('2d', { alpha: false })!;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, print.width, print.height);
+      const scale = Math.max(print.width / c.width, print.height / c.height);
+      const w = c.width * scale, h = c.height * scale;
+      ctx.drawImage(c, (print.width - w) / 2, (print.height - h) / 2, w, h);
+      const persist = !this.store.sessionOnly && this.store.state(this.game.slot) === 'ready' && this.store.unchanged(this.game.slot);
+      photo.put(ui().slot, id, print.toDataURL('image/webp', 0.82), persist);
+    } catch { /* the staged print is used instead */ }
+  }
   private pending = new Set<number>();
   private later(task: () => void, delay: number) {
     const id = window.setTimeout(() => { this.pending.delete(id); task(); }, delay);
