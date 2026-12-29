@@ -84,7 +84,7 @@ export const ch8 = chapter({
       on: (s) => { s.p.music?.('home');
         s.dress({ model: 'son', pace: 46, hold: 'gateLamp' }); const f = s.folk['orange-turban-elder'], d = s.folk['sis-elder']; f.view!.hidden = false; if (s.cold) f.put(SEAT, 1); f.solid = false; f.act('handsPockets'); f.face = null; d.view!.hidden = false; d.put({ ...step, x: step.x - 8, z: step.z + 26 }, 1.57).act('handsPockets'); s.props.lamp.view!.hidden = false; s.folk['kid-shawl'].put({ ...step, x: step.x + 60, z: step.z + 70 }, 2.6).act('clap');
         const more: [string, Vec3, number, string][] = [['blue-polo-elder', { ...step, x: step.x + 74, z: step.z - 50 }, -2, s.chose('mela') === 'helped' ? 'wave' : 'handsPockets'], ['aunty', { ...step, x: step.x + 98, z: step.z + 14 }, -1.5, 'clap'], ['kid-red', { ...step, x: step.x + 86, z: step.z + 52 }, -2, 'cheer']]; for (const [id, q, yaw, clip] of more) { s.folk[id].put(q, yaw).act(clip); s.folk[id].view!.hidden = false; s.folk[id].face = yaw; }
-        s.memo.go = 0;
+        s.memo.go = 0; s.memo.wait = 0;
       },
       tick: (s) => {
         const f = s.folk['orange-turban-elder'], me = s.p.player.pos, d = distXZ(f.pos, me); if (s.t % 16 === 4 && d > 74) f.go({ ...me }, Math.min(3.4, 1.6 + d / 160)); else if (d < 58 && f.busy) f.halt();
