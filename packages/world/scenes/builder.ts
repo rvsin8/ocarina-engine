@@ -66,7 +66,19 @@ export class SceneBuilder {
   poly(mat: Mat, verts: Vec3[], tris: number[][], o: Opt & { nrm?: Vec3[]; uvs?: number[][]; cols?: number[][] } = {}) {
     const b = this.batch(mat), base = b.pos.length / 3, t = rgb(o.tint), c = Math.cos(this.oyaw), s = Math.sin(this.oyaw);
     if (o.nrm) {
-      verts.forEach((v, i) => { const w = this.world(v.x, v.y, v.z), n = o.nrm![i], k = o.cols?.[i] ?? [1, 1, 1]; b.pos.push(w.x, w.y, w.z); b.nrm.push(n.x * c + n.z * s, n.y, -n.x * s + n.z * c); b.uv.push(...(o.uvs?.[i] ?? [0, 0])); b.col.push(t[0] * k[0], t[1] * k[1], t[2] * k[2]); });
+      // Smooth meshes share vertices across faces. Project along the local diagonal
+      // when the artist supplied no UVs. A constant UV can yield NaNs in anisotropic
+      // texture lookups on some GPUs, which bloom then spreads across the frame.
+      const u = o.uv ?? 72;
+      verts.forEach((v, i) => {
+        const w = this.world(v.x, v.y, v.z), n = o.nrm![i], k = o.cols?.[i] ?? [1, 1, 1];
+        b.pos.push(w.x, w.y, w.z);
+        b.nrm.push(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
+        const uv = o.uvs?.[i];
+        if (uv) b.uv.push(uv[0], uv[1]);
+        else b.uv.push((v.x - v.z) * Math.SQRT1_2 / u, (2 * v.y - v.x - v.z) / (Math.sqrt(6) * u));
+        b.col.push(t[0] * k[0], t[1] * k[1], t[2] * k[2]);
+      });
       for (const f of tris) b.idx.push(base + f[0], base + f[1], base + f[2]);
     } else {
       const u = o.uv ?? 72; let k = base;
