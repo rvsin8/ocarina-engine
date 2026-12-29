@@ -35,3 +35,16 @@ describe('ambient particles', () => {
     geometry.dispose(); (particles.mesh.material as THREE.Material).dispose();
   });
 });
+
+describe('Lohri fire', () => {
+  it('sends up a burst of sparks and a puff that dissipate within the particle budget', () => {
+    const particles = new Particles(), geometry = particles.mesh.geometry as THREE.InstancedBufferGeometry;
+    particles.emit('updraft', { x: 0, y: 56, z: 0 });
+    particles.update(.05);
+    expect(geometry.instanceCount).toBe(5);
+    particles.update(3.2);
+    expect(geometry.instanceCount).toBe(0);
+    geometry.dispose();
+    (particles.mesh.material as THREE.Material).dispose();
+  });
+});

@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { flurries } from './snow.js';
+import { horizon, sparrows } from './horizon.js';
 import { createKit, groves } from './groves.js';
 import { masonry } from './masonry.js';
 import { soil } from './land.js';
@@ -23,6 +25,9 @@ export function mountKarwal(world, game, quality = 'high', shared = null, off = 
   const before = scene.onBeforeRender; scene.onBeforeRender = function (gl, s, camera, target) { before.call(this, gl, s, camera, target); for (const f of frames) f(camera); }; undo.push(() => { scene.onBeforeRender = before; });
   // Only Karwal itself has a survey to lay fields on; the fair and the city are invented ground.
   const crops = !off.has('crops') && /^k-(lohri|then|leave|return|last)/.test(game.sceneId) ? cropMap(/^k-(then|leave)/.test(game.sceneId) ? 'then' : 'now') : null; if (crops) undo.push(() => crops.t.dispose());
+  if (outdoors && crops && !off.has('horizon')) undo.push(horizon(scene, data.env.sunset));
+  if (outdoors && data.env.sunset && !off.has('sparrows')) layers.push(sparrows(scene, () => game.camera.calm));
+  if (game.sceneId === 'k-cab' && !off.has('snow')) layers.push(flurries(scene, high, () => game.camera.calm));
   const seen = new Set(), walls = new Set(['plaster', 'brick', 'brick-pale', 'planks', 'timber', 'wood', 'paint']);
   scene.traverse(o => {
     const m = o.material;

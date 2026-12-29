@@ -137,6 +137,8 @@ export class Session {
   }
   // ------------------------------------------------------------ frame
   frame(dt: number) {
+    // The illustrated title completely covers the canvas. Keep the warm scene for Journeys.
+    if (ui().screen === 'title' && this.world?.ready && !this.veil && this.artFor && !this.shot) return;
     const w = this.world, g = this.game; if (!w) return; const real = dt; dt = Math.min(dt, 0.25); this.frames++; this.frameMs += (real * 1000 - this.frameMs) * 0.08; this.worst = Math.max(this.worst * 0.985, real * 1000); this.fps = 1000 / this.frameMs;
     const screen = ui().screen, live = screen === 'play', menu = screen === 'title' || screen === 'slots'; this.input?.poll(dt); g.camera.calm = ui().settings.calm; g.camera.follow = this.input?.lastDevice === 'pad' ? 1 : FOLLOW_KEYS; if (w.ready || !live) this.alpha = g.frame(dt, live ? () => { const i = this.hands(); if (i.pressed & Btn.Recenter) this.whistled = true; return i; } : neutralInput); w.view = this.shot ?? (menu ? this.menuShot : null); for (const e of g.events.drain()) this.event(e as never, menu, w);
     this.paint(dt); w.render(g, this.alpha, dt, live && w.ready ? { x: this.latch.pendingLook.x + this.touch.pendingLook.x, y: this.latch.pendingLook.y + this.touch.pendingLook.y } : { x: 0, y: 0 }, menu); if (this.photo) this.develop();

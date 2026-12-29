@@ -6,7 +6,13 @@ export default async (h) => {
   await ready(180000);
   await page.waitForFunction(() => window.game.art && window.game.veil < .02, null, { timeout: 90000 });
   await page.evaluate(() => document.fonts.ready.then(() => true));
-  for (const [width, height] of [[1024, 640], [390, 844], [667, 375]]) {
+  const cover = page.locator('.karwal-sunset img');
+  await cover.evaluate((img) => img.decode());
+  ok('the title painting loads behind the menu', await cover.isVisible());
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  ok('the title embers stop with reduced motion', !await page.locator('.karwal-sunset i').first().isVisible());
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  for (const [width, height] of [[1440, 900], [1024, 640], [390, 844], [320, 568], [568, 320], [667, 375]]) {
     await page.setViewportSize({ width, height });
     await h.frames(3);
     const clipped = await page.evaluate(() => {

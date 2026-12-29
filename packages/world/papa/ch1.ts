@@ -28,7 +28,7 @@ export const ch1 = chapter({
   beats: [
     {
       id: 'arrive', scene: 'k-lohri', goal: 'Walk up the lane toward the singing.', from: from(28, -97, [6, -80]), at: (s) => kids(s)[0].pos,
-      on: (s) => { troop(s, at(4, -84), facing(at(4, -84), at(28, -97))); if (s.cold) { const a = at(40, -128), b = at(-14, -52); s.p.camera.setShot({ ...a, y: 190 }, { ...b, y: 40 }, 44); } },
+      on: (s) => { troop(s, at(4, -84), facing(at(4, -84), at(28, -97))); if (s.cold) { const a = at(31, -75.5), b = at(8, -88); s.p.camera.setShot({ ...a, y: 290 }, { ...b, y: 204 }, 47); } },
       tick: (s) => { if (s.t === 60) s.note('Fifty-one winters', 'The bus still stops at the same bend.'); if (s.t === 84) s.p.camera.clearShot(); const k = kids(s)[0]; if (!s.memo.met && s.near(k.pos, 120)) { s.memo.met = 1; s.say([say(W.preet, 'ਸੁੰਦਰ ਮੁੰਦਰੀਏ… ਹੋ! ਬਾਬਾ ਜੀ, ਲੋਹੜੀ ਦਿਓ!', 'Sundar mundriye… ho! Baba ji, give us Lohri!', 'glad'), say(W.papa, 'ਮੇਰੇ ਕੋਲ ਤਾਂ ਜਹਾਜ਼ ਦੀਆਂ ਟਾਫੀਆਂ ਈ ਨੇ।', 'All I have are sweets from the aeroplane.', 'shy'), say(W.gagan, 'ਜਹਾਜ਼ ਦੀਆਂ! ਫੇਰ ਤੁਸੀਂ ਸਾਡੇ ਨਾਲ ਚੱਲੋ। ਝੋਲੀ ਤੁਸੀਂ ਫੜੋ।', 'From an aeroplane! Then you are with us. You carry the bag.', 'glad'), say(W.mithi, 'ਹਰ ਬੂਹੇ ਜਾਣਾ ਏ। ਹਰ ਇੱਕ।', 'We go to every gate. Every single one.', 'stern')], k, () => s.next()); } },
     },
     ...GATES.map((g, i) => ({

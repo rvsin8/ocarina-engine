@@ -34,10 +34,9 @@ export function front(b: SceneBuilder, w: Wall, floors: number, style: 'shops' |
   if (style === 'shops') {
     const n = Math.max(1, Math.floor((w.length - 70) / (SHOP_W + 8))), rest = (w.length - 58 - n * SHOP_W) / (n + 2), side = r.next() < 0.5 ? -1 : 1; let t = -w.length / 2 + rest, last = -1;
     for (let k = 0; k <= n; k++) {
-      if (k === (side < 0 ? 0 : n)) { lay(pane(DOOR), t + 29, 5, 58, 104, 1.2); t += 58 + rest; if (k === n) break; }
+      if (k === (side < 0 ? 0 : n)) { lay(pane(DOOR), t + 29, 5, 58, 104, 1.2); t += 58 + rest; continue; }
       let i = r.int(0, SHOPS - 1); if (i === last) i = (i + 3) % SHOPS; last = i; const c = t + SHOP_W / 2; lay(shop(i), c, 5, SHOP_W, SHOP_H, 1.6); t += SHOP_W + rest;
       if (i < 6 && r.next() < 0.5) { const h = SHOP_W / 2 - 6, tint = r.pick(AWNING), v = [at(c - h, 93, 1.8), at(c + h, 93, 1.8), at(c + h, 78, 30), at(c - h, 78, 30), at(c + h, 70, 30), at(c - h, 70, 30)], up = V(w.nx * 0.45, 0.89, w.nz * 0.45); b.poly('cloth', v, [[0, 2, 1], [0, 3, 2], [3, 5, 4], [3, 4, 2]], { tint, nrm: [up, up, up, up, N, N], solid: false }); }
-      if (k === n) break;
     }
   } else {
     band(2, 5, 28, 2.4, 208); const step = r.int(0, cols - 1); for (let k = 0; k < cols; k++) { if (k === step) continue; const q = r.next(); lay(pane(q < 0.35 ? r.pick(LIT) : r.int(0, 8)), col(k), 44, 46, 70); }

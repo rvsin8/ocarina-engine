@@ -72,3 +72,11 @@ The reducer minimises error in outline, texture position and surface direction t
 
 The numbers are in [EVALUATION.md](EVALUATION.md). In short: on a software renderer the layer is not slower than the plain finish, and no single part's cost or saving stands clear of the noise.
 **The cost on a real graphics card is unknown.** The perceptual benefit has been judged by eye from matched pictures and not by a study.
+
+## The rooftop and the horizon
+
+The opening illustration lives in `public/karwal.webp`. The title, bilingual typography, menu and floating sparks are separate HTML elements. The browser stops drawing the covered 3D scene after warmup and returns to it for Journeys. The illustration is an interpretation of the story. The chapter opening uses the playable village.
+
+The sunset setting in `environment.ts` warms the underside of the clouds toward the sun. The first and last bands of trees in `horizon.js` share one generated texture. They represent distant shelter belts beyond the playable fields. The flock uses one mesh, with wingbeats calculated in the vertex shader. The bonfire uses the existing flame sheets and particle pool.
+
+The cab scene has one cloud of snow points wrapped around the viewer in world space. Calmer motion hides the snow and pauses the flock. Use `&off=horizon,sparrows` in the village or `&off=snow` in the city for comparison. The timings above predate these additions.

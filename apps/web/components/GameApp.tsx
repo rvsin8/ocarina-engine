@@ -1,4 +1,5 @@
 'use client';
+import { Lantern, Lighting } from '@web/components/papa/Lantern';
 import { useEffect, useState } from 'react';
 import { Session } from '@web/lib/session';
 import { useUI } from '@web/lib/store';
@@ -39,11 +40,11 @@ export default function GameApp() {
       {!graphics && <button onClick={() => { const url = new URL(location.href); url.searchParams.set('q', 'low'); location.href = url.href; }}>Retry with low graphics</button>}
     </main>;
   }
-  if (!session) return <div className="boot" role="status">Lighting the lanterns…</div>;
+  if (!session) return <Lighting />;
   return (
     <main className={`app on-${screen}`}>
       <GameCanvas session={session} />
-      <div className="curtain" ref={(e) => { session.curtain = e; }}><span role="status" aria-live="polite">{loadStatus}</span></div>
+      <div className="curtain" ref={(e) => { session.curtain = e; }}>{loadStatus && <Lantern />}<span role="status" aria-live="polite">{loadStatus}</span></div>
       {(screen === 'play' || screen === 'pause') && !story && <Hud session={session} />}
       {screen === 'play' && !story && <DialogueBox session={session} />}
       {screen === 'play' && touch && <TouchPad session={session} />}

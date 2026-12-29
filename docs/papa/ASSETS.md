@@ -4,6 +4,7 @@ Nothing was bought, and no model, texture, sound, tune, line or picture was take
 
 | Asset | Made by | Rights |
 |---|---|---|
+| Rooftop title illustration, `public/karwal.webp` | Generated for Papa with OpenAI image generation and encoded as WebP. The lettering and sparrow are rendered separately. | Generated for this project |
 | 41 villagers and Papa already in the game | `tools/sculpt/` (signed-distance sculpting in Python), before this branch | This project |
 | 19 new people: Papa as a boy, a young man and a cab driver; Deepo as a girl, a woman and an elder; Bebe, Bapu, his son, Master ji and the rest | `tools/sculpt/karwal_cast.py`, same method | This project. **Sculpted from written descriptions of invented characters, not from any photograph** |
 | Turbans | Pleated cloth built wrap by wrap in `packages/papa-art/dastar.js` | This project |

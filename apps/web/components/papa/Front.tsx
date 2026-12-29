@@ -39,7 +39,14 @@ export function Front({ session }: { session: Session }) {
   const open = slots.findIndex((_, i) => session.store.state(i) === 'empty');
   if (reading) return <Photographs close={() => read(false)} />;
   return <div className="front" data-screen={prefs ? 'prefs' : screen}>
-    <header><h1><span lang="pa">ਪਾਪਾ</span><span className="latin">Papa · The Last Light of Karwal</span></h1>
+    {screen === 'title' && <div className="karwal-sunset" aria-hidden="true">
+      <img src={`${process.env.NEXT_PUBLIC_BASE ?? '.'}/karwal.webp`} alt="" fetchPriority="high" />
+      {Array.from({ length: 18 }, (_, i) => <i key={i} style={{
+        left: `${14 + i * 37 % 71}%`, bottom: `${i * 7 % 30}%`,
+        animationDelay: `-${i * 1.73}s`, animationDuration: `${7 + i % 6}s`,
+      }} />)}
+    </div>}
+    <header><h1><span lang="pa">ਪਾਪਾ</span><span className="latin">Papa</span><span className="subtitle">The Last Light of Karwal</span></h1>
       {session.store.sessionOnly && <p role="alert">Storage unavailable. Journeys last only until you reload or close this tab.</p>}
     </header>
     {prefs ? <div className="letter-sheet"><h2>Settings</h2><SettingsPanel session={session} /><button className="line" data-back onClick={() => setPrefs(false)}><Scratch />Done</button></div>
@@ -56,7 +63,7 @@ export function Front({ session }: { session: Session }) {
       </ul>
         {open >= 0 && <button className="line quiet" data-testid="tale" onClick={() => go(newSave(), open)}><Scratch /><span><b>Only the tale of the Hollow</b><small>The winter story he told his son, by itself</small></span></button>}<button className="line" data-back onClick={() => set({ screen: 'title' })}><Scratch />Back</button></div>
       : <nav>{last >= 0 ? <button autoFocus className="line go" onClick={() => load(last)} data-testid="continue"><Scratch /><span><b>Continue</b><small>{where(slots[last]!)[0]}</small></span></button> : open >= 0 && <button autoFocus className="line go" onClick={() => go(newCampaign(), open)} data-testid="begin"><Scratch />Begin</button>}<button className="line" onClick={() => { session.pose(); set({ screen: 'slots' }); }} data-testid="new"><Scratch />{last >= 0 ? 'Journeys' : 'Choose a journey'}</button><button className="line" onClick={() => setPrefs(true)}><Scratch />Settings</button><button className="line" onClick={() => read(true)}><Scratch />Eight photographs</button></nav>}
-    <p className="fiction">The family in this story is invented. The village is a real one, laid out from open survey data.</p>
+    <p className="fiction">Karwal is a real village. The family is invented.</p>
   </div>;
 }
 function Tear({ onYes }: { onYes: () => void }) { const [ask, setAsk] = useState(false); return ask ? <button className="tear sure" onClick={onYes} onBlur={() => setAsk(false)}>Erase for good</button> : <button className="tear" onClick={() => setAsk(true)}>Erase</button>; }

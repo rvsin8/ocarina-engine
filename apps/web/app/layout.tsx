@@ -6,6 +6,7 @@ import '@fontsource/tiro-gurmukhi';
 import '@fontsource-variable/anek-gurmukhi';
 import './globals.css';
 import './papa.css';
+import './cover.css';
 
 export const metadata: Metadata = {
   title: 'Papa, the last light of Karwal',

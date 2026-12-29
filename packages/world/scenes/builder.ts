@@ -13,7 +13,7 @@ export interface Instance { x: number; y: number; z: number; yaw: number; s: num
 export interface LightDef { x: number; y: number; z: number; color: string; power: number; radius: number; flicker?: number }
 export interface TerrainDef { x0: number; z0: number; cell: number; nx: number; nz: number; h: Float32Array; splat: Float32Array; }
 export interface Env {
-  sky: 'day' | 'gold' | 'dusk' | 'cave'; /** Own sky colours: zenith, middle, horizon, glow, lit cloud, shaded cloud, stars. */ pal?: readonly [string, string, string, string, string, string, number]; /** 0 clear haze, 1 full cloud. */ clouds?: number; sun: { az: number; el: number; color: string; power: number }; ambient: { sky: string; ground: string; power: number };
+  sky: 'day' | 'gold' | 'dusk' | 'cave'; /** Own sky colours: zenith, middle, horizon, glow, lit cloud, shaded cloud, stars. */ pal?: readonly [string, string, string, string, string, string, number]; /** 0 clear haze, 1 full cloud. */ clouds?: number; sunset?: boolean; sun: { az: number; el: number; color: string; power: number }; ambient: { sky: string; ground: string; power: number };
   fog: { color: string; sun: string; near: number; far: number; height?: number }; exposure: number; music: string; ambience?: string; wind?: number;
 }
 export interface SceneData {
