@@ -45,8 +45,8 @@ export function blades(material, map) {
   });
 }
 /** Lanes, bunds and the wrestling pit: packed river silt with cart ruts, never gravel. */
-export function silt(material, tone = '#c9a274') {
-  return extend(material, 'karwal-silt' + tone, s => { s.fragmentShader = after(s.fragmentShader, 'map_fragment', `float s1 = vn3(vWPos * .045), s2 = vn3(vWPos * .24), s3 = vn3(vWPos * 1.3); diffuseColor.rgb = ${glsl(tone)} * (.70 + .34 * s1 + .16 * s2 + .10 * s3);`).replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(1.), vColor.rgb * 1.55, .55);');
+export function silt(material, lived = false, tone = '#c9a274') {
+  return extend(material, 'karwal-silt' + tone + lived, s => { s.fragmentShader = after(s.fragmentShader, 'map_fragment', `float s1 = vn3(vWPos * .045), s2 = ${lived ? '.5' : 'vn3(vWPos * .24)'}, s3 = ${lived ? '.5' : 'vn3(vWPos * 1.3)'}; diffuseColor.rgb = ${glsl(tone)} * (.70 + .34 * s1 + .16 * s2 + .10 * s3);`).replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(1.), vColor.rgb * 1.55, .55);');
     s.fragmentShader = after(s.fragmentShader, 'normal_fragment_maps', 'normal = normalize(mix(nonPerturbedNormal, normal, .28));'); });
 }
 /** The avenue after sleet: rolled stone, tar seams, squares dug up and laid again, and a dull shine where the tyres run. Flat, so it never reads as water. */

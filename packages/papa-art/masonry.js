@@ -20,7 +20,9 @@ export function brickRelief(size = 512) {
 export const BRICK = `
 uniform sampler2D uBrick;
 vec3 faceN;
-void findFace(){ faceN = normalize(cross(dFdx(vWPos), dFdy(vWPos))); }
+// Which way a face looks. Neighbouring pixels alone give a rough answer, and out in the village, hundreds of metres from the origin,
+// a rough direction slides the courses about until close brick is noise. The shape's own normal is exact, so it is used wherever the two agree.
+void findFace(){ faceN = normalize(cross(dFdx(vWPos), dFdy(vWPos))); vec3 own = normalize((vec4(vNormal, 0.) * viewMatrix).xyz); own *= sign(dot(own, faceN)); if (dot(own, faceN) > .985) faceN = own; }
 vec2 faceUv(vec3 p){ if (abs(faceN.y) > .8) return p.xz; return vec2(dot(p.xz, normalize(vec2(-faceN.z, faceN.x))), p.y); }
 vec4 bricks(vec2 uv){ return texture2D(uBrick, uv / 96.); }
 vec3 fired(vec4 b, float wear){
@@ -48,10 +50,10 @@ const AGE = 'float age = vn3(vWPos * .031) * .62 + vn3(vWPos * .118) * .38; floa
 const RECIPES = {
   // Limewash over brick. It goes first where rain splashes and where hands and cots rub.
   plaster: [`uniform float uFoot;`, `findFace(); ${AGE}
-    float lost = age - (.735 - .235 * low), peel = smoothstep(0., .035, lost); vec4 bk = bricks(faceUv(vWPos)); vec3 lime = diffuseColor.rgb;
+    float close_ = 1. - smoothstep(500., 1300., length(vWPos - cameraPosition)), lost = age - (.735 - .235 * low); if (abs(lost) < .062) lost += (vn3(vWPos * .37) - .5) * .060 + (vn3(vWPos * 1.15) - .5) * .034 * close_; float peel = smoothstep(0., .008 + .02 * (1. - close_), lost); vec4 bk = bricks(faceUv(vWPos)); vec3 lime = diffuseColor.rgb;
     float stain = smoothstep(.36, .70, vn3(vec3(vWPos.xz * .11, vWPos.y * .017)));
     lime = mix(lime * vec3(1.03, 1., .95), lime * vec3(.70, .60, .47), low * .62 + stain * .20); lime *= .90 + .16 * age;
-    diffuseColor.rgb = mix(lime, fired(bk, .55), peel) * (1. - .40 * smoothstep(-.045, 0., lost) * (1. - smoothstep(0., .05, lost)));
+    diffuseColor.rgb = mix(lime, fired(bk, .55), peel) * (1. - .46 * smoothstep(-.002, .004, lost) * (1. - smoothstep(.004, .030, lost))) * (1. + .16 * smoothstep(-.016, -.004, lost) * (1. - smoothstep(-.004, .002, lost)));
     roughnessFactor = .96;`, 'vec3 kN = mix(inverseTransformDirection(normal, viewMatrix), relief(bk, faceN, .9), peel); ' + TO_VIEW],
   // Kind 1 is anything belonging to a wall: plinths, corner posts, wall bands. The rest keeps its stock texture, warmed.
   stone: [`uniform float uFoot;`, `findFace(); ${AGE} vec4 bk = bricks(faceUv(vWPos)); float isWall = step(.5, vKind);

@@ -36,18 +36,24 @@ float pathAt(float d){ return 1. - smoothstep(9., 15., abs(d - 206.)); }`;
 
 const CLAY = [glsl('#8a5f3c'), glsl('#c29463'), glsl('#dcb887')];
 const ROCK = 'vec3 cr = texture2D(tR, vWPos.zy / 260.).rgb * aw.x + texture2D(tR, vWPos.xz / 260.).rgb * aw.y + texture2D(tR, vWPos.xy / 260.).rgb * aw.z;';
+// Village ground is nearly all bare earth. The stock shader reads grass, sand and rock for every pixel and then gives them no weight, so
+// here each is read only where some of it shows. Slopes are taken outside the branches, which keeps every mip level right.
+const READS = 'vec3 cg = two(tG, tu, .45), cd = two(tD, tu * 1.15, .3), cs = two(tS, tu, .3);', ROCK_N = 'vec3 nC = texture2D(nR, vWPos.xz / 260.).xyz * 2. - 1.;';
+const read = (map, k, high) => high ? `mix(textureGrad(${map}, tu, gx_, gy_).rgb, textureGrad(${map}, tu * .23 + .37, gx_ * .23, gy_ * .23).rgb, ${k})` : `textureGrad(${map}, tu, gx_, gy_).rgb`;
 const TWO = 'return mix(texture2D(t, u).rgb, texture2D(t, u * .23 + .37).rgb, k);';
 
 /** Ground: warm clay instead of grey crag, tilled strips, brick canal lining, soft worn paths. */
-export function soil(material, { field, brick, high, night, silt = false }) {
-  return extend(material, `karwal-soil${field}${high}${night}${silt}`, s => {
+export function soil(material, { field, brick, high, night, silt = false, lived = false }) { // `lived`: close grain comes from ground.js, so none is worked out here
+  return extend(material, `karwal-soil${field}${high}${night}${silt}${lived}`, s => {
     s.uniforms.uBrick = { value: brick };
     let f = after(s.fragmentShader, 'common', 'vec3 kTilt = vec3(0.);' + (field ? LAND : '')).replace('void main() {', `${BRICK}\nvoid main() {`);
+    if (silt) f = f.replace(READS, 'vec2 gx_ = dFdx(tu), gy_ = dFdy(tu); vec3 cg = vec3(1.), cd = vec3(0.), cs = vec3(0.);').replace(ROCK_N, 'vec3 nC = vec3(0., 0., 1.); { vec2 ra_ = vWPos.xz / 260., rb_ = dFdx(ra_), rc_ = dFdy(ra_); if (wS.y > .004) nC = textureGrad(nR, ra_, rb_, rc_).xyz * 2. - 1.; }');
     if (!high) f = f.replace(TWO, 'return texture2D(t, u).rgb;');
     // Wind- and water-cut clay, banded by height. One noise read replaces three texture reads.
-    f = f.replace(ROCK, `float band = vn3(vec3(vWPos.xz * .010, vWPos.y * .085)); vec3 cr = mix(${CLAY[0]}, ${CLAY[1]}, smoothstep(.18, .62, band)); cr = mix(cr, ${CLAY[2]}, smoothstep(.66, .92, band) * .7) * (.74 + .36 * vn3(vWPos * .06));`);
+const CLAYS = `band = vn3(vec3(vWPos.xz * .010, vWPos.y * .085)); cr = mix(${CLAY[0]}, ${CLAY[1]}, smoothstep(.18, .62, band)); cr = mix(cr, ${CLAY[2]}, smoothstep(.66, .92, band) * .7) * (.74 + .36 * vn3(vWPos * .06));`;
+    f = f.replace(ROCK, silt ? 'float band = 0.; vec3 cr = vec3(0.);' : 'float band; vec3 cr; ' + CLAYS);
     f = f.replace('diffuseColor.rgb = al;', `
-      ${silt ? 'cd = texture2D(tD, tu * 1.15, 5.).rgb * (.80 + .22 * vn3(vWPos * .30) + .16 * vn3(vWPos * 1.1)) * (1. - .10 * smoothstep(.62, .70, vn3(vWPos * .085))); wS.x *= 1.;' : ''}
+      ${silt ? `if (wS.x < .996) cg *= ${read('tG', '.45', high)}; if (wS.z > .004) cs = ${read('tS', '.3', high)}; if (wS.y > .004) { ${CLAYS} } cd = texture2D(tD, tu * 1.15, 5.).rgb${lived ? '' : ' * (.80 + .22 * vn3(vWPos * .30) + .16 * vn3(vWPos * 1.1)) * (1. - .10 * smoothstep(.62, .70, vn3(vWPos * .085)))'};` : ''}
       float lum = dot(cd, vec3(.3, .55, .15)); cd = mix(cd, ${glsl('#b98a5c')} * (.55 + 1.15 * lum), .62);
       float dry = smoothstep(.42, .80, vn3(vec3(vWPos.xz * .0061, 3.)));
       cg = mix(cg, dot(cg, vec3(.35, .5, .15)) * ${glsl('#e2dd86')} * 1.55, ${field ? '.34' : '.30'} + .34 * dry);

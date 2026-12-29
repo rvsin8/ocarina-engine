@@ -2,6 +2,7 @@ import * as T from 'three';
 import { createKit, groves } from './groves.js';
 import { masonry } from './masonry.js';
 import { soil } from './land.js';
+import { footprint, groundKit, lived } from './ground.js';
 import { BX, BZ, HALF } from '@world/papa/city';
 import { cutaway, asphalt, blades, cropMap, fields, silt } from './fields.js';
 import { detail } from './detail.js';
@@ -13,6 +14,7 @@ import { CLOTH, clothMaterial, dastarGeometry } from './dastar.js';
 // people in it; it adds no colliders and changes nothing the simulation can see.
 
 const ELDER = 'orange-turban-elder', LIDS = .1187; // height of the elder's eyes above his head joint: the size the cloth was measured on
+const STANDS = new Set(['plaster', 'brick', 'brick-pale', 'planks', 'stone', 'paint']);
 const blob = new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 u; void main(){ float d = length(u - .5); gl_FragColor = vec4(.05, .03, .06, .46 * (1. - smoothstep(.06, .5, d))); }' });
 
 /** Mount after WorldRenderer.ready; detach before the scene or quality is replaced. */
@@ -21,6 +23,7 @@ export function mountKarwal(world, game, quality = 'high', shared = null, off = 
   const before = scene.onBeforeRender; scene.onBeforeRender = function (gl, s, camera, target) { before.call(this, gl, s, camera, target); for (const f of frames) f(camera); }; undo.push(() => { scene.onBeforeRender = before; });
   // Only Karwal itself has a survey to lay fields on; the fair and the city are invented ground.
   const crops = !off.has('crops') && /^k-(lohri|then|leave|return|last)/.test(game.sceneId) ? cropMap(/^k-(then|leave)/.test(game.sceneId) ? 'then' : 'now') : null; if (crops) undo.push(() => crops.t.dispose());
+  const ground = off.has('ground') ? null : (kit.ground ??= groundKit(high)), feet = ground && outdoors ? footprint(data, STANDS, high ? 10 : 18) : null; if (feet) undo.push(() => feet.t.dispose());
   const seen = new Set(), walls = new Set(['plaster', 'brick', 'brick-pale', 'planks', 'timber', 'wood', 'paint']);
   scene.traverse(o => {
     const m = o.material;
@@ -28,12 +31,13 @@ export function mountKarwal(world, game, quality = 'high', shared = null, off = 
     seen.add(m);
     const surface = m.userData.surface;
     if (o.geometry?.attributes.splat) {
-      undo.push(soil(m, { field: false, brick: kit.brick, high, night, silt: true }));
+      undo.push(soil(m, { field: false, brick: kit.brick, high, night, silt: true, lived: !!ground }));
+      if (ground) undo.push(lived(m, ground, feet, { fair: game.sceneId.startsWith('k-mela') }));
       if (crops) undo.push(fields(m, crops));
     } else if (m.customProgramCacheKey().startsWith('look:grass')) {
       if (crops) undo.push(blades(m, crops));
     } else if (surface === 'dirt') {
-      undo.push(game.sceneId === 'k-cab' ? asphalt(m, { bx: BX, bz: BZ, half: HALF }) : silt(m));
+      undo.push(game.sceneId === 'k-cab' ? asphalt(m, { bx: BX, bz: BZ, half: HALF }) : silt(m, !!ground && outdoors)); if (ground && outdoors) undo.push(lived(m, ground, feet, { terrain: false }));
     } else if (crops && !off.has('cut') && walls.has(surface)) {
       undo.push(cutaway(m));
     }

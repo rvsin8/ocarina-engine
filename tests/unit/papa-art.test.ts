@@ -7,6 +7,7 @@ import { init } from './harness';
 import { BRIDGE, bridgeLocal, canalAgrees, onBridge } from '../../packages/papa-art/layout.js';
 import { growTree, type TreeSpecies } from '../../packages/papa-art/trees.js';
 import { bridge } from '../../packages/papa-art/bridge.js';
+import { footprint, litterRelief } from '../../packages/papa-art/ground.js';
 import { lantern } from '../../packages/papa-art/light.js';
 
 beforeAll(init);
@@ -70,5 +71,22 @@ describe('parked cars', () => {
       }
       expect(tris, key).toBeGreaterThan(600); expect(wrong / tris, `${key} ${wrong}/${tris}`).toBeLessThan(0.01);
     }
+  });
+});
+
+describe('village ground', () => {
+  const WALLS = new Set(['plaster', 'brick', 'brick-pale', 'planks', 'stone', 'paint']);
+  it.each(['k-lohri', 'k-then', 'k-leave', 'k-return', 'k-last'])('%s: the wall map covers where people walk, reads nothing at a wall and far in the open', (id) => {
+    const d = SCENES[id]!(newSave()), f = footprint(d, WALLS)!, px = f.t.image.data as Uint8Array, at = (x: number, z: number) => { const i = Math.floor((x - f.at.x) / f.cell), j = Math.floor((z - f.at.y) / f.cell); return i < 0 || j < 0 || i >= f.w || j >= f.h ? null : (px[j * f.w + i]! / 255) * 96; };
+    expect(px.length).toBe(f.w * f.h); expect(px.length).toBeLessThan(2.5e6); expect(f.cell).toBeLessThan(14);
+    // Every wall that stands on the ground inside the map is within a cell or two of nought.
+    let seen = 0, far = 0; for (const b of d.batches) if (b.mat === 'plaster') for (let i = 0; i < b.idx.length; i += 3) { const [p, q, r] = [0, 1, 2].map((k) => b.idx[i + k]! * 3) as [number, number, number], up = [0, 1, 2].map((k) => b.pos[q + k]! - b.pos[p + k]!), w = [0, 1, 2].map((k) => b.pos[r + k]! - b.pos[p + k]!), n = [up[1]! * w[2]! - up[2]! * w[1]!, up[2]! * w[0]! - up[0]! * w[2]!, up[0]! * w[1]! - up[1]! * w[0]!]; if (Math.abs(n[1]!) > 0.5 * Math.hypot(...n)) continue; /* a floor or the underside of a slab, not a wall */ const y = Math.min(b.pos[p + 1]!, b.pos[q + 1]!), x = (b.pos[p]! + b.pos[q]!) / 2, z = (b.pos[p + 2]! + b.pos[q + 2]!) / 2, v = at(x, z); if (v === null || y > d.height(x, z) + 8 || Math.hypot(b.pos[p]! - b.pos[q]!, b.pos[p + 2]! - b.pos[q + 2]!) < 60) continue; seen++; if (v > 24) far++; }
+    expect(seen).toBeGreaterThan(50); expect(far / seen, `${far}/${seen}`).toBeLessThan(0.03);
+    expect(px.reduce((n, v) => n + (v === 255 ? 1 : 0), 0) / px.length).toBeGreaterThan(0.25);
+  });
+  it('has no map for a place without ground-standing walls, and close detail that tiles without a seam', () => {
+    expect(footprint({ batches: [], height: () => 0 }, WALLS)).toBeNull();
+    const n = 128, t = litterRelief(n).image.data as Uint8Array; let edge = 0, inside = 0; for (let y = 0; y < n; y++) { edge += Math.abs(t[(y * n) * 4 + 2]! - t[(y * n + n - 1) * 4 + 2]!); inside += Math.abs(t[(y * n + 64) * 4 + 2]! - t[(y * n + 63) * 4 + 2]!); }
+    expect(edge / n).toBeLessThan((inside / n) * 2 + 4);
   });
 });

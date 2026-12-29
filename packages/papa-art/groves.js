@@ -47,11 +47,11 @@ export function createKit(gl, quality = 'high', { hills = true } = {}) {
   return {
     get brick() { return brick ??= brickRelief(high ? 512 : 256); },
     get ripple() { return ripple ??= rippleRelief(high ? 256 : 128); },
-    quality, atlas, material, low, depth, tree, plant,
+    quality, atlas, material, low, depth, tree, plant, ground: null,
     get cards() { return cards ??= bakeCards(gl, atlas, tree, high ? 256 : 160, msaa, hills); },
     dispose() {
       for (const g of [...meshes.values(), ...plants.values()]) g.dispose();
-      cards?.dispose(); brick?.dispose(); ripple?.dispose(); atlas.dispose(); material.dispose(); low.dispose(); depth.dispose();
+      this.ground?.dispose(); this.ground = null; cards?.dispose(); brick?.dispose(); ripple?.dispose(); atlas.dispose(); material.dispose(); low.dispose(); depth.dispose();
     }
   };
 }
