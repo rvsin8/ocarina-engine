@@ -42,6 +42,33 @@ const advance = (d:DialogueRunner)=>{
 };
 
 describe('a clear path through the lanes',()=>{
+  it('opens the ride checkpoint on the street side, with the boy between Bebe and the bicycle',()=>{
+    const bot=start(2,'ride'), {g}=bot;
+    g.step(neutralInput());
+    expect(g.dialogue.open).toBe(true);
+    for(let i=0;i<32 && g.dialogue.open;i++) g.step(tap());
+    expect(g.dialogue.open).toBe(false);
+    expect(g.camera.inShot).toBe(false);
+    const {props,folk}=bot.stage!;
+    const bike=props.bike.pos, bebe=folk.bebe.pos, boy=g.player.pos;
+    expect(Math.hypot(bike.x-boy.x,bike.z-boy.z)).toBeLessThan(66);
+    for(const aspect of [390/844,844/390]){
+      const frame=new LaneCamera().frame(g,g.camera.view(1),aspect,.05);
+      // The gateposts are decorative and do not stop the camera's collision ray.
+      expect(frame.eye.x).toBeGreaterThan(boy.x);
+      const camera=new PerspectiveCamera(frame.fov*(aspect<1?1.35:1),aspect,1,600);
+      camera.position.copy(frame.eye);
+      camera.lookAt(frame.at.x,frame.at.y,frame.at.z);
+      camera.updateMatrixWorld();
+      const screen=(p:typeof boy,h:number,dz=0)=>new Vector3(p.x,p.y+h,p.z+dz).project(camera);
+      const left=screen(bebe,52), middle=screen(boy,31);
+      for(const point of [left,middle,screen(bike,12,-26),screen(bike,12,26)]){
+        expect(Math.max(Math.abs(point.x),Math.abs(point.y),Math.abs(point.z))).toBeLessThan(1);
+      }
+      expect(left.x).toBeLessThan(middle.x-.1);
+      expect(screen(bike,12).x).toBeGreaterThan(middle.x+.1);
+    }
+  });
   it('lifts the view past a close wall without moving the player or changing the input heading',()=>{
     const {g}=start(5,'dusk'), camera=new LaneCamera();
     g.dialogue.close();
