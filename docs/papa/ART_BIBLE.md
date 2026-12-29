@@ -60,8 +60,8 @@ It is made from what is in the family's tin trunk.
 | Piece | Made from | Colours |
 |---|---|---|
 | Cover | A boy at the canal, a red bridge and the sun behind a tree. The title sits outside the illustration. | Indigo, mustard yellow, canal green |
-| Speech | A painted portrait in the margin of the subtitles | Warm paper and gold |
-| Eight photographs | Illustrated prints on a cloth cover | Blue linen and cream |
+| Speech | The speaker in the scene, with a name between two fine rules above the subtitles | Warm paper and gold |
+| Eight photographs | A photograph from each chapter on bookcloth | Blue linen and cream |
 | Pause menu | An inland letter, unfolded | `#cfdce4`, airmail edge |
 | Album and endings | Prints with white borders | Painted by `tools/papa/paint.c` from staged scenes |
 | Cab meter | Dark enamel and a warm brass edge | Midnight and gold |

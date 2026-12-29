@@ -78,22 +78,20 @@
   .chapter .when { font-size: .96rem; }
 }
 
-/* The small print is the speaker. The photograph of an object still belongs to the player. */
+/* Centre the translation beneath the speaker. Choices stay left aligned. */
 .spoken.talk-line {
   background: linear-gradient(0deg, #030e1cf7, #061226c7 47%, transparent);
   padding-inline: max(1.5rem, env(safe-area-inset-left)) max(1.5rem, env(safe-area-inset-right));
 }
-.spoken .likeness {
-  position: relative; overflow: hidden; border-color: #efe2ca; background: #917659;
-  box-shadow: 0 7px 18px #040a14a1, 0 0 0 1px #978365; animation: set-print .27s ease-out;
-}
-@keyframes set-print { from { opacity: .18; rotate: -4deg; } }
-.likeness > span { position: absolute; inset: -2%; background-repeat: no-repeat; }
+.spoken.talk-line > div { text-align: center; }
+.spoken.talk-line ul { text-align: left; }
+.spoken.talk-line p { text-wrap: balance; }
 .story .spoken h3 {
   font: 400 1.21em/1.3 var(--display); letter-spacing: .05em; color: var(--lamp);
-  display: flex; align-items: center; gap: .75em; margin-bottom: .2em;
+  display: flex; align-items: center; justify-content: center; gap: .75em; margin-bottom: .2em;
 }
-.spoken h3::after { content: ''; width: 3em; height: 1px; background: linear-gradient(90deg, #f7c87eaf, transparent); }
+.spoken h3::before, .spoken h3::after { content: ''; width: 3em; height: 1px; background: linear-gradient(90deg, #f7c87eaf, transparent); }
+.spoken h3::before { transform: scaleX(-1); }
 .story .spoken .en { color: #fff2dd; font-weight: 430; }
 .story .talk-line .pa { text-shadow: 0 1px 4px #000c; }
 .story .go-on { color: var(--lamp); font-weight: 480; }
@@ -153,9 +151,9 @@
 }
 .touch[data-panel=card] .main svg { width: 20px; color: var(--lamp); margin-top: -3px; }
 @media (prefers-reduced-motion: reduce) {
-  .chapter-words, .spoken .likeness, .story .teach { animation: none; }
+  .chapter-words, .story .teach { animation: none; }
 }
-html[data-calm=true] :is(.chapter-words,.spoken .likeness,.story .teach) { animation: none; }
+html[data-calm=true] :is(.chapter-words,.story .teach) { animation: none; }
 
 /* A black enamel meter with amber figures and a strip of checks. */
 .story .meter {

@@ -1,1 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#15132a"/><path d="M32 9c3 9 14 14 14 27a14 14 0 0 1-28 0c0-7 4-10 6-15 2 3 3 4 5 5 2-5 3-10 3-17z" fill="#ffb347"/><path d="M32 30c2 4 6 6 6 11a6 6 0 0 1-12 0c0-5 4-7 6-11z" fill="#fff3df"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="43 309 178 178">
+  <title>Papa</title>
+  <defs><clipPath id="folds"><ellipse cx="132" cy="347" rx="19.7" ry="18.7"/></clipPath></defs>
+  <path fill="#f5c32d" d="M43 309h178v178H43z"/>
+  <g id="boy">
+    <path fill="#1c2444" d="M113.9 414L149.9 414L151 454L149.3 462.4L135 462.4L131.8 430L128.1 462.4H113.7L112.7 448Z"/>
+    <path fill="#e6ebe8" d="M116.4 414H147.8Q149.6 436 147.6 460H137L132.8 422H130.8L126.2 460H116.1Q113.9 439 116.4 414Z"/>
+    <path fill="#1c2444" d="M113 463H129V467.7H111.5ZM135.5 463H150.7L152 467.7H135.5Z"/>
+    <path fill="#1c2444" d="M104.5 418Q102.9 393 115 371Q131 362 149 371Q161 390 161 418L152 419.5L151 412L150.4 416Q132 420 113.6 416L113 412L112.2 419.6Z"/>
+    <path fill="#2d7c79" stroke="#e6ebe8" stroke-width="1.9" d="M117 375Q132 367.6 147.2 375Q149.6 395 132 411.4Q114.7 397 117 375Z"/>
+    <path fill="#f5c32d" d="M132 382L138.7 392.4L132 402.7L125.3 392.4Z"/>
+    <ellipse fill="#e46f22" cx="132" cy="347" rx="19.7" ry="18.7"/>
+    <path clip-path="url(#folds)" fill="none" stroke="#e6ebe8" stroke-width="1.85" d="M109 337Q123 340 134 326M109 349Q131 352 146 329M108 357Q136 362 155 337M136 344L150 352M142 351L151 357"/>
+    <path fill="#e46f22" d="M150 344Q156 350 150 354L148 352Z"/>
+  </g>
+</svg>

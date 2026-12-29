@@ -19,7 +19,7 @@
 
 /* what is said */
 .spoken { position: absolute; left: 0; right: 0; bottom: 0; padding: 7rem 1.4rem max(2.4rem, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(16 18 32 / .58) 38%, rgb(16 18 32 / .88)); display: flex; justify-content: center; gap: 1.6rem; pointer-events: auto; cursor: pointer; }
-.spoken > div { width: min(60ch, 100%); } .spoken .likeness { width: 112px; height: 112px; object-fit: cover; border: 5px solid var(--chalk); border-bottom-width: 15px; flex: none; rotate: -2deg; align-self: start; box-shadow: 0 5px 18px rgb(0 0 0 / .45); }
+.spoken > div { width: min(60ch, 100%); }
 .spoken h3 { font-size: 1.04em; color: var(--sarson); margin-bottom: .1em; }
 .spoken .pa { font-size: 1.62em; line-height: 1.5; text-wrap: pretty; } .spoken .en { font-size: 1.14em; line-height: 1.42; font-weight: 480; text-wrap: pretty; margin-top: .12em; } .spoken .ghost { opacity: 0; }
 .spoken ul { list-style: none; padding: 0; margin: .7rem 0 0; display: grid; }
@@ -149,7 +149,7 @@
 .thumbs { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 12px; } .thumbs[data-story=false] { display: grid; grid-template-columns: repeat(3, auto); gap: 9px; } .touch button { pointer-events: auto; touch-action: none; min-width: 62px; min-height: 62px; border-radius: 50%; border: 2px solid rgb(244 243 238 / .62); background: rgb(16 18 32 / .42); color: inherit; font: 600 .92rem/1.1 var(--ui); padding: .4rem; } .touch button:active { background: var(--chalk); color: var(--soot); } .touch .main { min-width: 104px; min-height: 104px; max-width: 150px; font-size: 1.04rem; } .thumbs[data-story=false] .main { min-width: 76px; min-height: 76px; } .touch .main.live { background: rgb(233 185 47 / .92); color: var(--soot); border-color: transparent; } .touch .menu-key { position: absolute; right: max(14px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); min-height: 44px; min-width: 64px; border-radius: 4px; }
 .touch:has(~ .none) { display: none; }
 
-@media (max-width: 760px) { .album { grid-template-columns: 1fr 1fr; gap: .8rem; } .spoken .likeness { width: 74px; height: 74px; border-width: 3px; border-bottom-width: 10px; } .spoken { gap: .9rem; padding: 5rem 1rem max(1.4rem, env(safe-area-inset-bottom)); } .spoken .pa { font-size: 1.36em; } .day { width: 170px; font-size: .92em; } .day svg { width: 170px; height: 63px; } .purpose { max-width: 19ch; font-size: .96em; } .story[data-touch=true] .meter { top: 6.4rem; width: 164px; } .story[data-touch=true] .bearing { top: 14.6rem; left: 1.4rem; translate: 0 0; } .story:not([data-touch=true]) .purpose { max-width: 40vw; } .story:not([data-touch=true]) .bearing { left: auto; right: 1.2rem; translate: 0 0; } .finder { inset: 14vh 6vw 30vh; } }
+@media (max-width: 760px) { .album { grid-template-columns: 1fr 1fr; gap: .8rem; } .spoken { gap: .9rem; padding: 5rem 1rem max(1.4rem, env(safe-area-inset-bottom)); } .spoken .pa { font-size: 1.36em; } .day { width: 170px; font-size: .92em; } .day svg { width: 170px; height: 63px; } .purpose { max-width: 19ch; font-size: .96em; } .story[data-touch=true] .meter { top: 6.4rem; width: 164px; } .story[data-touch=true] .bearing { top: 14.6rem; left: 1.4rem; translate: 0 0; } .story:not([data-touch=true]) .purpose { max-width: 40vw; } .story:not([data-touch=true]) .bearing { left: auto; right: 1.2rem; translate: 0 0; } .finder { inset: 14vh 6vw 30vh; } }
 .story[data-touch=true] .day { top: 4.4rem; } .story[data-touch=true] .pulse, .story[data-touch=true] .carry { bottom: calc(clamp(116px, 25vmin, 160px) + 34px); } .story[data-touch=true] .bout, .story[data-touch=true] .score { bottom: calc(clamp(116px, 25vmin, 160px) + 22px); }
 @media (max-height: 480px) { .story { font-size: .92rem; } .hold svg { width: 96px; height: 96px; } .bout .call { min-height: 2em; margin-top: 1.2rem; } }
 @media (prefers-reduced-motion: reduce) { .kept, .notes p, .closing { animation: none; } .line .scratch, .chapter { transition: none; } }
@@ -182,7 +182,6 @@ html[data-calm=true] .kept, html[data-calm=true] .notes p, html[data-calm=true] 
 @media (max-height: 480px) and (orientation: landscape) {
 }
 @media (max-width: 480px) {
-  .story[data-touch=true] .talk-line:has(ul) .likeness { display: none; }
 }
 
 /* Recovery from a graphics or connection failure. */
@@ -311,7 +310,6 @@ html[data-calm=true] .kept, html[data-calm=true] .notes p, html[data-calm=true] 
 .story .ledger { touch-action: pan-y; }
 @media (max-height: 440px) {
   .story .talk-line:not(:has(ul)) { padding-top: 2rem; padding-bottom: max(.7rem, env(safe-area-inset-bottom)); }
-  .story .talk-line .likeness { width: 76px; height: 76px; }
 }
 
 /* Give long kerb names their own column. This also applies to a small
