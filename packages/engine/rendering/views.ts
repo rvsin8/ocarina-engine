@@ -14,10 +14,11 @@ import { Trail } from './fx';
 import { FxUniforms, patch } from './look';
 import { Rig } from './rig';
 import { MaterialLib, batchMeshes } from './world-mesh';
+import { polish } from './taxi';
 
 const U = 36, ey = new THREE.Euler(), qy = new THREE.Quaternion(), qz = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3();
 type AnyActor = Actor<never> & { lean?: { pitch: number; roll: number }; prevLean?: { pitch: number; roll: number } };
-export interface ViewCtx { alpha: number; dt: number; time: number; hero: string; particles: Particles; eye: THREE.Vector3; frustum: THREE.Frustum }
+export interface ViewCtx { paving?: (x: number, z: number) => number; alpha: number; dt: number; time: number; hero: string; particles: Particles; eye: THREE.Vector3; frustum: THREE.Frustum }
 interface Visual { root: THREE.Object3D; update(a: AnyActor, c: ViewCtx): void; dispose?(): void }
 
 /** Turns actor view descriptions into meshes. Knows nothing about rules; reads only pose, channels and tags. */
@@ -29,17 +30,22 @@ export class ActorViews {
   /** Where a carried lantern is burning, if one is in the picture. */ lantern: THREE.Vector3 | null = null; readonly flame = new THREE.Vector3();
   private parts = new Map<string, Promise<THREE.Object3D>>();
   /** Sculpted pieces of a larger thing. Everything of one kind and colour shares one material. */
-  private part(id: string, o: { tint?: string; glass?: boolean; lit?: string; spare?: () => THREE.Object3D } = {}): THREE.Object3D {
-    const g = new THREE.Group(), k = id + (o.tint ?? ''); let p = this.parts.get(k);
+  private part(id: string, o: { tint?: string; glass?: boolean; lit?: string; shine?: boolean; spare?: () => THREE.Object3D } = {}): THREE.Object3D {
+    const g = new THREE.Group(), k = id + (o.tint ?? '') + (o.shine ? '*' : ''); let p = this.parts.get(k);
     if (!p) this.parts.set(k, (p = this.a.model('prop/' + id).then((m) => {
       const { root, mats } = this.a.instance(m, 0.1); root.scale.multiplyScalar(U);
-      for (const q of mats) { q.envMapIntensity = o.tint || o.glass ? 1.5 : 1.1; if (o.tint) q.color.set(o.tint); if (o.glass) Object.assign(q, { transparent: true, opacity: 0.2, depthWrite: false }); if (o.lit) { q.emissive.set(o.lit); q.emissiveMap = q.map; q.emissiveIntensity = 0.32; } }
+      for (const q of mats) { q.envMapIntensity = o.tint || o.glass ? 1.5 : 1.1; if (o.tint) q.color.set(o.tint); if (o.glass) Object.assign(q, { transparent: true, opacity: 0.2, depthWrite: false }); if (o.lit) { q.emissive.set(o.lit); q.emissiveMap = q.map; q.emissiveIntensity = 0.32; } if (o.shine) polish(q, !!o.glass); }
       root.traverse((x) => { x.castShadow = !o.glass; }); return root;
     })));
     void p.then((q) => g.add(q.clone())).catch((e: unknown) => { console.warn('Could not draw', id, e); if (o.spare) g.add(o.spare()); }); return g;
   }
   sync(actors: Iterable<AnyActor>, c: ViewCtx) {
-    this.lantern = null; this.stamp++; for (const a of actors) { if (!a.view) continue; let e = this.live.get(a.id); if (e && this.reset.has(a.view.model)) { this.reset.delete(a.view.model); if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } e = undefined; } if (e && e.model !== a.view.model) { if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } e = undefined; } if (!e) { const v = this.make(a, c); this.live.set(a.id, (e = { v, seen: 0, model: a.view.model })); if (v) this.group.add(v.root); } e.seen = this.stamp; const v = e.v; if (!v) continue; v.root.position.set(lerp(a.prevPos.x, a.pos.x, c.alpha), lerp(a.prevPos.y, a.pos.y, c.alpha), lerp(a.prevPos.z, a.pos.z, c.alpha)); v.root.rotation.y = lerpAngle(a.prevYaw, a.yaw, c.alpha); v.root.visible = !a.view.hidden; v.update(a, c); }
+    this.lantern = null; this.stamp++; for (const a of actors) { if (!a.view) continue; let e = this.live.get(a.id); if (e && this.reset.has(a.view.model)) { this.reset.delete(a.view.model); if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } e = undefined; } if (e && e.model !== a.view.model) { if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } e = undefined; } if (!e) { const v = this.make(a, c); this.live.set(a.id, (e = { v, seen: 0, model: a.view.model })); if (v) this.group.add(v.root); } e.seen = this.stamp; const v = e.v; if (!v) continue; v.root.position.set(lerp(a.prevPos.x, a.pos.x, c.alpha), lerp(a.prevPos.y, a.pos.y, c.alpha), lerp(a.prevPos.z, a.pos.z, c.alpha));
+      if (c.paving && !a.view.hidden && (e.model.startsWith('cast/') || e.model === 'bicycle')) {
+        const pos = v.root.position;
+        pos.y += c.paving(pos.x, pos.z);
+      }
+      v.root.rotation.y = lerpAngle(a.prevYaw, a.yaw, c.alpha); v.root.visible = !a.view.hidden; v.update(a, c); }
     for (const [id, e] of this.live) if (e.seen !== this.stamp) { if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } this.live.delete(id); }
   }
   /** Where someone's eyes were in the last picture, or would be if they were in it. */

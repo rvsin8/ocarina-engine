@@ -76,6 +76,7 @@ export class Session {
   /** Stand the hero in the square, where the journeys menu looks. */
   pose() { if (this.game.sceneId !== 'village') return; const p = this.game.player, at = { x: 150, y: 0, z: -330 }; if (Math.hypot(p.pos.x - at.x, p.pos.z - at.z) > 5) p.teleport({ ...at, y: this.game.scene.height(at.x, at.z) + 2 }, Math.PI * 0.94); }
   start(save: SaveData, slot: number, persist = true) { this.clearGame(); this.teacher = new Teacher(); this.game = new Game(SCENES, mend(save, SCENES), persist ? this.store : null, slot); const empty = this.store.state(slot) === 'empty', written = persist && this.game.saveQuiet(); this.veil = 1; this.applySettings(); this.latch.clear(); this.touch.clear(); this.hudKey = ''; this.pushHud(); ui().set({ screen: 'play', slot, toasts: [], talk: null, banner: null }); this.sceneSeen = '';
+    if (this.curtain) { this.curtain.style.opacity = '1'; this.curtain.dataset.wait = 'true'; }
     if (empty && written && !this.store.sessionOnly) photo.clear(slot);
     photo.open(slot, persist && !this.store.sessionOnly ? save.papa?.album ?? [] : []);
     if (persist && !written) this.toast('Could not save', this.saveError);
@@ -151,8 +152,13 @@ export class Session {
   }
   // ------------------------------------------------------------ frame
   frame(dt: number) {
-    const w = this.world, g = this.game; if (!w) return; const real = dt; dt = Math.min(dt, 0.25); this.frames++; this.frameMs += (real * 1000 - this.frameMs) * 0.08; this.worst = Math.max(this.worst * 0.985, real * 1000); this.fps = 1000 / this.frameMs;
-    const screen = ui().screen, live = screen === 'play', menu = screen === 'title' || screen === 'slots'; this.input?.poll(dt); g.camera.calm = ui().settings.calm; g.camera.follow = this.input?.lastDevice === 'pad' ? 1 : FOLLOW_KEYS; if (w.ready || !live) this.alpha = g.frame(dt, live ? () => { const i = this.hands(); if (i.pressed & Btn.Recenter) this.whistled = true; return i; } : neutralInput); const talk = live && !menu ? this.film(dt) : null; w.view = this.shot ?? (menu ? this.menuShot : talk ? () => talk : null); w.near = talk ? 1 : 0; for (const e of g.events.drain()) this.event(e as never, menu, w);
+    const w = this.world, g = this.game; if (!w) return;
+    const screen = ui().screen, live = screen === 'play', menu = screen === 'title' || screen === 'slots';
+    // The painted cover is opaque. Finish scene warmup and the first fade, then let the GPU rest.
+    // Menu input has its own listeners. Starting a journey resets the veil before the cover lifts.
+    if (menu && w.ready && this.veil === 0 && this.artFor && !this.shot && !ui().debug) return;
+    const real = dt; dt = Math.min(dt, 0.25); this.frames++; this.frameMs += (real * 1000 - this.frameMs) * 0.08; this.worst = Math.max(this.worst * 0.985, real * 1000); this.fps = 1000 / this.frameMs;
+    this.input?.poll(dt); g.camera.calm = ui().settings.calm; g.camera.follow = this.input?.lastDevice === 'pad' ? 1 : FOLLOW_KEYS; if (w.canStep || !live) this.alpha = g.frame(dt, live ? () => { const i = this.hands(); if (i.pressed & Btn.Recenter) this.whistled = true; return i; } : neutralInput); const talk = live && !menu ? this.film(dt) : null; w.view = this.shot ?? (menu ? this.menuShot : talk ? () => talk : null); w.near = talk ? 1 : 0; for (const e of g.events.drain()) this.event(e as never, menu, w);
     this.paint(dt); w.render(g, this.alpha, dt, live && w.ready ? { x: this.latch.pendingLook.x + this.touch.pendingLook.x, y: this.latch.pendingLook.y + this.touch.pendingLook.y } : { x: 0, y: 0 }, menu); if (this.photo) this.develop();
     if (w.warmup.phase === 'failed') { ui().set({ screen: 'error', error: w.warmup.error }); return; }
     const told = !!this.game.save.papa && !menu, status = told && w.warmup.phase === 'assets' ? `On the way. ${this.assets.loaded} of ${this.assets.pending}` : told && w.warmup.phase === 'frames' ? 'Nearly there.' : w.warmup.phase === 'assets' ? `Loading scene assets (${this.assets.loaded}/${this.assets.pending} requests settled)` : w.warmup.phase === 'frames' ? 'Preparing the first frames…' : menu && this.assets.loaded < this.assets.pending ? 'The village is gathering…' : '';

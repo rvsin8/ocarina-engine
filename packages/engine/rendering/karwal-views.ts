@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { SceneBuilder } from '@world/scenes/builder';
 import type { Mat } from '@world/scenes/builder';
 import { patch } from './look';
+import { taxiFinish, taxiTrim, tailLights } from './taxi';
+import { lightBonfire } from './lohri';
 import { streamMaterial, streamGeometry } from './stream';
 
 export interface Out { root: THREE.Object3D; update(v: (k: string) => number, time: number, dt: number, emit: (id: string, p: { x: number; y: number; z: number }, o?: { scale?: number; color?: string }) => void): void; dispose?(): void }
@@ -29,10 +31,10 @@ function bicycle(piece: Piece): Out {
   const w0 = wheel(), w1 = wheel(), cr = piece('bike-crank', (b) => { b.cyl(1.6, -0.7 / 2, 0, 3.4, 3.4, 0.7, { mat: 'metal', tint: chrome, roll: -Math.PI / 2, seg: 16, solid: false }); for (const s of [-1, 1]) { bar(b, [s * 2.6, 0, 0], [s * 3.2, s * 5.8, 0], 0.5, 'metal', chrome, 6); b.box(s * 5, s * 5.8 - 0.7, 0, 3.6, 1.4, 2.6, { mat: 'dark', bevel: 0.3, solid: false }); } }); w0.position.set(0, R, -20); cr.position.set(0, 11, -3); stand.position.set(0, 0, -22); const st = new THREE.Group(); st.position.set(0, R, 18.4); st.add(fork, w1); lean.add(frame, w0, cr, st, stand); g.add(lean);
   return { root: g, update(v) { const r = v('roll'); w0.rotation.x = r; w1.rotation.x = r; cr.rotation.x = r * 0.42; st.rotation.y = v('steer') * 0.7; lean.rotation.z = v('lean'); stand.visible = v('stand') > 0.5; } };
 }
-let TAXI: THREE.CanvasTexture | null = null, CHECK: THREE.CanvasTexture | null = null;
+let PLATE: THREE.CanvasTexture | null = null, TAXI: THREE.CanvasTexture | null = null, CHECK: THREE.CanvasTexture | null = null;
 const canvas = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t; };
 /** A sculpted prop, in a colour of its own, shared by everything that asks for the same one. `spare` stands in if the file cannot be had. */
-export type Part = (id: string, o?: { tint?: string; glass?: boolean; /** Light from inside: a dome lamp, a meter. */ lit?: string; spare?: () => THREE.Object3D }) => THREE.Object3D;
+export type Part = (id: string, o?: { tint?: string; glass?: boolean; /** Light from inside: a dome lamp, a meter. */ lit?: string; /** Street light running over it. */ shine?: boolean; spare?: () => THREE.Object3D }) => THREE.Object3D;
 function sedan(piece: Piece, key: string, paint: string, cab: boolean, part_?: Part): Out {
   const g = new THREE.Group(), tilt = new THREE.Group(), chrome = '#cfd3d6'; const plain = () => piece('sedan-' + key, (b) => {
     // Long bonnet, upright glass, a boot you could sleep in.
@@ -40,8 +42,9 @@ function sedan(piece: Piece, key: string, paint: string, cab: boolean, part_?: P
     b.box(0, 13, 95, 68, 6, 5, { mat: 'metal', tint: chrome, bevel: 1.4, solid: false }); b.box(0, 13, -94, 68, 6, 5, { mat: 'metal', tint: chrome, bevel: 1.4, solid: false }); b.box(0, 21, 93.6, 34, 9, 1.6, { mat: 'metal', tint: '#6d7276', bevel: 0.4, solid: false }); for (let i = -4; i <= 4; i++) b.box(i * 3.6, 21, 94.6, 0.9, 9, 0.8, { mat: 'metal', tint: chrome, bevel: 0, solid: false });
     for (const s of [-1, 1]) { b.cyl(s * 25, 26 - 2.4 / 2, 93, 5, 5, 2.4, { mat: 'glow', tint: '#fff3cf', pitch: Math.PI / 2, seg: 16, solid: false }); b.cyl(s * 25, 26 - 2.4 / 2, 92.4, 5.9, 5.9, 2.4, { mat: 'metal', tint: chrome, pitch: Math.PI / 2, seg: 16, solid: false }); b.box(s * 33, 27, 0, 0.8, 1.4, 170, { mat: 'metal', tint: chrome, bevel: 0, solid: false }); b.box(s * 35.6, 40, 26, 6, 4, 2, { mat: 'metal', tint: chrome, bevel: 0.6, solid: false }); for (const z of [-24, 12]) b.box(s * 33.4, 31, z, 1.4, 1.4, 5, { mat: 'metal', tint: chrome, bevel: 0.3, solid: false }); }
     b.box(0, 38, -28, 46, 13, 9, { mat: 'cloth', tint: '#5a2a26', bevel: 3, solid: false }); b.box(0, 38, 2, 46, 13, 8, { mat: 'cloth', tint: '#5a2a26', bevel: 3, solid: false }); ring(b, 18, 42, 5.4, 0.6, 'dark', '#ffffff', -13, 16);
+    if (cab) taxiTrim(b);
   }), disc = () => piece('sedan-wheel', (b) => { b.cyl(0, -9 / 2, 0, 12, 12, 9, { mat: 'dark', roll: -Math.PI / 2, seg: 22, solid: false }); for (const s of [-1, 1]) { b.cyl(s * 4.4, -0.7 / 2, 0, 7, 6.4, 0.7, { mat: 'metal', tint: chrome, roll: (-s * Math.PI) / 2, seg: 18, solid: false }); for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.2832; b.box(s * 5.1, Math.sin(a) * 4 - 0.8, Math.cos(a) * 4, 0.5, 1.6, 1.6, { mat: 'dark', bevel: 0, solid: false }); } } }), wheel = () => { const w = new THREE.Group(); w.add(part_ ? part_('car-wheel', { spare: disc }) : disc()); return w; }, ws = [wheel(), wheel(), wheel(), wheel()], hubs = ws.map((w, i) => { const h = new THREE.Group(); h.position.set((i % 2 ? 1 : -1) * (part_ ? 27.6 : 29), 12, i < 2 ? 58 : -56); h.add(w); return h; }); g.add(tilt, ...hubs);
-  if (part_) tilt.add(part_(cab ? 'cab-paint' : 'sedan-paint', { tint: paint, spare: plain }), part_(cab ? 'cab-trim' : 'sedan-trim'), ...(cab ? [part_('cab-inside', { lit: '#ff9a5a' }), part_('cab-glass', { glass: true })] : [])); else tilt.add(plain());
+  if (part_) tilt.add(part_(cab ? 'cab-paint' : 'sedan-paint', { tint: paint, shine: cab, spare: plain }), part_(cab ? 'cab-trim' : 'sedan-trim'), ...(cab ? [part_('cab-inside', { lit: '#ff9a5a' }), part_('cab-glass', { glass: true, shine: true })] : [])); else tilt.add(plain());
   // Body and wheels come from the shared piece cache. Lamps, taxi sign, checks and beam belong to this car.
   const owned = new Set<THREE.Material | THREE.BufferGeometry>();
   const part = (geometry: THREE.BufferGeometry, material: THREE.Material) => {
@@ -49,20 +52,51 @@ function sedan(piece: Piece, key: string, paint: string, cab: boolean, part_?: P
     owned.add(material);
     return new THREE.Mesh(geometry, material);
   };
+  const spill = cab ? (part_ ? tailLights(18.2, -90.8) : tailLights()) : null;
+  if (spill) {
+    g.add(spill);
+    owned.add(spill.material);
+    owned.add(spill.geometry);
+    if (!part_) taxiFinish(tilt.children[0] as THREE.Group, owned); // the sculpted cab wears the same shine through its own paint
+    PLATE ??= canvas(180, 80, (c) => {
+      c.fillStyle = '#ebb04d'; c.fillRect(0, 0, 180, 80);
+      c.fillStyle = '#1b233c'; c.font = '700 54px Arial, sans-serif'; c.textAlign = 'center';
+      c.fillText('5K74', 90, 59);
+      for (const x of [12, 168]) c.fillRect(x - 2, 37, 5, 6);
+    });
+    const badge = part(new THREE.PlaneGeometry(14, 6.25),
+      new THREE.MeshStandardMaterial({ map: PLATE, emissiveMap: PLATE, emissive: '#d7ae81', emissiveIntensity: .36 }));
+    badge.rotation.y = Math.PI;
+    badge.position.set(0, part_ ? 27.4 : 22.1, part_ ? -90.4 : -93.1);
+    tilt.add(badge);
+  }
   const tail = new THREE.MeshStandardMaterial({ color: part_ ? '#4a0f0c' : '#7a1712', emissive: '#ff2a18', emissiveIntensity: 0.5, roughness: 0.4 }); patch(tail, { key: 'tail' }); for (const s of [-1, 1]) { const m = part(part_ ? new THREE.BoxGeometry(20, 5.6, 1.2) : new THREE.BoxGeometry(12, 6, 1.6), tail); m.position.set(s * (part_ ? 18.2 : 25), 27.4, part_ ? -89.4 : -91.4); tilt.add(m); }
   if (part_) { const lit = part(new THREE.BoxGeometry(10.4, 3.8, 0.8), patch(new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffe2ae', emissiveIntensity: 1.9, roughness: 0.3 }), { key: 'lamp' })); lit.position.set(-22.4, 26.5, 88.2); const two = lit.clone(); two.position.x = 22.4; tilt.add(lit, two); }
-  let roof: THREE.MeshStandardMaterial | null = null; if (cab) { TAXI ??= canvas(256, 80, (c) => { c.fillStyle = '#fff2c4'; c.fillRect(0, 0, 256, 80); c.fillStyle = '#1d1a16'; c.font = '700 58px "Arial Narrow", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TAXI', 128, 43); }); CHECK ??= canvas(128, 16, (c) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#17150f' : '#f4d98a'; c.fillRect(i * 8, j * 8, 8, 8); } }); roof = patch(new THREE.MeshStandardMaterial({ map: TAXI, emissive: '#ffd98a', emissiveMap: TAXI, emissiveIntensity: 1.3 }), { key: 'taxi-roof' }); const r = part(new THREE.BoxGeometry(26, 8, 9), roof); r.position.set(0, part_ ? 62.2 : 65, -6); tilt.add(r); if (!part_) { const cm = patch(new THREE.MeshStandardMaterial({ map: CHECK, roughness: 0.6 }), { key: 'taxi-check' }); CHECK.repeat.set(2, 1); for (const s of [-1, 1]) { const q = part(new THREE.PlaneGeometry(120, 3.6), cm); q.rotation.y = (s * Math.PI) / 2; q.position.set(s * 33.2, 23.6, -4); tilt.add(q); } } }
+  let roof: THREE.MeshStandardMaterial | null = null; if (cab) { TAXI ??= canvas(256, 80, (c) => { c.fillStyle = '#fff2c4'; c.fillRect(0, 0, 256, 80); c.fillStyle = '#1d1a16'; c.font = '800 62px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TAXI', 128, 43); }); CHECK ??= canvas(128, 16, (c) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#17150f' : '#f4d98a'; c.fillRect(i * 8, j * 8, 8, 8); } }); roof = patch(new THREE.MeshStandardMaterial({ map: TAXI, emissive: '#ffd98a', emissiveMap: TAXI, emissiveIntensity: 1.3 }), { key: 'taxi-roof' }); const r = part(new THREE.BoxGeometry(26, 8, 9), roof); r.position.set(0, part_ ? 62.2 : 65, -6); tilt.add(r); if (!part_) { const cm = patch(new THREE.MeshStandardMaterial({ map: CHECK, roughness: 0.6 }), { key: 'taxi-check' }); CHECK.repeat.set(2, 1); for (const s of [-1, 1]) { const q = part(new THREE.PlaneGeometry(120, 3.6), cm); q.rotation.y = (s * Math.PI) / 2; q.position.set(s * 33.2, 23.6, -4); tilt.add(q); } } }
   // Pools of light on the road. Two soft cards cost far less than two spot lights.
   const beam = part(new THREE.PlaneGeometry(150, 260).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 u; void main(){ float d = 1. - u.y; float w = abs(u.x - .5) * 2.; float a = (1. - smoothstep(.1, 1., w / (.35 + d * .65))) * (1. - smoothstep(.25, 1., d)) * smoothstep(0., .12, d); gl_FragColor = vec4(vec3(1., .86, .6) * a * .42, 1.); }' })); beam.position.set(0, 1.2, 218); beam.renderOrder = 3; g.add(beam);
-  g.traverse((o) => { if ((o as THREE.Mesh).isMesh && o !== beam) o.castShadow = true; }); return { root: g, update(v) { const r = v('roll'); for (const w of ws) w.rotation.x = r; hubs[0].rotation.y = hubs[1].rotation.y = -v('steer'); tilt.rotation.x = v('pitch'); tail.emissiveIntensity = (part_ ? 0.28 : 0.45) + v('brake') * 2.4; if (roof) roof.emissiveIntensity = 0.3 + v('roof') * 1.1; }, dispose() { for (const resource of owned) resource.dispose(); owned.clear(); } };
+  g.traverse((o) => { if ((o as THREE.Mesh).isMesh && o !== beam && o !== spill) o.castShadow = true; }); return { root: g, update(v) { const r = v('roll'); for (const w of ws) w.rotation.x = r; hubs[0].rotation.y = hubs[1].rotation.y = -v('steer'); tilt.rotation.x = v('pitch'); tail.emissiveIntensity = (part_ ? 0.28 : 0.45) + v('brake') * 2.4; if (spill) spill.material.uniforms.brake.value = v('brake'); if (roof) roof.emissiveIntensity = 0.3 + v('roof') * 1.1; }, dispose() { for (const resource of owned) resource.dispose(); owned.clear(); } };
 }
 /** Wood that has settled, flames that lean with the wind, and the light they throw. */
 function bonfire(piece: Piece): Out {
-  const g = new THREE.Group(), logs = piece('fire-logs', (b) => { for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.2832 + (i % 3) * 0.2, r = 32 + (i % 4) * 5; bar(b, [Math.sin(a) * r, 2, Math.cos(a) * r], [Math.sin(a) * 4, 30 + (i % 3) * 9, Math.cos(a) * 4], 3.4 + (i % 2), 'timber', i % 3 ? '#4a3021' : '#2a1c16', 8); } b.lathe(0, -1, 0, [[44, 0], [38, 3], [20, 5]], { mat: 'ember', tint: '#a86a4a', seg: 20, solid: false }); for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.2832; b.box(Math.sin(a) * 48, -2, Math.cos(a) * 48, 11, 8, 9, { mat: 'rock', tint: '#8a7a6c', yaw: a * 2, bevel: 2, solid: false }); } });
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, s: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 u; uniform float t, s; float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-void main(){ float y = u.y; float w = n(vec2(u.x * 3. + s, y * 2.6 - t * 1.9)) * .6 + n(vec2(u.x * 7. - s, y * 6. - t * 3.1)) * .4; float x = (u.x - .5) * 2. + (w - .5) * .7 * y; float body = 1. - smoothstep(.12, .95, abs(x) / (.92 * pow(1. - y, .72) + .02)); float f = body * smoothstep(0., .10, y) * (1. - smoothstep(.45, 1.02, y + (w - .5) * .8)); vec3 c = mix(vec3(.95, .17, .02), vec3(1., .62, .14), smoothstep(.15, .6, f)); c = mix(c, vec3(1., .93, .62), smoothstep(.55, .95, f * (1.2 - y))); gl_FragColor = vec4(c * f * 1.15, 1.); }` });
-  const cards: THREE.Mesh[] = []; for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(66 - i * 5, 112 - i * 9).translate(0, 50 - i * 4, 0), mat.clone()); (m.material as THREE.ShaderMaterial).uniforms.s.value = i * 3.7; m.rotation.y = (i / 5) * Math.PI; m.renderOrder = 6; cards.push(m); g.add(m); } const l = new THREE.PointLight('#ff8f3c', 2600, 760, 1.25); l.position.y = 58; g.add(logs, l); let next = 0;
-  return { root: g, update(_v, time, dt, emit) { for (const c of cards) (c.material as THREE.ShaderMaterial).uniforms.t.value = time; l.intensity = 2600 * (1 + 0.16 * Math.sin(time * 9.1) + 0.1 * Math.sin(time * 23.7)); next -= dt; if (next < 0) { next = 0.08; emit('ember', { x: g.position.x + (Math.random() - 0.5) * 30, y: g.position.y + 40 + Math.random() * 40, z: g.position.z + (Math.random() - 0.5) * 30 }); } }, dispose() { for (const c of cards) { c.geometry.dispose(); (c.material as THREE.Material).dispose(); } } };
+  // Clay, ash and seasoned wood. Split the pile at the base so light falls between the sticks.
+  return lightBonfire(piece('fire-logs', (b) => {
+    const tau = Math.PI * 2;
+    b.lathe(0, -2, 0, [[53, 0], [46, 3], [32, 4], [7, 6]], { mat: 'rock', tint: '#48403d', seg: 25, solid: false });
+    b.lathe(0, 1, 0, [[33, 0], [28, 3], [13, 5]], { mat: 'ember', tint: '#c26039', seg: 18, solid: false });
+    for (let i = 0; i < 17; i++) {
+      const a = i * tau / 17, x = Math.sin(a), z = Math.cos(a), r = 23 + (i * 29 % 23);
+      const tip = 15 + (i * 9 % 29), w = 1.8 + (i * 7 % 5) * .56;
+      bar(b, [x * r, 4, z * r], [x * 6 - z * 9, tip, z * 6 + x * 9], w, 'timber', i % 3 ? '#63412d' : '#382022', 7);
+      bar(b, [x * r * .65, 4 + tip * .39, z * r * .65], [x * 5 - z * 7, tip + 3, z * 5 + x * 7], .62, 'ember', '#e08145', 4);
+    }
+    for (let i = 0; i < 26; i++) {
+      const a = i * tau / 26, r = 47 + 2.2 * Math.sin(i * 2.71);
+      b.box(Math.sin(a) * r, -2, Math.cos(a) * r, 10 + i % 3, 6 + i % 5, 8 + i % 4, {
+        mat: 'rock', tint: i % 3 ? '#735946' : '#887c74', yaw: a + .19 * Math.sin(i), bevel: 2, solid: false,
+      });
+    }
+  }));
 }
 /** Water let into a furrow. It arrives, rather than appearing. */
 function flow(tag: Record<string, string>): Out {

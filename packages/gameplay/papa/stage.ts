@@ -76,6 +76,13 @@ export class Stage extends Actor<Play> {
   prop<T extends Actor<Play>>(k: string, a: T): T { this.props[k] = a; this.p.actors.add(a); return a; }
   /** Continue on foot, or be there already when the game was loaded here. */
   bring(f: Folk, to: Vec3, yaw: number | null = null, clip = 'idle', pace = 2) { f.face = yaw; f.view!.hidden = false; f.clip = clip; if (this.cold) f.put(to, yaw ?? f.yaw).act(clip); else if (distXZ(f.pos, to) > 6) f.go(to, pace); else f.act(clip); return f; }
+  /** A composed conversation can begin under a chapter card. Restore the
+   * heading the player had before the cut when the last line closes. */
+  frameDialogue(eye: Vec3, aim: Vec3, fov: number, lines: Line[]) {
+    const camera = this.p.camera, yaw = camera.inputYaw;
+    camera.setShot(eye, aim, fov);
+    this.say(lines, undefined, () => camera.snapBehind({ ...this.p.player.cameraSubject(), yaw }));
+  }
   say(lines: Line[], who?: Folk, then?: () => void) { if (this.flash?.p.kind === 'card') { this.held = () => this.say(lines, who, then); return; } if (who) who.say(this.p, lines, then); else { this.p.player.script('idle', this.p.player.yaw, 'talk'); this.p.dialogue.start(lines, null, () => { this.p.player.release(); then?.(); }); } }
   /** Words wait until the chapter's title has gone. */ private held: (() => void) | null = null;
   note(text: string, sub?: string) { toast(this.p, text, sub, 'sparrow'); }

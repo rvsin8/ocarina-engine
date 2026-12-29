@@ -1,6 +1,9 @@
 import * as T from 'three';
+import { fairWheel } from '@engine/rendering/mela';
+import { WHEEL } from '@world/papa/fair';
 import { createKit, groves } from './groves.js';
 import { masonry } from './masonry.js';
+import { winterAir } from './air.js';
 import { soil } from './land.js';
 import { footprint, groundKit, lived } from './ground.js';
 import { BX, BZ, HALF } from '@world/papa/city';
@@ -43,6 +46,8 @@ export function mountKarwal(world, game, quality = 'high', shared = null, off = 
     }
   });
   if (!off.has('masonry')) undo.push(masonry(world, { field: true, brick: kit.brick, night, bridge: () => false }));
+  if (game.sceneId === 'k-mela' || game.sceneId === 'k-mela-eve') layers.push(fairWheel(scene, world.views, WHEEL, game.camera));
+  if (!off.has('air')) layers.push(winterAir(scene, game, high));
   if (data.instances.size && !off.has('groves')) layers.push(groves(world, data, { kit, frames }));
   let sun = null; scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) sun = o; }); if (sun) { const s = sun.shadow, texel = s.camera.right * 2 / s.mapSize.x, was = [s.normalBias, s.radius]; s.normalBias = Math.max(1.6, 1.9 * texel); s.radius = 1.5; undo.push(() => { [s.normalBias, s.radius] = was; }); }
 
@@ -60,7 +65,32 @@ export function mountKarwal(world, game, quality = 'high', shared = null, off = 
     }
   };
   const flat = new T.PlaneGeometry(36, 30).rotateX(-Math.PI / 2), pads = new T.InstancedMesh(flat, blob, 48), M = new T.Matrix4(); pads.frustumCulled = false; pads.renderOrder = 1; scene.add(pads); undo.push(() => { pads.removeFromParent(); pads.dispose(); flat.dispose(); });
-  frames.push(camera => { let n = 0; for (const e of world.views.live.values()) { const r = e.v?.root; if (!r?.visible || !e.model.startsWith('cast/') || n >= 48 || r.position.distanceTo(camera.position) > 1500) continue; M.makeRotationY(r.rotation.y).setPosition(r.position.x, r.position.y + .6, r.position.z); pads.setMatrixAt(n++, M); } pads.count = n; pads.instanceMatrix.needsUpdate = true; dress(); });
+  // Share the contact-shadow batch with the soft wedges cast by the fire.
+  // A shadow map for a point source would render the whole lane six times.
+  const scale = new T.Vector3();
+  frames.push(camera => {
+    const cast = world.views.live;
+    let n = 0, fire;
+    if (game.sceneId === 'k-lohri') {
+      for (const e of cast.values()) if (e.model === 'bonfire' && e.v?.root?.visible) { fire = e.v.root.position; break; }
+    }
+    for (const e of cast.values()) {
+      const r = e.v?.root;
+      if (!r?.visible || !e.model.startsWith('cast/') || n >= 48 || r.position.distanceTo(camera.position) > 1500) continue;
+      const { x, y, z } = r.position;
+      const dx = fire ? x - fire.x : 0, dz = fire ? z - fire.z : 0, d = Math.hypot(dx, dz);
+      if (d > 35 && d < 255 && n < 47) {
+        const reach = 42 * (1 - Math.max(0, d - 155) / 100);
+        M.makeRotationY(Math.atan2(dx, dz)).scale(scale.set(.97, 1, reach / 8));
+        M.setPosition(x + dx * reach / d, y + .51, z + dz * reach / d);
+        pads.setMatrixAt(n++, M);
+      }
+      M.makeRotationY(r.rotation.y).setPosition(x, y + .6, z);
+      pads.setMatrixAt(n++, M);
+    }
+    pads.count = n; pads.instanceMatrix.needsUpdate = true;
+    dress();
+  });
   const papas = o => { for (; o; o = o.parent) if (dressed.has(o)) return isElder(o); return false; };
   const lod = off.has('detail') ? { settle() {}, dispose() {} } : detail(world, { high, frames, sun, dress: m => m.material.isMeshStandardMaterial && !papas(m) ? people(m) : null }); dress();
   let on = true; return {

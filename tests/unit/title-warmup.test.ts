@@ -7,7 +7,8 @@ import { QUALITY } from '@engine/rendering/quality';
 import { WorldRenderer } from '@engine/rendering/world-renderer';
 import { ActorViews } from '@engine/rendering/views';
 import { Game } from '@gameplay/game';
-import { newSave } from '@gameplay/inventory/save';
+import { neutralInput } from '@engine/input/input';
+import { newCampaign, newSave } from '@gameplay/inventory/save';
 import { SCENES } from '@world/scenes';
 
 const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
@@ -81,6 +82,32 @@ describe('title and slot critical path', () => {
     await settle(); frame(h, game, false);
     expect(h.world.warmup.phase).toBe('failed'); expect(h.world.warmup.error).toContain('required hero missing'); expect(h.drawn()).toBe(0);
     h.world.dispose();
+  }, 30_000);
+
+  it('waits for the crowd created by the first tick before revealing the mela', async () => {
+    await RAPIER.init();
+    const save = newCampaign();
+    save.scene = 'k-mela'; save.spawn = 'fair';
+    save.papa!.ch = 4; save.papa!.beat = 1;
+    const game = new Game(SCENES, save), h = harness(staticIds(game));
+    try {
+      frame(h, game, false);
+      for (const request of h.waiting.values()) request.resolve(empty());
+      await settle();
+      expect(h.world.canStep).toBe(true);
+      expect(h.world.ready).toBe(false);
+      expect(h.waiting.has('cast/pehlwan')).toBe(false);
+      game.step(neutralInput()); frame(h, game, false);
+      expect(h.waiting.has('cast/pehlwan')).toBe(true);
+      expect(h.world.canStep).toBe(false);
+      expect(h.world.ready).toBe(false);
+      expect(h.drawn()).toBe(0);
+      h.waiting.get('cast/pehlwan')!.reject(new Error('Bittu is missing'));
+      await settle(); frame(h, game, false);
+      expect(h.world.warmup.error).toContain('Bittu is missing');
+    } finally {
+      h.world.dispose();
+    }
   }, 30_000);
 
   it('a retired playable request cannot fail a replacement title and a fresh retry can ready its static scene', async () => {

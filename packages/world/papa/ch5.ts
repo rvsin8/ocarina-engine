@@ -46,15 +46,24 @@ export const ch5 = chapter({
     {
       id: 'day', scene: 'k-leave', from: from(H.court[0], H.court[1], H.gate), quiet: true, goal: 'The fare is eighteen hundred rupees short and due by six. Who you tell decides who pays.',
       at: (s) => { const d = day(s); if (!d) return null; if (!d.knows('aunty', 'money')) return s.folk.aunty.pos; if (!d.knows('granthi', 'money')) return s.folk.granthi.pos; return cot; },
-      enter: (s) => { s.set('clock', 7); for (const f of ['money', 'land', 'leaving']) s.mark('k:bapu:' + f); s.mark('k:bebe:leaving'); s.say([
-        say(W.bapu, 'ਤਾਰ ਆ ਗਈ। ਚਾਚੇ ਨੇ ਨਿਊਯਾਰਕ ਚ ਕੰਮ ਲੱਭ ਦਿੱਤਾ। ਬੱਸ ਕੱਲ੍ਹ ਤੜਕੇ ਏ।', 'The telegram has come. Your uncle has found you work in New York. The bus is tomorrow, before light.', 'calm'), say(W.young, 'ਤੇ ਕਿਰਾਇਆ?', 'And the fare?', 'shy'),
-        say(W.bapu, 'ਅਠਾਰਾਂ ਸੌ ਘੱਟ ਏ। ਅੱਜ ਛੇ ਵਜੇ ਤੱਕ ਮੋੜ ਤੇ ਦੇਣਾ ਏ। ਨਹਿਰ ਵਾਲੇ ਖੇਤ ਬਾਰੇ ਸੋਚਦਾ ਪਿਆਂ।', 'We are eighteen hundred short. It is due at the bend by six tonight. I have been thinking about the canal field.', 'sad'),
-        say(W.bapu, 'ਪਿੰਡ ਚ ਗੱਲ ਆਪੇ ਤੁਰਦੀ ਏ। ਜੀਹਨੂੰ ਦੱਸੇਂ, ਸੋਚ ਕੇ ਦੱਸੀਂ। ਤੇ ਦੀਪੋ ਨੂੰ ਹਾਲੇ ਕਿਸੇ ਨੇ ਨਹੀਂ ਦੱਸਿਆ।', 'In a village, words walk by themselves. Think before you tell anyone. And nobody has told Deepo yet.', 'calm')]); },
+      enter: (s) => {
+        s.set('clock', 7);
+        for (const f of ['money', 'land', 'leaving']) s.mark('k:bapu:' + f);
+        s.mark('k:bebe:leaving');
+        // The same courtyard as the boy's first morning. Now the young man
+        // faces the gate as his father reads him the telegram.
+        const { x, z } = s.p.player.pos;
+        s.frameDialogue({ x: x + 111, y: 54, z: z - 3 }, { x: x - 67, y: 34, z: z + 89 }, 49, [
+          say(W.bapu, 'ਤਾਰ ਆ ਗਈ। ਚਾਚੇ ਨੇ ਨਿਊਯਾਰਕ ਚ ਕੰਮ ਲੱਭ ਦਿੱਤਾ। ਬੱਸ ਕੱਲ੍ਹ ਤੜਕੇ ਏ।', 'The telegram has come. Your uncle has found you work in New York. The bus is tomorrow, before light.', 'calm'), say(W.young, 'ਤੇ ਕਿਰਾਇਆ?', 'And the fare?', 'shy'),
+          say(W.bapu, 'ਅਠਾਰਾਂ ਸੌ ਘੱਟ ਏ। ਅੱਜ ਛੇ ਵਜੇ ਤੱਕ ਮੋੜ ਤੇ ਦੇਣਾ ਏ। ਨਹਿਰ ਵਾਲੇ ਖੇਤ ਬਾਰੇ ਸੋਚਦਾ ਪਿਆਂ।', 'We are eighteen hundred short. It is due at the bend by six tonight. I have been thinking about the canal field.', 'sad'),
+          say(W.bapu, 'ਪਿੰਡ ਚ ਗੱਲ ਆਪੇ ਤੁਰਦੀ ਏ। ਜੀਹਨੂੰ ਦੱਸੇਂ, ਸੋਚ ਕੇ ਦੱਸੀਂ। ਤੇ ਦੀਪੋ ਨੂੰ ਹਾਲੇ ਕਿਸੇ ਨੇ ਨਹੀਂ ਦੱਸਿਆ।', 'In a village, words walk by themselves. Think before you tell anyone. And nobody has told Deepo yet.', 'calm')
+        ]);
+      },
       on: (s) => {
         const f = s.folk, bh = D(-30, 4), la = D(-18, 77), na = D(24, -44), g = (x: number) => shade(x); f['sis-girl'].hold('bangles');
         const d = new Day(s, {
           bebe: { folk: f.bebe, keeps: true, stops: [{ h: 7, at: chulha, clip: 'stir', yaw: 0.8 }, { h: 11, at: at(H.e + 3.6, H.n - 4.6), clip: 'pump' }, { h: 13, at: cot, clip: 'idle' }, { h: 14.5, at: { ...bh.at, x: bh.at.x + 40 }, clip: 'handsPockets' }, { h: 17, at: chulha, clip: 'stir', yaw: 0.8 }] },
-          bapu: { folk: f.bapu, keeps: true, stops: [{ h: 7, at: at(H.e - 0.4, H.n - 2.6), clip: 'handsPockets' }, { h: 8, at: FIELD, clip: 'armsCrossed' }, { h: 12, at: g(2.4), clip: 'idle' }, { h: 14.6, at: { ...na.at, x: na.at.x + 44 }, clip: 'handsPockets' }, { h: 16.4, at: { ...BEND, x: BEND.x + 30 }, clip: 'handsPockets' }] },
+          bapu: { folk: f.bapu, keeps: true, stops: [{ h: 7, at: at(H.e - 0.4, H.n - 2.6), clip: 'handsPockets', yaw: 2.1 }, { h: 8, at: FIELD, clip: 'armsCrossed' }, { h: 12, at: g(2.4), clip: 'idle' }, { h: 14.6, at: { ...na.at, x: na.at.x + 44 }, clip: 'handsPockets' }, { h: 16.4, at: { ...BEND, x: BEND.x + 30 }, clip: 'handsPockets' }] },
           'sis-girl': { folk: f['sis-girl'], stops: [{ h: 7, at: step, clip: 'idle', yaw: 1.57 }, { h: 9, at: { ...bh.at, z: bh.at.z + 44 }, clip: 'sitGround' }, { h: 12, at: at(H.e + 2.4, H.n + 2), clip: 'idle' }, { h: 15, at: step, clip: 'handsPockets', yaw: 1.57 }] },
           aunty: { folk: f.aunty, stops: [{ h: 7, at: bh.at, clip: 'armsCrossed', yaw: bh.yaw }, { h: 11, at: g(1.5), clip: 'handsPockets' }, { h: 13.4, at: bh.at, clip: 'armsCrossed', yaw: bh.yaw }, { h: 16, at: { ...la.at, x: la.at.x + 44 }, clip: 'idle' }] },
           shopkeeper: { folk: f.shopkeeper, stops: [{ h: 7, at: la.at, clip: 'armsCrossed', yaw: la.yaw }, { h: 12, at: g(0.6), clip: 'handsPockets' }, { h: 13.5, at: la.at, clip: 'armsCrossed', yaw: la.yaw }] },

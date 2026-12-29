@@ -42,7 +42,21 @@ const ASKS: Ask[] = [
 export const ch7 = chapter({
   ch: 7, pa: 'ਜੋ ਉਹਨੇ ਕਦੇ ਨਹੀਂ ਕਿਹਾ', title: 'The Things He Never Said', when: 'Karwal. The morning after Lohri. Mist.',
   beats: [
-    { id: 'gate', scene: 'k-return', from: from(H.step[0] + 4, H.step[1] - 5, H.gate), goal: 'The gate is not locked.', at: (s) => s.folk['sis-elder'].pos,
+    // Aim past Deepo’s shoulder so she stays visible beside Papa as he takes his first step.
+    { id: 'gate', scene: 'k-return', from: from(H.step[0] + 2.4, H.step[1] - 2.9, [H.east, H.n]), goal: 'The gate is not locked.', at: (s) => s.folk['sis-elder'].pos,
+      // Deepo stands where Bebe stood with the bicycle. Look back at the
+      // gate across the decades until the title fades or the player moves.
+      enter: (s) => {
+        if (s.p.panel?.kind !== 'card') return;
+        s.memo.gateYaw = s.p.camera.inputYaw;
+        s.p.camera.setShot({ x: step.x + 176, y: 53, z: step.z - 68 }, { x: step.x - 50, y: 22, z: step.z + 113 }, 46);
+      },
+      tick: (s) => {
+        const { input, camera, panel, player } = s.p;
+        if (s.memo.gateYaw === undefined || (panel?.kind === 'card' && !input.mag && !input.lookX && !input.lookY)) return;
+        camera.snapBehind({ ...player.cameraSubject(), yaw: s.memo.gateYaw });
+        delete s.memo.gateYaw;
+      },
       on: (s) => { const d = s.folk['sis-elder']; d.put({ ...step, x: step.x - 60 }, 1.57).act('handsPockets'); d.label = 'Go in'; d.talk = () => [
         say(W.deepo, 'ਤੂੰ ਬੁੱਢਾ ਹੋ ਗਿਆ ਏਂ।', 'You have got old.', 'awe'), say(W.papa, 'ਤੂੰ ਨਹੀਂ ਹੋਈ।', 'You have not.', 'shy'), say(W.deepo, 'ਹਾਲੇ ਵੀ ਝੂਠ ਬੋਲਦਾ ਏ। …ਚਾਹ ਪੀ। ਫੇਰ ਕੰਮ ਏ।', 'Still a liar. …Drink your tea. Then there is work to do.', 'glad'),
         tell('ਉਹ ਟਰੰਕ ਖੋਲ੍ਹਦੀ ਏ। ਤਿੰਨ ਫੋਟੋਆਂ।', 'She opens a tin trunk and takes out three photographs.'), say(W.deepo, 'ਮੈਂ ਤੈਨੂੰ ਦੱਸਣਾ ਨਹੀਂ ਕਿ ਮੈਨੂੰ ਕੀ ਯਾਦ ਏ। ਤੂੰ ਪਹਿਲਾਂ ਜਾ ਕੇ ਉੱਥੇ ਖਲੋ ਜਿੱਥੇ ਇਹ ਖਿੱਚੀਆਂ ਗਈਆਂ ਸਨ। ਛੱਤਾਂ ਮਿਲਾ ਕੇ ਵੇਖ। ਫੇਰ ਗੱਲ ਕਰਾਂਗੇ।', 'I am not going to tell you what I remember. First go and stand where these were taken. Hold them up until the roofs agree. Then we will talk.', 'calm', { do: () => s.p.sfx('page') })]; d.after = () => s.next(); }, done: () => false },
