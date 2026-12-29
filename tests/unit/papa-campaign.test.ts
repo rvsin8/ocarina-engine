@@ -1,7 +1,8 @@
 import { appendFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CollisionWorld } from '@engine/physics/collision-world';
-import { MemoryStore, newCampaign, SaveStore } from '@gameplay/inventory/save';
+import { MemoryStore, newCampaign, newSave, SaveStore } from '@gameplay/inventory/save';
+import { objective } from '@gameplay/quest';
 import { CHAPTERS } from '@gameplay/papa/stage';
 import { PapaBot, type Pick } from '../support/papa-bot';
 import { Eye } from '../support/eye';
@@ -15,6 +16,17 @@ const PLAYERS: Record<string, { pick: Pick; expect: Record<string, string> }> = 
   'the proud one': { pick: like(/Call her name/, /carried the lantern/, /fight Kala/, /Do not keep a lamp/, /five dollars and go/, /Nothing this week/, /money reach/, /Mine, the way/, /Go to the pit/, /Look into/), expect: { gate: 'call', truth: 'mine', final: 'fight', promise: 'free', harpal: 'left', record: 'his' } },
 };
 describe('PAPA — The Last Light of Karwal, start to finish', () => {
+
+  it('waits for the Chapter 2 errands without displaying the winter tale objective', () => {
+    const s = newCampaign();
+    s.papa!.ch = 2;
+    const bot = new PapaBot(s);
+    expect(bot.g.sceneId).toBe('k-then');
+    expect(objective(bot.g.save)).toBe('');
+    expect(bot.until(() => !!bot.stage?.ready, 60)).toBe(true);
+    expect(objective(bot.g.save)).toContain('three errands');
+    expect(objective(newSave())).toContain('Great Lantern');
+  });
   for (const [name, who] of Object.entries(PLAYERS)) it(`can be played to the reunion by ${name}`, () => {
     const store = new SaveStore(new MemoryStore()), b = new PapaBot(newCampaign(), who.pick, store), eye = new Eye(b.g), step = b.g.step.bind(b.g), t0 = Date.now(); b.g.step = (i) => { step(i); eye.look(); }; const ok = b.until((g) => g.save.papa!.ch > 8, 90000);
     if (process.env.PAPA_LOG) appendFileSync(process.env.PAPA_LOG, JSON.stringify({ name, ticks: b.ticks, wall: Date.now() - t0, log: b.log, papa: b.g.save.papa }) + '\n');
