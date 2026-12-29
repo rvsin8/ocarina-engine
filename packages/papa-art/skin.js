@@ -7,40 +7,25 @@ const EYE = 'vec3(sign(vHead.x) * .0399, .11849, .09314)';
 
 const WEIGHT = 'float wt(float k){ return dot(skinWeight, 1. - step(.5, abs(skinIndex - k))); }';
 
-/**
- * Everyone else. The sculptor gives skin, hair, cloth and eyes their own roughness, so one texture read tells them apart.
- * Skin lets a little light through, hair and cloth have no plastic shine, and eyes stay wet.
- */
-export function people(mesh) {
-  const names = mesh.skeleton.bones.map(b => b.name), at = n => names.indexOf(n), sum = list => list.map(at).filter(i => i >= 0).map(i => `wt(${i}.)`).join(' + ') || '0.', hair = sum(['head', 'hairB', 'lids']), flesh = sum(['neck', 'handL', 'handR', 'fingL', 'fingR']);
-  const head = at('head'), toHead = head < 0 ? new T.Matrix4() : new T.Matrix4().multiplyMatrices(mesh.skeleton.boneInverses[head], mesh.bindMatrix);
-  return extend(mesh.material, 'papa-people-2:' + hair + flesh, s => {
-    Object.assign(s.uniforms, { uToHead: { value: toHead } });
-    s.vertexShader = after(after(s.vertexShader, 'common', 'uniform mat4 uToHead; varying float vCrown, vFlesh; varying vec3 vHead; ' + WEIGHT), 'begin_vertex', `vCrown = ${hair}; vFlesh = min(1., vCrown + ${flesh}); vHead = (uToHead * vec4(position, 1.)).xyz;`);
-    let f = after(s.fragmentShader, 'common', 'varying float vCrown, vFlesh; varying vec3 vHead; float pSkin = 0., pHair = 0., pEye = 0., pCloth = 1.;');
-    f = after(f, 'map_fragment', `#if defined(USE_MAP) && defined(USE_ROUGHNESSMAP)
-      { vec3 c = diffuseColor.rgb; float top = max(c.r, max(c.g, c.b)), sat = (top - min(c.r, min(c.g, c.b))) / max(top, .001), dull = texture2D(roughnessMap, vRoughnessMapUv).g;
-        pEye = step(.5, vCrown) * (1. - smoothstep(.20, .36, dull)); pHair = smoothstep(.4, .7, vCrown) * smoothstep(.69, .75, dull); pSkin = smoothstep(.30, .50, sat) * step(c.b, c.r) * smoothstep(.35, .75, vFlesh) * smoothstep(.36, .46, dull) * (1. - smoothstep(.67, .73, dull)); pCloth = (1. - pSkin) * (1. - pEye) * (1. - smoothstep(.4, .7, vCrown));
-        // Dark hair has gold glints painted into its texture. Where all the hair around is dark, let them go. Only hair: a face can lie
-        // beside black hair on the same sheet, and was being smudged by it.
-        if (pHair > .5) { vec3 low = c; float dark = 0., lum = dot(c, vec3(.3333)); vec2 px = 12. / vec2(textureSize(map, 0));
-          for (int i = 0; i < 8; i++) { float a = float(i) * .7854; vec3 t = texture2D(map, vMapUv + vec2(cos(a), sin(a)) * px * (i % 2 == 0 ? 1. : 2.4)).rgb; dark += step(dot(t, vec3(.3333)), .022); low = min(low, t); }
-          diffuseColor.rgb = mix(c, low * 1.4 + c * .10, smoothstep(1.6, 3.6, dark) * smoothstep(.012, .05, lum)); }
-        // Skin is never one colour.
-        if (pSkin > .02) diffuseColor.rgb *= mix(vec3(1.), vec3(1.02, .99, .97) * (.92 + .16 * (vn3(vHead * 70.) * .6 + vn3(vHead * 190.) * .4)), pSkin);
-        // A plain weave, seen only from close by.
-        vec3 w = vHead * 2600.; float fine = 1. - smoothstep(.7, 2.2, max(fwidth(w.x), fwidth(w.y))); if (fine > 0.) diffuseColor.rgb *= 1. + .10 * fine * pCloth * sin(w.x + w.z) * sin(w.y); }
+/** Everyone else: cotton, wool, hair and skin, none of it polished. */
+export function people(mesh,campaign=false) {
+  const at = n => mesh.skeleton.bones.findIndex(b => b.name === n), hair = ['head', 'hairB'].map(at).filter(i => i >= 0).map(i => `wt(${i}.)`).join(' + ') || '0.';
+  return extend(mesh.material, 'papa-people:' + hair + ':' + campaign, s => {
+    s.vertexShader = after(after(s.vertexShader, 'common', 'varying float vCrown; ' + WEIGHT), 'begin_vertex', `vCrown = ${hair};`);
+    // Dark hair has gold glints painted into its texture. Where all the hair around is dark, let them go.
+    s.fragmentShader = after(after(s.fragmentShader, 'common', 'varying float vCrown;'), 'map_fragment', `#ifdef USE_MAP
+      if (vCrown > .5) {
+        vec3 c = diffuseColor.rgb, low = c; float dark = 0., lum = dot(c, vec3(.3333)); vec2 px = 12. / vec2(textureSize(map, 0));
+        for (int i = 0; i < 8; i++) { float a = float(i) * .7854; vec3 t = texture2D(map, vMapUv + vec2(cos(a), sin(a)) * px * (i % 2 == 0 ? 1. : 2.4)).rgb; dark += step(dot(t, vec3(.3333)), .022); low = min(low, t); }
+        diffuseColor.rgb = mix(c, low * 1.4 + c * .10, smoothstep(1.6, 3.6, dark) * smoothstep(.012, .05, lum));
+      }
       #endif`);
-    f = after(f, 'roughnessmap_fragment', 'roughnessFactor = mix(max(roughnessFactor, .60), .17, pEye); roughnessFactor = mix(roughnessFactor, max(roughnessFactor, .84), max(pHair, pCloth * .7)); roughnessFactor = mix(roughnessFactor, .57, pSkin);');
-    f = after(f, 'metalnessmap_fragment', 'metalnessFactor *= .08;');
-    f = after(f, 'lights_physical_fragment', 'material.specularColor *= 1. - .66 * pHair - .40 * pCloth; material.specularColorBlended *= 1. - .66 * pHair - .40 * pCloth; material.specularF90 *= 1. - .6 * pHair - .3 * pCloth;');
-    f = after(f, 'emissivemap_fragment', 'float nap = 1. - saturate(abs(dot(normal, normalize(vViewPosition)))); totalEmissiveRadiance += diffuseColor.rgb * uRim * nap * nap * .10;');
-    // The bright edge follows the shape of the head, not each painted strand: strand by strand it reads as wet plastic.
-    f = f.replace('float rimK = pow(1. - saturate(dot(normal,', 'vec3 rimN = normalize(mix(normal, nonPerturbedNormal, max(pHair, .5 * pCloth))); float rimK = (1. - .55 * pHair) * pow(1. - saturate(dot(rimN,');
-    f = after(f, 'normal_fragment_maps', 'normal = normalize(mix(normal, nonPerturbedNormal, .50 * pHair));');
-    // Light carried sideways through skin: the edge of a shadow on a cheek goes warm instead of grey.
-    f = after(f, 'lights_fragment_end', `if (pSkin > .02) { float nl_ = dot(normal, normalize((viewMatrix * vec4(uSunDir, 0.)).xyz)); reflectedLight.directDiffuse += diffuseColor.rgb * pSkin * vec3(1., .28, .12) * .26 * smoothstep(-.42, .04, nl_) * (1. - smoothstep(.06, .55, nl_)); }`);
-    s.fragmentShader = f;
+    s.fragmentShader = after(s.fragmentShader, 'metalnessmap_fragment', 'metalnessFactor *= .08; roughnessFactor = max(roughnessFactor, .60);');
+    s.fragmentShader = after(s.fragmentShader,'emissivemap_fragment',`
+      float nap = 1. - saturate(abs(dot(normal, normalize(vViewPosition))));
+      totalEmissiveRadiance += diffuseColor.rgb * uRim * nap * nap * .10;
+      ${campaign ? 'totalEmissiveRadiance += diffuseColor.rgb * vec3(.39,.32,.28)*(.33+.57*vCrown)*(.5+.5*saturate(normal.z));' : ''}
+    `);
   });
 }
 

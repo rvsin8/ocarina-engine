@@ -1,3 +1,4 @@
+import { front } from '@world/papa/fronts';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import * as T from 'three';
@@ -171,5 +172,21 @@ describe('shader portability', () => {
     }
     expect(ramps).toBeGreaterThan(100);
     expect(invalid).toEqual([]);
+  });
+});
+
+describe('New York storefronts', () => {
+  it('keeps signs and awnings on their own building with the door at either end', () => {
+    const length = 615;
+    for (let seed = 1; seed <= 24; seed++) {
+      const b = new SceneBuilder(seed);
+      front(b, { x: 0, z: 0, nx: 0, nz: 1, length }, 2, 'shops', '#888888', b.rng);
+      const scene = b.build('k-cab', '', DAY, false);
+      for (const batch of scene.batches) {
+        if (batch.mat !== 'front' && batch.mat !== 'cloth') continue;
+        const ground = batch.pos.filter((_, i) => i % 3 === 0 && batch.pos[i + 1] < 118);
+        expect(Math.max(...ground.map(Math.abs))).toBeLessThanOrEqual(length / 2);
+      }
+    }
   });
 });

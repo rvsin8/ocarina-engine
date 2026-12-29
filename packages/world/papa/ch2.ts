@@ -4,13 +4,15 @@ import { Stage, chapter, facing, opt, say, tell } from '@gameplay/papa/stage';
 import { Ball, Bicycle, Thing } from '@gameplay/papa/things';
 import { HOME, Karwal, tree } from '../karwal/village';
 import { M, SPARROW, lane } from '../karwal/geo';
-import { handpump, haystack } from '../karwal/props';
+import { CUT_BANK, DIG_PERIOD, IRRIGATION, earthwork } from './irrigation';
+import { PUMP_ACTION, PUMP_PERIOD } from '../karwal/pump';
+import { haystack } from '../karwal/props';
 import { AKHARA, around, at, door, from, SCRATCH, scratched, village, yawTo, plan, type Plan } from './common';
 import { train } from './ch4';
 import { W } from './people';
 import type { Rng } from '@engine/core/rng';
 
-const court = at(...HOME.court), step = at(...HOME.step), FIELD = at(-214, -100), NAKKA = at(-210, -96.4);
+const court = at(...HOME.court), step = at(...HOME.step), FIELD = at(-214, -100), NAKKA = at(...IRRIGATION[3]);
 const TAI: [number, number] = [-30, 4];
 /** Things worth stopping for between Karwal and Talibpur. */
 export const KEEPS = [
@@ -58,14 +60,14 @@ export const ch2 = chapter({
       on: (s) => {
         const b = s.folk.bebe, p = s.folk.bapu, tai = s.folk.aunty, T = door(K!, ...TAI); b.act('stir'); b.face = facing(b.pos, at(...HOME.chulha)); s.memo.px = PUMP.x - 26; s.memo.pz = PUMP.z - 22; tai.put(T.at, T.yaw).act('armsCrossed'); p.act('idle'); s.props.flow.view!.ch.fill = s.papa.album.includes('water') ? 1 : 0.12; s.props.can.view!.hidden = s.has('lassi-carry') || s.papa.album.includes('lassi');
         // 1. The pump.
-        s.spot({ x: s.memo.px, z: s.memo.pz }, 'Pump', () => { s.p.player.yaw = yawTo(s.p.player.pos, PUMP); s.mode = new Beats('Pump', 'ਨਲਕਾ ਗੇੜ', 7, 'pump', 'pump', () => { s.remember('pump'); s.p.saveQuiet?.(); }, 26, 0.55, 0.88, () => s.p.fx('ripple', { ...PUMP, y: 6 })); }, 58, () => !s.papa.album.includes('pump') && !carry(s));
+        s.spot({ x: s.memo.px, z: s.memo.pz }, 'Pump', () => { s.p.player.yaw = yawTo(s.p.player.pos, PUMP); s.mode = new Beats(PUMP_ACTION, 'ਨਲਕਾ ਗੇੜ', 7, 'pump', 'pump', () => { s.remember('pump'); s.p.saveQuiet?.(); }, PUMP_PERIOD, 0.55, 0.88, () => s.p.fx('ripple', { ...PUMP, y: 6 })); }, 58, () => !s.papa.album.includes('pump') && !carry(s));
         // 2 and 3 start with Bebe.
         b.talk = () => { if (carry(s) || s.has('nakka')) return [say(W.bebe, 'ਹਾਲੇ ਇੱਥੇ ਈ ਏਂ? ਉੱਡ ਜਾ!', 'Still here? Fly!', 'stern')]; const left = [!s.papa.album.includes('lassi') && opt('ਭਾਬੀ ਦੀ ਲੱਸੀ', 'The lassi for Bhabi', () => { s.mark('lassi-carry'); s.memo.full = 100; s.props.can.view!.hidden = true; s.p.player.view!.tag = { handR: 'can' }; s.note('Do not run with it.', 'Lassi remembers.'); }), !s.papa.album.includes('water') && opt('ਬਾਪੂ ਦੀ ਰੋਟੀ', 'Roti for Bapu ji', () => { s.mark('roti-carry'); s.p.player.view!.tag = { handR: 'bundle' }; })].filter(Boolean) as ReturnType<typeof opt>[]; return left.length ? [{ who: 'Bebe', face: 'bebe', pa: 'ਕਿਹੜਾ ਕੰਮ?', text: 'Which one now?', mood: 'glad' as const, choices: left }] : [say(W.bebe, 'ਹੁਣ ਨਲਕਾ ਰਹਿ ਗਿਆ। ਮੱਟ ਖਾਲੀ ਪਿਆ ਏ।', 'Only the pump now. The big pot is empty.', 'calm')]; };
         if (s.has('lassi-carry')) { s.memo.full = 100; s.p.player.view!.tag = { handR: 'can' }; } if (s.has('roti-carry')) s.p.player.view!.tag = { handR: 'bundle' };
         tai.talk = () => { if (!s.has('lassi-carry')) return [say(W.banto, 'ਆ ਗਿਆ ਪਿੰਡ ਦਾ ਚਿੜਾ! ਮੇਰੀ ਕੰਧ ਤੋਂ ਦੂਰ ਰਹੀਂ।', 'Here comes the sparrow of the village! You keep away from my wall.', 'stern')]; const f = s.memo.full; return [say(W.banto, f > 80 ? 'ਵਾਹ! ਭਰੀ ਭਰਾਈ। ਅੱਜ ਤੁਰ ਕੇ ਆਇਆਂ?' : f > 40 ? 'ਅੱਧੀ ਗਲੀ ਨੇ ਪੀ ਲਈ?' : 'ਇਹ ਲੱਸੀ ਏ ਕਿ ਲੱਸੀ ਦੀ ਖ਼ਬਰ?', f > 80 ? 'Well! Full to the brim. Did you actually walk today?' : f > 40 ? 'Did the lane drink the other half?' : 'Is this lassi, or only news of lassi?', 'glad'), say(W.banto, 'ਆਹ ਛਾਨਣੀ ਆਪਣੀ ਬੇਬੇ ਨੂੰ ਦੇ ਦੇਈਂ। ਪਿਛਲੀ ਵਿਸਾਖੀ ਦੀ ਮੰਗ ਕੇ ਲਿਆਂਦੀ ਸੀ।', 'And give your Bebe back this sieve. I borrowed it last Vaisakhi.', 'shy', { do: () => { s.unmark('lassi-carry'); s.p.player.view!.tag = {}; } })]; };
         p.talk = () => (s.has('roti-carry') ? [say(W.bapu, 'ਰੱਖ ਦੇ ਵੱਟ ਤੇ। ਕਹੀ ਫੜ। ਅੱਜ ਪਾਣੀ ਦੀ ਵਾਰੀ ਸਾਡੀ ਏ।', 'Set it on the bank. Now take the spade. The water is ours today.', 'calm'), say(W.boy, 'ਮੈਂ ਖੋਲ੍ਹਾਂ?', 'I can open it?', 'awe', { do: () => { s.unmark('roti-carry'); s.p.player.view!.tag = {}; s.mark('nakka'); } })] : s.papa.album.includes('water') ? [say(W.bapu, 'ਪਾਣੀ ਨੂੰ ਰਾਹ ਵਿਖਾ, ਧੱਕਾ ਨਾ ਦੇ। ਬੰਦਿਆਂ ਨਾਲ ਵੀ ਇਹੀ।', 'Show water the way, never push it. The same goes for people.', 'calm')] : [say(W.bapu, 'ਰੋਟੀ ਕਿੱਥੇ ਏ, ਪੁੱਤ?', 'Where is the roti, son?', 'calm')]);
         if (s.has('nakka') && (carry(s) || s.papa.album.includes('water'))) s.unmark('nakka');
-        s.spot(NAKKA, 'Open the channel', () => { s.p.player.yaw = yawTo(s.p.player.pos, FIELD); s.mode = new Beats('Cut the bank', 'ਨੱਕਾ ਖੋਲ੍ਹ', 5, 'pump', 'dig', () => { s.unmark('nakka'); s.memo.flow = 1; s.p.sfx('gush', NAKKA); s.remember('water'); s.p.saveQuiet?.(); }, 28, 0.55, 0.88, () => s.p.fx('dust', NAKKA)); }, 66, () => s.has('nakka') && !carry(s));
+        s.spot(NAKKA, 'Open the channel', () => { s.p.player.yaw = yawTo(s.p.player.pos, FIELD); s.mode = new Beats(CUT_BANK, 'ਨੱਕਾ ਖੋਲ੍ਹ', 5, 'pump', 'dig', () => { s.unmark('nakka'); s.memo.flow = 1; s.p.sfx('gush', NAKKA); s.remember('water'); s.p.saveQuiet?.(); }, DIG_PERIOD, 0.55, 0.88, () => s.p.fx('dust', NAKKA)); }, 66, () => s.has('nakka') && !carry(s));
       },
       tick: (s) => {
         const b = s.p.player; if (s.has('lassi-carry')) { if (b.speed > 4.6) s.memo.full = Math.max(8, s.memo.full - 0.8); if (b.speed > 4.6 && s.t % 14 === 0) s.p.fx('drip', { ...b.pos, y: b.pos.y + 20 }); } else if (s.memo.full && !s.papa.album.includes('lassi') && !s.p.dialogue.open) { s.set('lassi', s.memo.full); s.remember('lassi'); s.p.saveQuiet?.(); }
@@ -142,15 +144,16 @@ let K: Plan | null = null; let PUMP = at(HOME.e + 4.9, HOME.n - HOME.half.n + 2.
 
 /** Set dressing that only the seventies have: the mill, the old well, the school at Talibpur (a stand-in, see the geodata notes). */
 function dress(k: Karwal) {
+  if(k.hour==='morning') earthwork(k.b);
   K = plan(k); const { b } = k, r = b.rng as Rng; const T = KEEPS[0].at, C = KEEPS[1].at, w = KEEPS[4].at;
   b.box(T.x + 40, T.y - 8, T.z, 110, 92, 96, { mat: 'brick', tint: '#d9b79e', bevel: 0, uv: 60 }); b.box(T.x + 40, T.y + 84, T.z, 122, 7, 108, { mat: 'plaster', tint: '#c7ab80', solid: false }); b.box(T.x - 48, T.y - 8, T.z, 66, 34, 80, { mat: 'plaster', tint: '#b8ab92', bevel: 1 }); b.box(T.x - 48, T.y + 24, T.z, 54, 3, 68, { mat: 'glass', bevel: 0, solid: false }); b.cyl(T.x - 22, T.y + 44 - 40 / 2, T.z, 6, 6, 40, { mat: 'metal', roll: Math.PI / 2, tint: '#6b5a48', seg: 10, solid: false }); k.nav.rect(T.x, T.z, 190, 100, 0, 12);
   b.box(C.x, C.y - 8, C.z, 210, 118, 150, { mat: 'brick', tint: '#e0bfa6', bevel: 0, uv: 60 }); b.box(C.x, C.y + 110, C.z, 226, 8, 166, { mat: 'thatch', tint: '#b99a66', solid: false }); b.cyl(C.x + 70, C.y + 112, C.z, 5, 5, 60, { mat: 'metal', tint: '#4a4038', seg: 8, solid: false }); b.box(C.x + 10, C.y, C.z + 77, 60, 84, 5, { mat: 'dark', bevel: 0, solid: false }); k.nav.rect(C.x, C.z, 210, 150, 0, 14);
   b.lathe(w.x, w.y - 6, w.z, [[46, 0], [46, 26], [42, 32], [30, 32]], { mat: 'brick', tint: '#d2ab92', seg: 20, uv: 40 }); for (const s of [-1, 1]) b.cyl(w.x + s * 40, w.y + 20, w.z, 4, 3.4, 78, { mat: 'timber', seg: 8, solid: false }); b.cyl(w.x, w.y + 96 - 92 / 2, w.z, 3.4, 3.4, 92, { mat: 'timber', roll: Math.PI / 2, seg: 8, solid: false }); k.nav.rect(w.x, w.z, 90, 90, 0, 12);
   const S = SCHOOL2; b.at(S.x, S.y, S.z, 0.15, () => { b.box(0, -10, 0, 620, 122, 200, { mat: 'brick', tint: '#dcb79e', bevel: 0, uv: 62 }); b.box(0, 112, 0, 650, 8, 240, { mat: 'plaster', tint: '#cfc2a4', solid: false }); for (let i = -4; i <= 4; i++) { b.cyl(i * 72, 0, 118, 5, 5, 112, { mat: 'plaster', tint: '#f1e7cd', seg: 8, solid: false }); if (i % 2 === 0) b.box(i * 72 + 30, 0, 101, 40, 80, 5, { mat: 'planks', tint: '#7c5a3a', solid: false, bevel: 0 }); } b.box(-40, 74, 122, 3, 22, 3, { mat: 'metal', solid: false }); b.lathe(-40, 60, 122, [[9, 0], [7, 8], [3, 14]], { mat: 'gold', seg: 12, solid: false }); }); k.nav.rect(S.x, S.z, 620, 220, 0.15, 14); tree(k, 'bohr', 690, 622, 1.5);
   { const a = AKHARA; b.lathe(a.x, a.y - 3, a.z, [[166, 0], [162, 12], [146, 14], [134, 5]], { mat: 'dirt', tint: '#a9774b', seg: 36, solid: { noLedge: true } }); b.cyl(a.x, a.y + 0.6, a.z, 138, 138, 2, { mat: 'dirt', tint: '#c98f5c', seg: 36, solid: false }); for (let i = 0; i < 3; i++) b.lathe(a.x + 150 + i * 17, a.y, a.z - 96, [[3, 0], [9, 5], [11, 22], [6, 32], [2.4, 37], [2.4, 50], [3.4, 53]], { mat: 'timber', tint: '#a5723f', seg: 12, solid: false }); }
-  PUMP = at(HOME.e + 4.9, HOME.n - HOME.half.n + 2.0); void handpump; const h = at(-222, -112); haystack(b, h.x, h.y, h.z, r); k.nav.rect(h.x, h.z, 90, 90, 0, 10); void around; void lane; void M; void court;
+  PUMP = at(HOME.e + 4.9, HOME.n - HOME.half.n + 2.0); const h = at(-222, -112); haystack(b, h.x, h.y, h.z, r); k.nav.rect(h.x, h.z, 90, 90, 0, 10); void around; void lane; void M; void court;
 }
-const flow = () => { const P = [[-141, -92.6], [-170, -92.8], [-206, -93.2], [-210, -96.4], [-216, -106], [-236, -112]].map(([e, n]) => at(e, n)); return new Thing('flow', { ...P[0], y: P[0].y + 3 }, 0, { ch: { fill: 0.12 }, tag: { pts: P.map((q) => `${(q.x - P[0].x).toFixed(0)},${(q.y - P[0].y).toFixed(1)},${(q.z - P[0].z).toFixed(0)}`).join(';'), half: '15' } }); };
+const flow = () => { const P = IRRIGATION.map(([e, n]) => at(e, n)); return new Thing('flow', { ...P[0], y: P[0].y + 3 }, 0, { ch: { fill: 0.12 }, tag: { pts: P.map((q) => `${(q.x - P[0].x).toFixed(0)},${(q.y - P[0].y).toFixed(1)},${(q.z - P[0].z).toFixed(0)}`).join(';'), half: '15' } }); };
 export const morning = village('k-then', 'Karwal, as he remembers it', 'then', 'morning', (q) => ({ model: (q.papa?.ch ?? 2) > 2 ? 'papa-young' : 'papa-boy', pace: 60 }), dress, (s, set) => {
   const { person } = set; if (s.papa.ch === 4) return train(s, set);
   person(W.bebe, at(HOME.chulha[0] - 0.9, HOME.chulha[1] - 0.9), 0.8); person(W.bapu, FIELD, 1.2); person(W.banto, at(...TAI)); person(W.master, TEACH, -2.2); s.prop('flow', flow()); s.prop('bike', new Bicycle(at(HOME.step[0] + 1.2, HOME.step[1] + 2.4), 0)); s.prop('can', new Thing('can', at(HOME.chulha[0] - 1.6, HOME.chulha[1] - 1.4)));

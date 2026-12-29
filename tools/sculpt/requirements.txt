@@ -1,0 +1,7 @@
+numpy>=2.0,<2.4
+scipy
+numba
+scikit-image
+Pillow
+fast-simplification
+xatlas

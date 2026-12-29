@@ -12,5 +12,9 @@ export async function shapeOf(file: string) {
     for (let k = 0; k < a.count; k++) for (let q = 0; q < size; q++) out[k * size + q] = all[at + k * step + q]! / by; return { out, size };
   };
   const p = j.meshes[0].primitives[0], g = new T.BufferGeometry(); for (const [name, key] of [['position', 'POSITION'], ['uv', 'TEXCOORD_0'], ['normal', 'NORMAL'], ['skinIndex', 'JOINTS_0']] as const) { const { out, size } = read(p.attributes[key]); g.setAttribute(name, new T.BufferAttribute(out, size)); }
+  if (p.attributes.TEXCOORD_1 != null) {
+    const { out, size } = read(p.attributes.TEXCOORD_1);
+    g.setAttribute('uv1', new T.BufferAttribute(out, size));
+  }
   g.setIndex(new T.BufferAttribute(Uint32Array.from(read(p.indices).out), 1)); return g;
 }

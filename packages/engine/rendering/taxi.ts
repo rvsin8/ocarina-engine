@@ -25,22 +25,6 @@ export function taxiTrim(b: SceneBuilder) {
   b.box(0, 60, -6, 28, 1.3, 11, rubber);
 }
 
-/** Two long bars of sky between the buildings, with sodium lights below: what enamel and glass show at night. */
-export const shine = (glass: boolean) => `
-        vec3 r = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
-        vec2 street = vWPos.xz * .003 + r.xz * 1.4;
-        float shine = smoothstep(.82, 1., sin(1.8 * street.x) * cos(2.8 * street.y));
-        float skyBar = smoothstep(.28, .84, r.y) * (.59 + .41 * cos(street.x * 4.3));
-        vec3 reflection = vec3(1., .51, .16) * shine * .42 + vec3(.15,.24,.53) * skyBar;
-        totalEmissiveRadiance += ${glass ? 'reflection * .28 + vec3(.007,.019,.042)' :
-          'vColor.rgb * (.16 + .14 * skyBar + .45 * shine) + reflection * .11'};
-      `;
-/** The same shine on a sculpted part, which has painted textures of its own to keep. */
-export function polish(m: T.Material, glass: boolean) {
-  const before = m.onBeforeCompile, key = m.customProgramCacheKey;
-  m.onBeforeCompile = function (s, r) { before.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{${shine(glass).replaceAll('vColor.rgb', 'diffuseColor.rgb')}}`); };
-  m.customProgramCacheKey = () => key.call(m) + (glass ? ':shine-glass' : ':shine');
-}
 /** Street light passing over enamel and glass. Keep colour in shadow on the
  * low tier, where there isn't a reflection probe. Use the hero cab only. */
 export function taxiFinish(body: T.Group, owned: Set<T.Material | T.BufferGeometry>) {
@@ -53,7 +37,16 @@ export function taxiFinish(body: T.Group, owned: Set<T.Material | T.BufferGeomet
       transparent: glass, opacity: glass ? .73 : 1, depthWrite: !glass, envMapIntensity: glass ? .88 : .47,
     }), {
       key: glass ? 'river-glass' : 'cab-enamel',
-      emissive: shine(glass),
+      emissive: `
+        // Two long bars of sky between the buildings, with sodium lights below.
+        vec3 r = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
+        vec2 street = vWPos.xz * .003 + r.xz * 1.4;
+        float shine = smoothstep(.82, 1., sin(1.8 * street.x) * cos(2.8 * street.y));
+        float skyBar = smoothstep(.28, .84, r.y) * (.59 + .41 * cos(street.x * 4.3));
+        vec3 reflection = vec3(1., .51, .16) * shine * .42 + vec3(.15,.24,.53) * skyBar;
+        totalEmissiveRadiance += ${glass ? 'reflection * .28 + vec3(.007,.019,.042)' :
+          'vColor.rgb * (.16 + .14 * skyBar + .45 * shine) + reflection * .11'};
+      `,
     });
     child.material = finish;
     owned.add(finish);
@@ -63,13 +56,13 @@ export function taxiFinish(body: T.Group, owned: Set<T.Material | T.BufferGeomet
 /** Light from the two lenses, plus its broken trail on the asphalt. Both
  * lenses, the reflection and the soft shadow share one draw call. Alpha
  * only darkens the road beneath the car. The light adds to what is there. */
-export function tailLights(apart = 25, back = -94.2) {
+export function tailLights() {
   const geo = new T.BufferGeometry();
   const pos: number[] = [], local: number[] = [], indices: number[] = [];
   for (const side of [-1, 1]) for (const road of [0, 1]) {
     const i = pos.length / 3;
     for (const y of [-1, 1]) for (const x of [-1, 1]) {
-      pos.push(apart * side + x * (road ? 32 : 22), road ? 1.4 : 27.5 + y * 17, road ? -125 + y * 41 : back);
+      pos.push(25 * side + x * (road ? 32 : 22), road ? 1.4 : 27.5 + y * 17, road ? -125 + y * 41 : -94.2);
       local.push(x, y, road);
     }
     indices.push(i, i + 1, i + 2, i + 2, i + 1, i + 3);

@@ -1,6 +1,6 @@
 // Every place in the campaign is drawn with its full finish. The painted layer is allowed to fail softly for a player, so it has to fail loudly here.
 export const view = { w: 480, h: 270 };
-const PLACES = [['1.1', 'k-lohri'], ['2.1', 'k-then'], ['2.2', 'k-then-eve'], ['4.1', 'k-mela'], ['4.3', 'k-mela-eve'], ['5.1', 'k-leave'], ['5.2', 'k-leave-eve'], ['5.3', 'k-leave-dawn'], ['6.0', 'k-cab'], ['6.5', 'k-room'], ['7.1', 'k-return'], ['8.1', 'k-last']];
+const PLACES = [['1.1', 'k-lohri'], ['2.1', 'k-then'], ['2.2', 'k-then-eve'], ['3.0','gate-court'], ['4.1', 'k-mela'], ['4.3', 'k-mela-eve'], ['5.1', 'k-leave'], ['5.2', 'k-leave-eve'], ['5.3', 'k-leave-dawn'], ['6.0', 'k-cab'], ['6.5', 'k-room'], ['7.1', 'k-return'], ['8.1', 'k-last']];
 export default async (h) => {
   const { page, open, ready } = h, only = process.env.PLACE?.split(',');
   for (const [at, scene] of PLACES) for (const q of ['low', 'high']) {
@@ -18,9 +18,9 @@ export default async (h) => {
     }
     const cry = h.errors.slice(start).filter((e) => /plain finish|shader|WebGLProgram|not a function|undefined/i.test(e) && !/GL Driver Message/.test(e)); h.ok(`${scene} at ${q}`, r.scene === scene && r.art && !cry.length && (!r.want || r.trees > 0), cry[0]?.slice(0, 220) ?? `${r.info.calls} calls, ${r.info.triangles} triangles${r.art ? '' : ', no painted layer'}`); if (q === 'low' && r.art) { await page.waitForFunction(() => window.game.veil < .02); await h.frames(2); await h.shot(scene); }
   }
-  // Opened by itself every chapter has its brick. Played straight through, the canal used to take it away for good.
+  // Opened by itself every chapter has its brick. Played straight through, the canal once took it away for good.
   if (!only) {
-    await open('?papa=2.1&debug&q=low'); await ready(180000); const drawn = (scene) => page.waitForFunction((id) => { const s = window.game; return s.game.sceneId === id && s.world.ready && !s.artBusy && (id.startsWith('gate-') || !!s.art); }, scene, { timeout: 180000 });
+    await open('?papa=2.1&debug&q=high'); await ready(180000); const drawn = (scene) => page.waitForFunction((id) => { const s = window.game; return s.game.sceneId === id && s.world.ready && !s.artBusy && (id.startsWith('gate-') || !!s.art); }, scene, { timeout: 180000 });
     const go = async (scene, spawn, ch, beat) => { await page.evaluate(([a, b, c, d]) => { const g = window.game.game; g.dialogue.close(); if (c) { g.save.papa.ch = c; g.save.papa.beat = d; } g.goTo(a, b); }, [scene, spawn, ch, beat]); await drawn(scene); await h.frames(4); };
     await drawn('k-then'); await h.frames(4); await go('gate-court', 'start', 3, 1); await go('k-leave', 'day', 5, 0);
     const walls = await page.evaluate(() => { const w = window.game.world, seen = new Set(), out = { brick: 0, bare: 0 }; w.scene.traverse((o) => { const m = o.material; if (!m?.isMaterial || seen.has(m) || !/karwal-(brick|plaster|stone|timber|column|paving)/.test(m.customProgramCacheKey?.() ?? '')) return; seen.add(m); const u = w.gl.properties.get(m).uniforms; if (!u) return; out[u.uBrick?.value?.image ? 'brick' : 'bare']++; }); return out; });

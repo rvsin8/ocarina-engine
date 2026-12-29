@@ -20,9 +20,7 @@ export function brickRelief(size = 512) {
 export const BRICK = `
 uniform sampler2D uBrick;
 vec3 faceN;
-// Which way a face looks. Neighbouring pixels alone give a rough answer, and out in the village, hundreds of metres from the origin,
-// a rough direction slides the courses about until close brick is noise. The shape's own normal is exact, so it is used wherever the two agree.
-void findFace(){ faceN = normalize(cross(dFdx(vWPos), dFdy(vWPos))); vec3 own = normalize((vec4(vNormal, 0.) * viewMatrix).xyz); own *= sign(dot(own, faceN)); if (dot(own, faceN) > .985) faceN = own; }
+void findFace(){ faceN = normalize(cross(dFdx(vWPos), dFdy(vWPos))); }
 vec2 faceUv(vec3 p){ if (abs(faceN.y) > .8) return p.xz; return vec2(dot(p.xz, normalize(vec2(-faceN.z, faceN.x))), p.y); }
 vec4 bricks(vec2 uv){ return texture2D(uBrick, uv / 96.); }
 vec3 fired(vec4 b, float wear){
@@ -47,13 +45,49 @@ const program = (s, uniforms, pars, colour, normal) => {
 // The same three noise bands age every surface, so neighbouring materials weather together.
 const AGE = 'float age = vn3(vWPos * .031) * .62 + vn3(vWPos * .118) * .38; float foot = max(0., vWPos.y - uFoot); float low = 1. - smoothstep(4., 58., foot);';
 
+// The wall lies thousands of units from the origin. Tiny errors in a
+// derivative of its position get multiplied by that distance when the
+// wall is projected onto its tangent. Use the authored face normal for
+// the projection, before any bump mapping or wind changes it.
+const WALL_FACE='faceN = inverseTransformDirection(normalize(vNormal), viewMatrix);';
+const CLAY = ['uniform float uFoot;', `${WALL_FACE} ${AGE}
+  vec2 wall = faceUv(vWPos);
+  vec4 bk = bricks(wall);
+  float kiln = vn3(vec3(wall*vec2(.024,.031),7.));
+  float salt = smoothstep(.53,.89,age*.47+kiln*.53)*low;
+  vec3 clay = fired(bk,.34+.6*age);
+  clay *= vec3(.98,.93,.9)+vec3(.07,.17,.13)*kiln;
+  clay = mix(clay, ${glsl('#bd9270')}, .3*salt);
+  diffuseColor.rgb = clay*(.92+.115*age-.21*low);
+  roughnessFactor = .95;`,
+  'vec3 kN = relief(bk, faceN, .43); ' + TO_VIEW];
+
+// Plaster brushed onto damp brick. The direction of water is vertical.
+// Chips collect in runs along the base instead of dotting every blank wall.
+const LIME = [`uniform float uFoot;`, `${WALL_FACE} ${AGE}
+  vec2 wall = faceUv(vWPos);
+  float stroke = vn3(vec3(wall*vec2(.14,.028),3.8));
+  float wash = vn3(vec3(wall*vec2(.009,.013),11.));
+  float courses = floor((wall.y+age*.82)/4.8);
+  float patchy = vn3(vec3(wall.x*.04,courses*.26,14.));
+  float high = smoothstep(.49,.73,wash*.44+patchy*.30+stroke*.10+age*.16);
+  float flake = smoothstep(.28,.74,high*low*.91+max(0.,high-.89)*2.4+age*.09);
+  vec4 bk = bricks(wall);
+  vec3 lime = diffuseColor.rgb*mix(vec3(.86,.75,.62),vec3(1.11,1.08,1.0),wash);
+  lime *= .93+.09*age+.05*stroke-.18*low;
+  float border = 1.-smoothstep(0.,1.9,abs(foot-20.-.36*stroke));
+  lime *= 1.-.10*border;
+  diffuseColor.rgb = mix(lime,fired(bk,.73)*.87,flake);
+  roughnessFactor = .93;`,
+  'vec3 kN = mix(inverseTransformDirection(normal, viewMatrix), relief(bk, faceN, .54), flake); ' + TO_VIEW];
+
 const RECIPES = {
   // Limewash over brick. It goes first where rain splashes and where hands and cots rub.
   plaster: [`uniform float uFoot;`, `findFace(); ${AGE}
-    float close_ = 1. - smoothstep(500., 1300., length(vWPos - cameraPosition)), lost = age - (.735 - .235 * low); if (abs(lost) < .062) lost += (vn3(vWPos * .37) - .5) * .060 + (vn3(vWPos * 1.15) - .5) * .034 * close_; float peel = smoothstep(0., .008 + .02 * (1. - close_), lost); vec4 bk = bricks(faceUv(vWPos)); vec3 lime = diffuseColor.rgb;
+    float lost = age - (.735 - .235 * low), peel = smoothstep(0., .035, lost); vec4 bk = bricks(faceUv(vWPos)); vec3 lime = diffuseColor.rgb;
     float stain = smoothstep(.36, .70, vn3(vec3(vWPos.xz * .11, vWPos.y * .017)));
     lime = mix(lime * vec3(1.03, 1., .95), lime * vec3(.70, .60, .47), low * .62 + stain * .20); lime *= .90 + .16 * age;
-    diffuseColor.rgb = mix(lime, fired(bk, .55), peel) * (1. - .46 * smoothstep(-.002, .004, lost) * (1. - smoothstep(.004, .030, lost))) * (1. + .16 * smoothstep(-.016, -.004, lost) * (1. - smoothstep(-.004, .002, lost)));
+    diffuseColor.rgb = mix(lime, fired(bk, .55), peel) * (1. - .40 * smoothstep(-.045, 0., lost) * (1. - smoothstep(0., .05, lost)));
     roughnessFactor = .96;`, 'vec3 kN = mix(inverseTransformDirection(normal, viewMatrix), relief(bk, faceN, .9), peel); ' + TO_VIEW],
   // Kind 1 is anything belonging to a wall: plinths, corner posts, wall bands. The rest keeps its stock texture, warmed.
   stone: [`uniform float uFoot;`, `findFace(); ${AGE} vec4 bk = bricks(faceUv(vWPos)); float isWall = step(.5, vKind);
@@ -89,7 +123,7 @@ const PAVING_N = `
  * Re-shade the scene's shared masonry. Geometry, UVs and colliders are untouched; one float per
  * vertex says which stock boxes belong to a wall.
  */
-export function masonry(world, { field, brick, night, bridge }) {
+export function masonry(world, { field, brick, night, bridge, campaign = false }) {
   const undo = [], uniforms = { uBrick: { value: brick }, uFoot: { value: 0 } }, seen = new Set();
   world.world.group.traverse(o => {
     const m = o.material; if (!m?.isMeshStandardMaterial || o.isInstancedMesh || !o.geometry.attributes.color) return;
@@ -114,8 +148,9 @@ export function masonry(world, { field, brick, night, bridge }) {
     } else if (isGlow) {
       undo.push(extend(m, 'karwal-window' + night, s => { vertexKind(s); s.fragmentShader = after(after(s.fragmentShader, 'common', 'varying float vKind;'), 'emissivemap_fragment', night ? WINDOW_DUSK : WINDOW_DAY); }));
     } else if (RECIPES[name]) {
-      const [pars, colour, normal] = RECIPES[name];
-      undo.push(extend(m, 'karwal-' + name, s => { vertexKind(s); program(s, uniforms, pars, colour, normal); if (name === 'brick') s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', ''); }));
+      const [pars, colour, normal] = campaign && name==='plaster' ? LIME
+        : campaign && name==='brick' ? CLAY : RECIPES[name];
+      undo.push(extend(m, 'karwal-' + name + (campaign?'story':''), s => { vertexKind(s); program(s, uniforms, pars, colour, normal); if (name === 'brick') s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', ''); }));
     }
   });
   return () => undo.reverse().forEach(f => f());

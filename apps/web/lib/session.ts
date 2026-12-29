@@ -1,3 +1,4 @@
+import { inAlbum } from '@engine/rendering/crossing';
 import { FOLLOW_KEYS } from '@engine/camera/camera';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -7,7 +8,6 @@ import { AudioEngine } from '@engine/audio/audio';
 import { DeviceInput } from '@engine/input/devices';
 import { Btn, InputLatch, makeInput, neutralInput } from '@engine/input/input';
 import { Assets } from '@engine/rendering/assets';
-import { Coverage, type Sitter, type Take } from '@engine/rendering/coverage';
 import { AutoQuality, QUALITY, QualityId } from '@engine/rendering/quality';
 import { WorldRenderer } from '@engine/rendering/world-renderer';
 import { Game } from '@gameplay/game';
@@ -134,21 +134,8 @@ export class Session {
   /** The painterly layer goes on once a scene is really drawn, and comes off before the next one is built. */
   private paint(dt: number) {
     const w = this.world!, g = this.game, q = ui().quality, menu = ui().screen === 'title' || ui().screen === 'slots', key = `${g.sceneId}:${g.sceneVersion}:${q}:${menu}`; this.artTime += dt; if (this.artFor === key || !w.ready || this.artBusy) { this.art?.update(this.artTime); return; }
-    if (q === 'probe' || this.query.has('plain') || !(g.sceneId.startsWith('k-') || ['village', 'field'].includes(g.sceneId))) { this.artFor = key; return; } this.artBusy = true; const level = q === 'low' ? 'low' : 'high';
-    void (g.sceneId.startsWith('k-') ? import('../../../packages/papa-art/karwal.js').then((m) => m.mountKarwal) : import('../../../packages/papa-art/art.js').then((m) => m.mountArt)).then((mount) => { this.artBusy = false; if (this.world !== w || this.game !== g || !w.ready || key !== `${g.sceneId}:${g.sceneVersion}:${ui().quality}:${menu}`) return; this.art?.dispose(); this.art = null; this.artFor = key; this.art = mount(w, g, level, null, OFF(this.query)); }).catch((e: unknown) => { this.artBusy = false; this.artFor = key; console.warn('The scene keeps its plain finish', e); });
-  }
-  // ------------------------------------------------------------ conversations
-  private readonly coverage = new Coverage();
-  /** The picture while two people talk in Karwal. Null leaves the player's own camera in place: nobody to look at, or no clear view of them. */
-  private film(dt: number): Take | null {
-    const g = this.game, w = this.world!, l = g.dialogue.line, stage = g.sceneId.startsWith('k-') ? (g.actors.find((a) => a.type === 'stage') as Stage | null) : null;
-    if (!l || !stage || !w.ready || stage.mode || this.query.has('nofilm')) { this.coverage.reset(); return null; }
-    const me = g.player as unknown as Actor, cast = [me, ...Object.values(stage.folk)] as Actor[], sit = (a: Actor | null | undefined): Sitter | null => { const eyes = a && !a.view?.hidden ? w.views.eyes(a.id) : null; return eyes ? { id: a!.id, eyes, yaw: g.dialogue.speaker && (a === me || a === g.dialogue.speaker) ? Math.atan2((a === me ? g.dialogue.speaker : me).pos.x - a!.pos.x, (a === me ? g.dialogue.speaker : me).pos.z - a!.pos.z) : a!.yaw } : null; };
-    const said = cast.filter((a) => a.view?.model === 'cast/' + l.face && !a.view.hidden).sort((a, b) => Math.hypot(a.pos.x - me.pos.x, a.pos.z - me.pos.z) - Math.hypot(b.pos.x - me.pos.x, b.pos.z - me.pos.z)), speaker = sit(said.includes(me) ? me : said[0]) ?? /* a voice on the telephone: stay on the one who hears it */ (l.face && g.scene.indoor ? sit(me) : null); if (!speaker || !l.face) return null;
-    const near = cast.filter((a) => a.id !== speaker.id && Math.hypot(a.pos.x - me.pos.x, a.pos.z - me.pos.z) < 420).map(sit).filter((q): q is Sitter => !!q), to = speaker.id === me.id ? g.dialogue.speaker?.id : me.id; const d = (q: Sitter) => Math.hypot(q.eyes.x - speaker.eyes.x, q.eyes.z - speaker.eyes.z);
-    const other = g.dialogue.faces.filter((f) => f !== l.face).flatMap((f) => cast.filter((a) => a.view?.model === 'cast/' + f).map((a) => a.id)); const listener = near.find((q) => q.id === to) ?? near.find((q) => other.includes(q.id)) ?? near.filter((q) => d(q) < 260).sort((a, b) => d(a) - d(b))[0] ?? null; if (listener && d(listener) > 420) return null;
-    const bulk = [...g.actors.all()].filter((a) => !!a.view?.model.startsWith('creature/') && !a.view.hidden).map((a) => ({ x: a.pos.x, y: a.pos.y + 62, z: a.pos.z, r: 46 })); for (const [k, q] of g.scene.repeats ?? []) if (/motorcycle|tractor|buffalo|^cot|toka/.test(k)) for (const i of q.list) if (Math.hypot(i.x - speaker.eyes.x, i.z - speaker.eyes.z) < 260) bulk.push({ x: i.x, y: i.y + (/tractor|buffalo$/.test(k) ? 62 : 38), z: i.z, r: /tractor|buffalo/.test(k) ? 58 : 38 });
-    return this.coverage.frame({ speaker, listener, bulk, others: near.filter((q) => q !== listener), from: g.camera.view(this.alpha).eye, line: l, mood: l.mood, aspect: w.camera.aspect, calm: ui().settings.calm, ground: (x, z) => g.scene.height(x, z), blocked: (a, b) => g.col.ray(a, b, undefined, 'film')?.dist ?? Infinity }, dt);
+    if (q === 'probe' || this.query.has('plain') || !(inAlbum(g) || ['village', 'field'].includes(g.sceneId))) { this.artFor = key; return; } this.artBusy = true; const level = q === 'low' ? 'low' : 'high';
+    void (inAlbum(g) ? import('../../../packages/papa-art/karwal.js').then((m) => m.mountKarwal) : import('../../../packages/papa-art/art.js').then((m) => m.mountArt)).then((mount) => { this.artBusy = false; if (this.world !== w || this.game !== g || !w.ready || key !== `${g.sceneId}:${g.sceneVersion}:${ui().quality}:${menu}`) return; this.art?.dispose(); this.art = null; this.artFor = key; this.art = mount(w, g, level, null, OFF(this.query)); }).catch((e: unknown) => { this.artBusy = false; this.artFor = key; console.warn('The scene keeps its plain finish', e); });
   }
   // ------------------------------------------------------------ frame
   frame(dt: number) {
@@ -158,7 +145,7 @@ export class Session {
     // Menu input has its own listeners. Starting a journey resets the veil before the cover lifts.
     if (menu && w.ready && this.veil === 0 && this.artFor && !this.shot && !ui().debug) return;
     const real = dt; dt = Math.min(dt, 0.25); this.frames++; this.frameMs += (real * 1000 - this.frameMs) * 0.08; this.worst = Math.max(this.worst * 0.985, real * 1000); this.fps = 1000 / this.frameMs;
-    this.input?.poll(dt); g.camera.calm = ui().settings.calm; g.camera.follow = this.input?.lastDevice === 'pad' ? 1 : FOLLOW_KEYS; if (w.canStep || !live) this.alpha = g.frame(dt, live ? () => { const i = this.hands(); if (i.pressed & Btn.Recenter) this.whistled = true; return i; } : neutralInput); const talk = live && !menu ? this.film(dt) : null; w.view = this.shot ?? (menu ? this.menuShot : talk ? () => talk : null); w.near = talk ? 1 : 0; for (const e of g.events.drain()) this.event(e as never, menu, w);
+    this.input?.poll(dt); g.camera.calm = ui().settings.calm; g.camera.follow = this.input?.lastDevice === 'pad' ? 1 : FOLLOW_KEYS; if (w.canStep || !live) this.alpha = g.frame(dt, live ? () => { const i = this.hands(); if (i.pressed & Btn.Recenter) this.whistled = true; return i; } : neutralInput); w.view = this.shot ?? (menu ? this.menuShot : null); for (const e of g.events.drain()) this.event(e as never, menu, w);
     this.paint(dt); w.render(g, this.alpha, dt, live && w.ready ? { x: this.latch.pendingLook.x + this.touch.pendingLook.x, y: this.latch.pendingLook.y + this.touch.pendingLook.y } : { x: 0, y: 0 }, menu); if (this.photo) this.develop();
     if (w.warmup.phase === 'failed') { ui().set({ screen: 'error', error: w.warmup.error }); return; }
     const told = !!this.game.save.papa && !menu, status = told && w.warmup.phase === 'assets' ? `On the way. ${this.assets.loaded} of ${this.assets.pending}` : told && w.warmup.phase === 'frames' ? 'Nearly there.' : w.warmup.phase === 'assets' ? `Loading scene assets (${this.assets.loaded}/${this.assets.pending} requests settled)` : w.warmup.phase === 'frames' ? 'Preparing the first frames…' : menu && this.assets.loaded < this.assets.pending ? 'The village is gathering…' : '';

@@ -1,9 +1,8 @@
 """People of PAPA - The Last Light of Karwal. Invented characters: nobody here is modelled on a photograph.
-Same sculptor and skeleton as cast.py, finished by fine.py. The original cast's files are never written here. `python karwal_cast.py [id ...]` rebuilds, then `node tools/pack-models.mjs`."""
+Same sculptor and skeleton as cast.py. `python karwal_cast.py [id ...]` rebuilds, then `node tools/pack-models.mjs`."""
 import sys, os, subprocess
 from concurrent.futures import ThreadPoolExecutor
 from cast import *
-from fine import Fine
 JUTTI = dict(kind='dress', col='#7a3f22'); CHAPPAL = dict(kind='sandal', col='#5a3a26'); SCHOOL = dict(kind='sneaker', col='#1d1c20', acc='#1d1c20', sole='#e8e4da')
 def kurta(c, **k): return dict(KURTA, c=c, po=dict(dict(placket=1, btn='#d8cdb4', prange=(1.0, 1.44)), **k.pop('po', {})), **k)
 def pyjama(c, e=.034): return dict(c=c, ease=e, taper=.016)
@@ -14,7 +13,7 @@ WOMAN = dict(fem=True, brow=.85, lash=.8)
 CAST2 = {
  # --- Papa through the years (the elder is cast.py's orange-turban-elder)
  'papa-boy': dict(H=1.30, girth=.80, sw=.155, head=1.08, young=.75, legr=.95, skin='#a8714e', hair='#17110f', headgear='turban_round', gearcol='#22407a', undercol='#22407a', brow=.95, eye=1.10, lidopen=1.10, jaw=.86, nw=.86, nl=-.003, cheek=.6, smile=.6, lash=.5, top=dict(c='#8fb2d6', ease=.018, sr=.026, hem=.84, collar='shirt', gap=.16, neck='v', vy=1.41, sleeve=.62, po=dict(placket=1)), bottom=dict(c='#8a7a58', ease=.026, taper=.010), shoes=SCHOOL),
- 'papa-young': dict(H=1.76, girth=.98, sw=.198, skin='#a36c4a', hair='#120e0d', headgear='turban_soft', gearcol='#a5282c', beard='short', brow=1.35, nw=1.1, smile=.4, top=kurta('#ddd0b4'), bottom=pyjama('#d8ccb2'), shoes=JUTTI),
+ 'papa-young': dict(H=1.76, girth=.98, sw=.198, skin='#a36c4a', hair='#120e0d', headgear='turban_soft', gearcol='#a5282c', beard='short', brow=1.35, nw=1.1, smile=.4, top=kurta('#efe9da'), bottom=pyjama('#efe9da'), shoes=JUTTI),
  'papa-cab': dict(H=1.75, girth=1.05, belly=.18, skin='#9e694a', hair='#171210', headgear='turban_soft', gearcol='#23325c', beard='full', brow=1.45, age=.35, nw=1.15, smile=.2, top=dict(c='#c8c2b2', pat='plaid', ease=.016, hem=.88, collar='shirt', gap=.22, neck='v', vy=1.40, po=dict(c2='#6e7f8e', placket=1)), jacket=dict(c='#5b3a26', ease=.040, sr=.038, hem=.82, collar='shirt', gap=.50, collarcol='#4a2f1f', open=([.8, .95, 1.3, 1.5], [.012, .006, .012, .055]), rough=.55, fold=1.4), bottom=dict(c='#3a4152', pat='denim', ease=.018), shoes=dict(kind='dress', col='#2a1d15')),
  # --- family
  'sis-girl': dict(WOMAN, H=1.46, girth=.86, sw=.150, head=1.05, young=.45, skin='#ab7551', hair='#15100e', hairstyle='tied', eye=1.08, lidopen=1.08, jaw=.90, smile=.6, top=dict(c='#c8452f', pat='embroid', ease=.018, sr=.024, hem=.52, slit=.74, collar='crew', po=dict(c2='#e8b23c', amt=.35, edge=.9)), jacket=cardigan('#2f5b52'), bottom=dict(c='#e6b13e', ease=.040, taper=.024), shoes=CHAPPAL),
@@ -36,13 +35,9 @@ CAST2 = {
  'rival': dict(H=1.84, girth=1.30, sw=.222, belly=.25, skin='#7d4f34', hair='#100c0b', hairstyle='buzz', beard='moustache', brow=1.4, jaw=1.10, nw=1.18, smile=.05, top=dict(c='#2f3f66', ease=.004, sleeve=-1, sr=.004, hem=.90, neck='v', vy=1.30, fold=.3), bottom=dict(c='#2f3f66', ease=.012, taper=.004, end=.42), shoes=dict(kind='none')),
  'challenger': dict(H=1.74, girth=1.16, sw=.206, belly=.06, skin='#a87350', hair='#17110f', hairstyle='buzz', beard='moustache', brow=1.05, jaw=.98, nw=1.02, smile=.75, top=dict(c='#d9b64c', ease=.004, sleeve=-1, sr=.004, hem=.90, neck='v', vy=1.30, fold=.3), bottom=dict(c='#2f6b4f', ease=.012, taper=.004, end=.42), shoes=dict(kind='none')),
 }
-# Papa in Karwal: the elder of cast.py, measured the same so his dastar, beard and shawl sit as they did. The Cove keeps its own copy.
-CAST2['papa-elder'] = CAST['orange-turban-elder']
-# Who wears a wound dastar in the game (CLOTH in packages/papa-art/karwal.js), and whose hair is plaited.
-WOUND = {'papa-elder', 'papa-boy', 'papa-young', 'papa-cab', 'kid-patka', 'bapu', 'farmer', 'shopkeeper', 'granthi', 'masterji', 'pehlwan'}; BRAID = {'sis-girl': '#c8452f', 'kid-red': '#e6b13e'}
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); ids = sys.argv[1:] or list(CAST2)
     if len(ids) > 1:
         def one(i): r = subprocess.run([sys.executable, os.path.abspath(__file__), i], capture_output=True, text=True); print(('ok ' if not r.returncode else 'FAILED ')+i+' '+(r.stderr[-400:] if r.returncode else ''), flush=True)
         with ThreadPoolExecutor(2) as ex: list(ex.map(one, ids))
-    else: Fine(wound=ids[0] in WOUND, braid=BRAID.get(ids[0]), **CAST2[ids[0]]).save(f'{OUT}/{ids[0]}.glb')
+    else: Person(**CAST2[ids[0]]).save(f'{OUT}/{ids[0]}.glb')

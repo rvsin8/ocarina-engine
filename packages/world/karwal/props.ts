@@ -10,7 +10,6 @@ export function charpai(b: SceneBuilder, x: number, z: number, yaw: number, y = 
     if (solid) b.solid([[-32, 0, -17], [32, 0, -17], [32, 0, 17], [-32, 0, 17], [-32, 17, -17], [32, 17, -17], [32, 17, 17], [-32, 17, 17]].map(([px, py, pz]) => ({ x: px, y: py, z: pz })), [[4, 6, 5], [4, 7, 6], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]], { mat: 'cloth', noLedge: true });
   });
 }
-export function handpump(b: SceneBuilder, x: number, z: number, yaw: number) { b.at(x, 0, z, yaw, () => { b.cyl(0, 0, 0, 34, 34, 3, { mat: 'plaster', tint: '#b8ab92', seg: 20, solid: false }); b.lathe(0, 3, 0, [[5, 0], [4, 4], [4, 34], [6, 36], [6, 44], [3, 48]], { mat: 'metal', tint: '#3f6b63', seg: 10 }); b.cyl(0, 36 - 16 / 2, 8, 2.4, 2.2, 16, { mat: 'metal', tint: '#3f6b63', pitch: Math.PI / 2 + 0.3, seg: 8, solid: false }); b.box(0, 46, -12, 3, 3, 40, { mat: 'metal', tint: '#6b5a48', pitch: -0.35, bevel: 1, solid: false }); }); }
 export function matka(b: SceneBuilder, x: number, z: number, s = 1, y = 0) { b.lathe(x, y, z, [[5 * s, 0], [12 * s, 6 * s], [13.5 * s, 13 * s], [9 * s, 20 * s], [5.4 * s, 23 * s], [7.4 * s, 26 * s]], { mat: 'dirt', tint: '#c06a3e', seg: 16 }); }
 export function sitLedge(b: SceneBuilder, x: number, z: number, r: number, y = 0) { b.lathe(x, y, z, [[r + 5, 0], [r + 5, 13], [r + 3, 16]], { mat: 'brick', tint: '#a8674b', seg: 18, uv: 40 }); }
 /** Dung cakes stacked to dry, the way every lane has them. */

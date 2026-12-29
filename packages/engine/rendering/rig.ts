@@ -29,8 +29,31 @@ export class Rig {
   socket(n: string): THREE.Group {
     let g = this.sockets.get(n); if (g) return g; g = new THREE.Group(); const i = this.def.index[n], f = i === undefined ? null : this.fix[i]; if (f) g.quaternion.set(f.inv[0], f.inv[1], f.inv[2], f.inv[3]); (this.bone(n) ?? this.root).add(g); this.sockets.set(n, g); return g;
   }
+  /** Layer an authored turn, in the parent space. */
+  add(name: string, pitch: number, yaw: number, roll: number) {
+    this.bone(name)?.quaternion.premultiply(E(pitch,yaw,roll));
+  }
+  /** Angles in the animation library's unbound arm convention (degrees). */
+  arm(side: 'L' | 'R', mix: number, pitch: number, elbow: number, spread: number, twist: number, fingers: number) {
+    const g = side === 'L' ? 1 : -1;
+    const fix = this.fix[this.def.index['arm'+side]];
+    if (!fix) return;
+    bind.fromArray(fix.q);
+    unbind.fromArray(fix.inv);
+    this.bone('arm'+side)?.quaternion.slerp(E(pitch*D,twist*g*D,spread*g*D).multiply(bind),mix);
+    this.bone('fore'+side)?.quaternion.slerp(E(elbow*D,0,0).premultiply(unbind).multiply(bind),mix);
+    this.bone('hand'+side)?.quaternion.slerp(E(0,0,0),mix);
+    this.curl(side,-fingers,mix);
+  }
+  /** Fingers curl across the palm, about an axis running from the
+   * little knuckle to the index knuckle. Scale the grip with the hand. */
+  curl(side: 'L' | 'R', degrees:number, mix=1) {
+    const knuckle=this.bone('fing'+side);
+    knuckle?.quaternion.slerp(E(0,0,(side==='L'?-1:1)*D*degrees),mix);
+    return knuckle?.position.length() ?? .085;
+  }
   /** Write the blend of two simulated poses, then layer presentation-only motion on top. */
-  apply(a: Pose, b: Pose, t: number, o: { lookYaw?: number; lookPitch?: number; leanPitch?: number; leanRoll?: number; blink?: number; sway?: number; /** Seconds, offset for each person, so no two breathe together. */ life?: number; /** 0 to 1: standing with nothing to do. */ rest?: number; /** 0 to 1: talking with nothing in the hands. */ hands?: number } = {}) {
+  apply(a: Pose, b: Pose, t: number, o: { lookYaw?: number; lookPitch?: number; leanPitch?: number; leanRoll?: number; blink?: number; sway?: number } = {}) {
     const hips = this.bones[0]!, k = this.legScale;
     hips.position.set(this.hipRest.x + (a[0] + (b[0] - a[0]) * t) * k, this.hipRest.y + (a[1] + (b[1] - a[1]) * t) * k, this.hipRest.z + (a[2] + (b[2] - a[2]) * t) * k);
     const q = this.q, r = this.r;
@@ -44,13 +67,6 @@ export class Rig {
     }
     if (o.lookYaw || o.lookPitch) { for (const [n, m] of [['neck', 0.35], ['head', 0.55], ['chest', 0.1]] as const) { const b2 = this.bone(n); if (b2) b2.quaternion.premultiply(E(o.lookPitch! * m, o.lookYaw! * m, 0)); } }
     if (o.leanPitch || o.leanRoll) this.bone('spine')?.quaternion.premultiply(E(o.leanPitch ?? 0, 0, o.leanRoll ?? 0));
-    // Breath, a shifting weight and a hand that helps the words. Laid over whatever the clip is doing; the simulation never sees it.
-    if (o.life !== undefined && this.def === HUMANOID) {
-      const t2 = o.life, b2 = Math.sin(t2 * 1.75), slow = Math.sin(t2 * 0.43) * 0.6 + Math.sin(t2 * 0.71 + 1.3) * 0.4, st = o.rest ?? 0, add = (n: string, x: number, y: number, z: number) => this.bone(n)?.quaternion.premultiply(E(x, y, z));
-      add('chest', -0.013 * b2, 0.030 * slow * st, 0.010 * slow * st); add('spine', 0.006 * b2, 0.020 * slow * st, 0.024 * slow * st); add('head', 0.010 * b2 + 0.020 * Math.sin(t2 * 0.9 + 2) * st, 0.045 * Math.sin(t2 * 0.57 + 0.7) * st, -0.028 * slow * st);
-      for (const [n, g] of [['armL', 1], ['armR', -1]] as const) add(n, 0.018 * Math.sin(t2 * 1.75 + 0.8) * st, 0, g * (0.012 * b2 + 0.014 * slow * g * st));
-      const h = o.hands ?? 0; if (h > 0.01) { const beat = Math.sin(t2 * 3.1) * 0.6 + Math.sin(t2 * 5.3 + 1) * 0.4, turn = 0.5 + 0.5 * Math.sin(t2 * 0.62), right = h * (0.45 + 0.55 * turn), left = h * (1 - turn) * 0.7; add('armR', (-0.34 + 0.08 * beat) * right, 0, -0.10 * right); add('foreR', (-0.92 + 0.22 * beat) * right, 0, 0); add('handR', -0.25 * right + 0.16 * beat * right, 0.5 * right, 0); add('armL', (-0.26 - 0.07 * beat) * left, 0, 0.08 * left); add('foreL', (-0.72 - 0.18 * beat) * left, 0, 0); add('handL', -0.2 * left, -0.4 * left, 0); }
-    }
     if (this.extra.lids) this.extra.lids.rotation.x = (o.blink ?? 0) * 0.95;
     if (this.extra.skirtF) this.drape(o.sway ?? 0);
     if (this.extra.hairB) this.extra.hairB.rotation.x = -0.05 - (o.sway ?? 0) * 0.35;
@@ -58,11 +74,11 @@ export class Rig {
   private leg = new THREE.Vector3();
   /** Long garments: four panels follow whichever thigh pushes them. */
   private drape(sway: number) {
-    let f = 0, bk = 0, l = 0, r = 0; const own = { L: 0, R: 0 };
-    for (const n of ['L', 'R'] as const) { const b = this.bone('leg' + n)!; const v = this.leg.set(0, -1, 0).applyQuaternion(b.quaternion); const p = Math.atan2(v.z, -v.y), s = Math.atan2(v.x, Math.hypot(v.y, v.z)); own[n] = p; f = Math.max(f, p); bk = Math.min(bk, p); if (n === 'L') l = Math.max(l, s); else r = Math.min(r, s); }
-    // The cloth goes nearly as far as the thigh behind it. When it lagged further, the leg came through it at every stride.
-    this.extra.skirtF.rotation.x = -f * 0.95; this.extra.skirtB.rotation.x = -bk * 0.97 + sway * 0.12; this.extra.skirtL.rotation.set(-(own.L * 0.62 + (f + bk) * 0.1), 0, l * 0.8 + 0.03); this.extra.skirtR.rotation.set(-(own.R * 0.62 + (f + bk) * 0.1), 0, r * 0.8 - 0.03);
+    let f = 0, bk = 0, l = 0, r = 0;
+    for (const n of ['L', 'R'] as const) { const b = this.bone('leg' + n)!; const v = this.leg.set(0, -1, 0).applyQuaternion(b.quaternion); const p = Math.atan2(v.z, -v.y), s = Math.atan2(v.x, Math.hypot(v.y, v.z)); f = Math.max(f, p); bk = Math.min(bk, p); if (n === 'L') l = Math.max(l, s); else r = Math.min(r, s); }
+    this.extra.skirtF.rotation.x = -f * 0.72; this.extra.skirtB.rotation.x = -bk * 0.72 + sway * 0.25; this.extra.skirtL.rotation.set(-(f + bk) * 0.3, 0, l * 0.8 + 0.02); this.extra.skirtR.rotation.set(-(f + bk) * 0.3, 0, r * 0.8 - 0.02);
   }
 }
+const bind = new THREE.Quaternion(), unbind = new THREE.Quaternion();
 const e = new THREE.Euler(), qq = new THREE.Quaternion();
 const E = (x: number, y: number, z: number) => qq.setFromEuler(e.set(x, y, z, 'YXZ'));

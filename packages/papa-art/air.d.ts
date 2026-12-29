@@ -9,7 +9,7 @@ interface AtmosphereSource {
   camera: { calm: boolean };
 }
 
-export function winterAir(scene: Scene, game: AtmosphereSource, high: boolean): {
+export function winterAir(scene: Scene, game: AtmosphereSource, high: boolean, hasWater?: boolean): {
   update(seconds: number): void;
   dispose(): void;
 };

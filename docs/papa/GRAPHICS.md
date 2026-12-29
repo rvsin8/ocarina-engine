@@ -63,35 +63,17 @@ and at medium and above by inverting the tone curve, mixing, and going back. The
 
 **In range** (`post.ts`). Saturated red went out of range between two grading steps and came back as black patches. A clamp between them fixes it. This fault was in the engine before this branch.
 
-**The same material in the next chapter** (`extend` in `shade.js`). three.js keeps every program a material has used, but only one table of what they read. After the canal, walls in Chapters 5, 7 and 8 looked for their brick in a table that never had it and were drawn bare. Each new place now writes into every table the material has. This affected anyone who played straight through, and never showed when a chapter was opened by itself.
-
-**Ground people have walked on** (`ground.js`). When a place opens, every upright face that stands on the ground is drawn into a small map, and each cell is given its distance `d` to the nearest one. The earth shader reads it to darken and dirty the strip along a wall, `1 - .34 exp(-d / 7.5)` at the foot and a softer band out to about a metre, and to let straw gather there. Grit, stones and straw come from one tile painted at start-up; the same tile, read wide and blurred, gives clods and packed patches. It replaces noise the ground used to work out for each pixel. The stock shader also read grass, sand and rock everywhere and then gave them no weight on bare earth; they are read only where they show. Village scenes come out cheaper than before the detail was added.
-
-**Which way a wall faces** (`findFace` in `masonry.js`). Brick is laid from the world position along the wall, so the wall's direction has to be exact. It was taken from neighbouring pixels, whose rounding error is multiplied by the distance from the origin. Three hundred metres out, close brick broke up into speckle. The shape's own normal is used now wherever the two agree.
-
-**Conversations** (`coverage.ts`). While someone speaks in Karwal the picture leaves the player's camera and frames the speaker: over the listener's shoulder first, then closer, always from the same side of the two of them. Ten to twelve positions are tried in order. One is refused if a wall, an animal, a vehicle or another head is in the way, and if none is clear the player's own camera stays. The simulated camera runs on underneath, so steering, saves and recorded replays are the same with it or without. `?nofilm` turns it off. "Calmer camera" removes its slow drift.
-
-**A lamp that lights** (`LightPool`). The lantern in someone's hand takes one of the scene's pooled lights along, so the number of lights, and the cost of a pixel, does not change.
-
 ## Shape and motion
 
-**Dastar** (`dastar.js`). Seven wraps, each low over one ear and high over the other, alternating, so they cross at the brow and the nape. Only the part of each wrap that shows is modelled. One mesh serves eleven characters, two of them boys, scaled from the head joint and the eyelid joint.
+**Dastar** (`dastar.js`). Seven wraps, each low over one ear and high over the other, alternating, so they cross at the brow and the nape. Only the part of each wrap that shows is modelled. One mesh serves nine characters, scaled from the head joint and the eyelid joint.
 
 **Faces without new assets** (`face.ts`). Every head was sculpted to the same proportions, so brows, mouth and jaw can be found from two joints. The vertex shader moves them before skinning. A mood is four numbers: brow height, brow slant, mouth corners, resting lids. No morph target is stored, so a new villager gets all seven moods for nothing.
-
-**A finer finish for Karwal's people** (`tools/sculpt/fine.py`). Same sculptor, skeleton and texture size as the original cast, spent differently. Each part gets its share of the texture sheet by how closely it is looked at: a face now has about twice the texels across that it had, taken from hems and hidden skin. A triangle buried more than 12 mm inside another garment is left out of the model, which removes 2,600 to 8,200 per person and keeps the total near what it was. Cloth is displaced by pleats below the waist, pulls from the armpit and gathers at elbow and wrist, and the same height darkens the folds in the texture. Trousers are cut to stay inside a kurta, and what is worn under a jacket stays under it.
-
-**How other people take light** (`people` in `skin.js`). The sculptor gives skin, hair, cloth and eyes different roughness, so one texture read tells them apart. An earlier version cleaned gold flecks out of black hair by looking at nearby texels. On the sheet a face can lie beside hair, and faces were left with dark smudges. It now touches hair only.
-
-**Long clothes** (`drape` in `rig.ts`). Four panels turn with the thighs. They used to go 72% as far as the leg behind them, and the leg came through the cloth on every stride. They now go 95 to 97%.
-
-**Breath and hands** (`apply` in `rig.ts`). Breathing, a slow shift of weight and a hand that moves while someone speaks are laid over whatever the clip is doing. The simulation never sees them.
 
 **People at a distance** (`detail.js`, `covered.js`). Coarser versions are extra index ranges over the same vertices. Skinning, texture and tone do not change when one takes over. Nobody outside the view is drawn, and nobody outside the sun's box casts a shadow.
 
 The reducer minimises error in outline, texture position and surface direction together, so clothing keeps its panels. Every body also has a hidden surface under its clothes. A triangle counts as covered when a ray along its normal, and four more leaning about 42° from it, all meet the *back* of another surface within 8% of the figure's height. Meeting a front face is only an arm beside a chest. The two coarsest versions drop a triangle when all three of its corners touch nothing but covered triangles. Reducing first and dropping second matters: the other way round leaves ragged edges, and wrong surface was 8.9% instead of 0.9% on a 20-person sample. `tools/papa/coarse.ts` does this once and ships the result.
 
-**Repeated things** (`SceneBuilder.repeat`, `street.ts`). Parked cars, stoops, fire escapes and hydrants are one shape each, drawn many times in one call. The cab, the cars that move, their wheels and the inside of the cab are sculpted (`tools/sculpt/city_props.py`), with paint kept as its own piece so one body can be any colour.
+**Repeated things** (`SceneBuilder.repeat`, `street.ts`). Parked cars, stoops, fire escapes and hydrants are one shape each, drawn many times in one call.
 
 **New York fronts** (`fronts.ts`, `tools/papa/fronts.py`). Every window, door, shop and cornice in the city is a piece of one painted sheet, so a whole block of fronts is one draw. A second, half-size sheet holds only what gives off light. The fronts, the kerb and the buildings each draw from their own random sequence, so redressing one never moves another.
 
@@ -105,3 +87,16 @@ The reducer minimises error in outline, texture position and surface direction t
 
 The numbers are in [EVALUATION.md](EVALUATION.md). In short: on a software renderer the layer is not slower than the plain finish, and no single part's cost or saving stands clear of the noise.
 **The cost on a real graphics card is unknown.** The perceptual benefit has been judged by eye from matched pictures and not by a study.
+
+## The rooftop and the horizon
+
+The opening illustration lives in `public/karwal.webp`. The title, bilingual typography, menu and floating sparks are separate HTML elements. The browser stops drawing the covered 3D scene after warmup and returns to it for Journeys. The illustration is an interpretation of the story. The chapter opening uses the playable village.
+
+The sunset setting in `environment.ts` warms the underside of the clouds toward the sun. The first and last bands of trees in `horizon.js` share one generated texture. They represent distant shelter belts beyond the playable fields. The flock uses one mesh, with wingbeats calculated in the vertex shader. The bonfire uses the existing flame sheets and particle pool.
+
+The cab scene has one cloud of snow points wrapped around the viewer in world space. Calmer motion hides the snow and pauses the flock. Use `&off=horizon,sparrows` in the village or `&off=snow` in the city for comparison. The timings above predate these additions.
+
+| Karwal, on the way to the first gate | New York, the first fare |
+|---|---|
+| ![Strings of bulbs over the children in the lane](../evidence/papa/first-gate.jpg) | ![The cab at night in a flurry of snow](../evidence/papa/winter-cab.jpg) |
+| Low graphics, `?papa=1.1&q=low` | High graphics, `?papa=6&q=high` |
