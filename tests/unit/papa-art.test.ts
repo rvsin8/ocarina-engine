@@ -14,12 +14,29 @@ import { BRIDGE, bridgeLocal, canalAgrees, onBridge } from '../../packages/papa-
 import { growTree, type TreeSpecies } from '../../packages/papa-art/trees.js';
 import { bridge } from '../../packages/papa-art/bridge.js';
 import { litterRelief } from '../../packages/papa-art/ground.js';
+import { coatWeights } from '../../packages/papa-art/spectators.js';
 import { lantern } from '../../packages/papa-art/light.js';
 import { contactShade } from '../../packages/papa-art/fields.js';
 
 beforeAll(init);
 const species: TreeSpecies[] = ['tahli','neem','kikar','safeda','bohr','kachnar','khajoor','plane'];
 describe('opt-in Karwal authored art', () => {
+  it('dyes a ringside sweater without colouring skin, hair, turbans, eyes or hems', () => {
+    const mesh = new THREE.BufferGeometry();
+    // Several regions at the same height, plus two vertices at the bounds.
+    const tags = [6, 5, 1, 2, 3, 4, 5, 5, 3];
+    for (const [offset, scale] of [[0, 1], [.59, .59]]) {
+      const points = [-1, -.5, .3, .3, .3, .3, .3, .3, 1].flatMap(y => [0, offset + y * scale, 0]);
+      mesh.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+      mesh.setAttribute('uv1', new THREE.Float32BufferAttribute(tags.flatMap((n,i) => [n/16, i === 7 ? .19 : 0]), 2));
+      mesh.computeBoundingBox();
+      const mask = coatWeights(mesh);
+      expect(tags.map((_, i) => mask.getX(i))).toEqual([0,0,0,0,0,0,1,0,0]);
+    }
+    mesh.deleteAttribute('uv1');
+    expect(coatWeights(mesh).array.every((w: number) => w === 0)).toBe(true);
+    mesh.dispose();
+  });
   it('starts the shaft of light at the moving flame without changing where the child aims', () => {
     const original = new THREE.Vector3(0,40,0), target = new THREE.Vector3(188,55,-67);
     const ray = target.clone().sub(original);
