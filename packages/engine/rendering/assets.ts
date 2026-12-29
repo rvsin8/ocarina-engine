@@ -20,8 +20,21 @@ export class Assets {
     let p = this.models.get(id); if (p) return p; this.pending++;
     p = Promise.all([this.gltf.loadAsync(this.resolve(`models/${id}.glb`)), this.far(id)]).then(([g, far]) => {
       const shapes: THREE.BufferGeometry[] = []; g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) shapes.push((o as THREE.Mesh).geometry); }); if (far && shapes.length === 1 && shapes[0]!.index) { const s = shapes[0]!; s.userData.coarse = readCoarse(far, s.index!, s.attributes.position!.count, MeshoptDecoder); }
-      const people = id.startsWith('cast/'); g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const s = m.material as THREE.MeshStandardMaterial; for (const t of [s.map, s.normalMap, s.roughnessMap]) if (t) t.anisotropy = this.aniso; s.envMapIntensity = people ? 0.55 : 0.9; m.castShadow = m.receiveShadow = true; });
-      const e = (g.parser.json.extras ?? g.parser.json.asset?.extras ?? {}) as Record<string, unknown>, out = { scene: g.scene, height: (e.height as number) ?? 1.7, extras: e, face: people ? findFace(g.scene) : null }; this.loaded++; this.done.set(id, out); return out;
+      const people = id.startsWith('cast/');
+      const e = (g.parser.json.extras ?? g.parser.json.asset?.extras ?? {}) as Record<string, unknown>;
+      g.scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        const s = m.material as THREE.MeshStandardMaterial;
+        // Narrow strips on the family's atlas can collapse to a single UV
+        // in profile. Keep trilinear mipmaps here. Anisotropic sampling of
+        // the collapsed gradient returns NaN on some drivers (fair portrait).
+        const aniso = e.family === true ? 1 : this.aniso;
+        for (const t of [s.map, s.normalMap, s.roughnessMap, s.metalnessMap]) if (t) t.anisotropy = aniso;
+        s.envMapIntensity = people ? 0.55 : 0.9;
+        m.castShadow = m.receiveShadow = true;
+      });
+      const out = { scene: g.scene, height: (e.height as number) ?? 1.7, extras: e, face: people ? findFace(g.scene) : null }; this.loaded++; this.done.set(id, out); return out;
     }).catch((cause: unknown) => {
       this.loaded++; this.failed.push(id); throw new Error(`Model ${id}: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
     }); this.models.set(id, p); return p;
