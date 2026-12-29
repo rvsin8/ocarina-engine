@@ -1,6 +1,6 @@
 # The Last Light visual pass
 
-PAPA runs at `/`. The title illustration, the eight-page reader and the album lead into the same journey. Dialogue uses the illustrated portraits with portraits from the 3D cast as a fallback. The 27 collectible prints are staged with the playable sets and characters.
+PAPA runs at `/`. The title illustration, the eight-page reader and the album lead into the same journey. The camera stays with the actors during dialogue. Subtitles give the speaker’s name and lines. The 27 collectible prints are staged with the playable sets and characters.
 
 ## The recurring shot
 

@@ -7,7 +7,14 @@ const follow = async (h, page, max = 90) => { for (let i = 0; i < max; i++) { co
 export default async (h) => {
   const { page, open, ready } = h; await open('?debug&q=probe'); await ready(); await h.frames(3); const front = await page.evaluate(() => document.querySelector('.front')?.innerText ?? ''); h.ok('the title is in both scripts', both(front)); h.ok('it says plainly that the family is invented', /invented/.test(front)); await h.shot('1-title');
   await h.click('begin'); let s = await h.until((q) => q.scene === 'k-lohri' && q.phase === 'play', 'the first chapter opens'); await h.frames(4); await h.shot('2-card');
-  h.ok('following the children leads to someone who speaks', await follow(h, page)); await h.keys([]); await h.frames(3); const line = await h.see('dialogue'); h.ok('people speak Punjabi, with English beneath', both(line), line?.slice(0, 80)); await h.shot('3-subtitles');
+  h.ok('following the children leads to someone who speaks', await follow(h, page)); await h.keys([]); await h.frames(3); const line = await h.see('dialogue'); h.ok('people speak Punjabi, with English beneath', both(line), line?.slice(0, 80));
+  const speaker = await page.getByTestId('dialogue').evaluate(line => {
+    const nodes = [line, ...line.querySelectorAll('*')];
+    return !line.querySelector('img, picture, svg, canvas') &&
+      nodes.every(el => !getComputedStyle(el).backgroundImage.includes('url('));
+  });
+  h.ok('the live cast speaks without a cut-in portrait', speaker);
+  await h.shot('3-subtitles');
   for (let i = 0; i < 160 && (s = await h.look()).talk; i++) await h.tap('e'); await h.until((q) => !q.talk && !q.busy, 'they finish'); const a = await h.frames(3); h.ok('there is something to do', both(await h.see('objective')) || (await h.see('objective'))?.length > 8, await h.see('objective'));
   await h.keys(['w']); await h.ticks(30); await h.keys([]); const b = await h.frames(3); h.ok('W walks', Math.hypot(b.x - a.x, b.z - a.z) > 40, `${Math.hypot(b.x - a.x, b.z - a.z).toFixed(0)} units`);
   await page.keyboard.press('Escape'); await page.waitForSelector('[data-testid="save"]', { timeout: 60000 }); await h.shot('4-letter'); const t0 = (await papa(page)).tick; await page.waitForTimeout(700); h.ok('the world waits while the letter is open', (await papa(page)).tick === t0); await h.click('save'); await page.waitForTimeout(400);

@@ -1,7 +1,7 @@
 /** The same four-by-three canal plate sits beside or between the live title and menu. */
 export function Karwal() {
   return <div className="karwal">
-    <img src="paintings/canal.webp" width="1448" height="1086" fetchPriority="high"
+    <img src="paintings/canal.svg" width="1800" height="1350" fetchPriority="high"
       alt="A boy in an orange turban faces a red bridge across the canal, between yellow fields." />
   </div>;
 }

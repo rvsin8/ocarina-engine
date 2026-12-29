@@ -4,9 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Etching } from './Cover';
 import { CHAPTER_NAMES } from '@web/lib/memories';
 
-/** A short, illustrated introduction that also works without a graphics context.
- * The eight painted plates are separate from the prints kept in a journey.
- * This reader never reads, unlocks or writes a save. */
+/** Eight photographs from the journey, readable without WebGL or a save. */
 const PAGES = [
   ['photo-boy', 'A boy in a blue turban beside a bicycle in the courtyard.',
     'Banto has kept this photograph in her trunk for forty years. In the light of the Lohri fire, the wheel seems to turn.',
@@ -39,18 +37,15 @@ export function Photographs({ close }: { close: () => void }) {
   const [id, alt, prose, pa, en] = PAGES[index];
   const [numeral, , title] = CHAPTER_NAMES[index];
   const last = index === PAGES.length - 1;
-  // Two sheets, four exposures apiece. Fetch the second before turning the page.
-  const source = index < 4 ? 'paintings/summer.webp' : 'paintings/winter.webp';
-  useEffect(() => {
-    if (index === 2) {
-      const sheet = new Image();
-      sheet.fetchPriority = 'low';
-      sheet.src = 'paintings/winter.webp';
-    }
-  }, [index]);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     panel.current?.scrollTo(0, 0);
+    const next = PAGES[index + 1];
+    if (next) {
+      const photo = new Image();
+      photo.fetchPriority = 'low';
+      photo.src = `memories/${next[0]}.webp`;
+    }
   }, [index]);
   return <div className="photographs" ref={panel} role="region" aria-label="Eight photographs"
     onKeyDown={(e) => {
@@ -63,8 +58,7 @@ export function Photographs({ close }: { close: () => void }) {
     <div className="spread">
       <figure key={id}>
         <div className="exposure">
-          <img src={source} alt={alt} width="1536" height="1024"
-            style={{ left: index % 2 ? '-101.5%' : '-.5%', top: index % 4 >= 2 ? '-101.5%' : '-.5%' }} />
+          <img src={`memories/${id}.webp`} alt={alt} width="600" height="400" />
         </div>
         <figcaption><span lang="pa">{pa}</span>{en}</figcaption>
       </figure>

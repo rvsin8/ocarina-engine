@@ -27,7 +27,7 @@ The optional painted layer can be removed for comparisons with `?plain`. Individ
 
 ## Opening a scene
 
-The entire 4∶3 canal illustration sits beside the title and menu in landscape, and between them in portrait. The lettering stays live in both orientations. The cover is opaque, so after the title view is ready the production menu can rest the renderer. The introduction uses two image sheets and can open without allocating a WebGL canvas.
+The entire 4∶3 canal illustration sits beside the title and menu in landscape, and between them in portrait. The lettering stays live in both orientations. The cover is opaque, so after the title view is ready the production menu can rest the renderer. The introduction reuses the album photographs and can open without allocating a WebGL canvas.
 
 The campaign creates its cast on its first simulation tick. During a scene change the renderer lets the stage run that tick behind the curtain, collects its model requests, then waits for the required assets and three drawn frames. This keeps the bicycle handoff and the entrance to the fair populated from the moment the player sees them. The title and save slots retain the lighter menu loading path.
 
@@ -90,9 +90,7 @@ The reducer minimises error in outline, texture position and surface direction t
 The numbers are in [EVALUATION.md](EVALUATION.md). In short: on a software renderer the layer is not slower than the plain finish, and no single part's cost or saving stands clear of the noise.
 **The cost on a real graphics card is unknown.** The perceptual benefit has been judged by eye from matched pictures and not by a study.
 
-## The rooftop and the horizon
-
-The [earlier rooftop study](../evidence/papa/rooftop.jpg) shows Papa and a child at sunset. The current title uses the canal illustration described above.
+## The horizon
 
 The sunset setting in `environment.ts` warms the underside of the clouds toward the sun. The first and last bands of trees in `horizon.js` share one generated texture. They represent distant shelter belts beyond the playable fields. The flock uses one mesh, with wingbeats calculated in the vertex shader. The bonfire uses the existing flame sheets and particle pool.
 

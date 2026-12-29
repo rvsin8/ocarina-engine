@@ -83,8 +83,7 @@ Chapter 5 is the lowest. Another reviewer gave the same 28 December footage 5.4,
 
 The layout changed between the two versions, so rule 2 is met by the same scripted player making the same choices, photographed at the same fraction of each chapter, and not by one set of recorded inputs. No matched clips of this version were filmed, so rule 3 is met for stills only.
 
-![Matched stills, all eight chapters](../evidence/papa/gate-stills.jpg)
-![Matched conversations](../evidence/papa/gate-conversations.jpg)
+The two comparison sheets contained the retired portrait artwork. They have been removed. These scores describe the build reviewed on 29 December.
 
 ### Performance
 

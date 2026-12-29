@@ -1,5 +1,4 @@
-/* The introduction sits on indigo bookcloth. One sheet holds four prints.
-   Trim half a percent on each edge so a neighbouring print never bleeds in. */
+/* One complete photograph per page, mounted on indigo bookcloth. */
 :root {
   --fibres: url('/paintings/fibre.svg');
   --airmail: repeating-linear-gradient(116deg, #92372e 0 18px, transparent 18px 29px, #344e70 29px 47px, transparent 47px 58px);
@@ -33,7 +32,7 @@
   to { opacity: 1; transform: none; }
 }
 .exposure { position: relative; overflow: hidden; aspect-ratio: 3/2; background: #172639; }
-.exposure img { position: absolute; display: block; width: 202%; height: 202%; max-width: none; }
+.exposure img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .spread figcaption { padding: 1.2em .3em .4em; font-size: clamp(1rem,1.4vw,1.35rem); line-height: 1.35; text-align: center; }
 .spread figcaption span { display: block; font-size: 1.35em; line-height: 1.42; margin-bottom: .24em; }
 .spread section { font-size: clamp(1.1rem, 1.66vw, 1.5rem); max-width: 38ch; }

@@ -24,7 +24,7 @@ export default async (h) => {
         const b = el.getBoundingClientRect();
         return b.right <= r.left + 1 || b.bottom <= r.top + 1 || b.top >= r.bottom - 1;
       });
-      return img.currentSrc.endsWith('/paintings/canal.webp') && img.naturalWidth >= 1280 &&
+      return img.currentSrc.endsWith('/paintings/canal.svg') && img.naturalWidth >= 1280 &&
         img.naturalWidth * 3 === img.naturalHeight * 4 && getComputedStyle(img).objectFit === 'contain' &&
         r.width >= 200 && r.height >= 128 && r.left >= -1 && r.right <= innerWidth + 1 &&
         r.top >= -1 && r.bottom <= innerHeight + 1 && clear;

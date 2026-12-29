@@ -1,8 +1,6 @@
-import { costume } from '@engine/rendering/conversation';
 import { useEffect, useRef } from 'react';
 import type { Session } from '@web/lib/session';
 import { useUI } from '@web/lib/store';
-import { Portrait } from './Portrait';
 import { Scratch } from './Front';
 import { PanelView } from './Panels';
 
@@ -29,7 +27,6 @@ export function StoryHud({ session }: { session: Session }) {
     {h.teach && !talk && !full && <p className="teach" key={h.teach} data-testid="teach">{h.teach === 'lost' ? <>{touch ? <b>Whistle</b> : <Key k={h.device === 'pad' ? 'Right stick' : 'C'} />} Whistle, and watch which way the sparrow goes</> : h.teach === 'walk' ? (touch ? 'Slide a thumb on the left circle to walk' : h.device === 'pad' ? 'Left stick to walk' : <><Key k="W A S D" /> to walk</>) : touch ? 'Drag anywhere on the right to look around' : h.device === 'pad' ? 'Right stick to look around' : 'Click the picture, then move the mouse to look around'}</p>}
     {!talk && !full && <div className="notes" aria-live="polite">{notes.map((t) => <p key={t.id}><b>{t.text}</b>{t.sub && <span>{t.sub}</span>}</p>)}</div>}
     {talk && <section ref={line} className="spoken talk-line" data-testid="dialogue" aria-live="polite" onClick={() => { if (!talk.done || !talk.choices.length) session.press(); }}>
-      {talk.face && <Portrait key={talk.face} id={costume('cast/'+talk.face,true).slice(5)} />}
       <div>{talk.who && <h3>{talk.who}</h3>}
         {talk.pa && subs !== 'en' && <p className="pa" lang="pa">{talk.pa}</p>}
         {(subs !== 'pa' || !talk.pa) && <p className="en">{talk.text.slice(0, talk.shown)}<span className="ghost">{talk.text.slice(talk.shown)}</span></p>}

@@ -6,18 +6,20 @@ export default async (h) => {
   await open('?photos');
   await page.locator('.spread').waitFor();
   ok('the introduction does not allocate a game canvas', await page.locator('canvas').count() === 0);
-  for (let i = 0; i < 8; i++) {
+  const ids = ['photo-boy', 'sparrow', 'canal', 'friends', 'ticket', 'river', 'page', 'charpai'];
+  for (let i = 0; i < ids.length; i++) {
     if (i === 4) await page.setViewportSize({ width: 667, height: 375 });
     const caption = page.locator('.spread figcaption');
     await page.getByText(new RegExp((i + 1) + ' of 8')).waitFor();
     await page.locator('.spread img').evaluate((img) => img.decode());
-    const framed = await page.locator('.exposure img').evaluate((img, i) => {
-      const { offsetLeft: x, offsetTop: y, clientWidth: w, clientHeight: h, parentElement: frame } = img;
-      const dx = -x - i % 2 * w / 2, dy = -y - Math.floor(i % 4 / 2) * h / 2;
-      return img.currentSrc.endsWith((i < 4 ? 'summer' : 'winter') + '.webp') &&
-        dx >= 0 && dy >= 0 && dx + frame.clientWidth <= w / 2 && dy + frame.clientHeight <= h / 2;
-    }, i);
-    ok('print ' + (i + 1) + ' shows just its own painted panel', framed);
+    const framed = await page.locator('.exposure img').evaluate((img, id) => {
+      const frame = img.parentElement;
+      return img.currentSrc.endsWith('/memories/' + id + '.webp') &&
+        img.naturalWidth >= 600 && img.naturalWidth * 2 === img.naturalHeight * 3 &&
+        img.clientWidth === frame.clientWidth && img.clientHeight === frame.clientHeight &&
+        getComputedStyle(img).objectFit === 'contain';
+    }, ids[i]);
+    ok('print ' + (i + 1) + ' shows one complete game photograph', framed);
     const fits = await page.evaluate(() => {
       const sheet = document.querySelector('.photographs');
       return sheet.scrollWidth <= sheet.clientWidth + 1 && !document.querySelector('canvas');
