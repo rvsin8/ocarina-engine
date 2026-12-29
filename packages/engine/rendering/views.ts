@@ -17,7 +17,7 @@ import { MaterialLib, batchMeshes } from './world-mesh';
 
 const U = 36, qz = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3();
 type AnyActor = Actor<never> & { lean?: { pitch: number; roll: number }; prevLean?: { pitch: number; roll: number } };
-export interface ViewCtx { alpha: number; dt: number; time: number; hero: string; particles: Particles; eye: THREE.Vector3; frustum: THREE.Frustum }
+export interface ViewCtx { paving?: (x: number, z: number) => number; alpha: number; dt: number; time: number; hero: string; particles: Particles; eye: THREE.Vector3; frustum: THREE.Frustum }
 interface Visual { root: THREE.Object3D; update(a: AnyActor, c: ViewCtx): void; dispose?(): void }
 
 /** Turns actor view descriptions into meshes. Knows nothing about rules; reads only pose, channels and tags. */
@@ -27,7 +27,12 @@ export class ActorViews {
   /** Compose a small prop with the scene builder; geometry is cached by key. */
   piece(key: string, make: (b: SceneBuilder) => void): THREE.Group { let l = this.geo.get(key); if (!l) { const b = new SceneBuilder(4); make(b); l = batchMeshes(b.build('p', '', null as never, false).batches, this.lib); this.geo.set(key, l); } const g = new THREE.Group(); for (const m of l) g.add(m.clone()); return g; }
   sync(actors: Iterable<AnyActor>, c: ViewCtx) {
-    this.stamp++; for (const a of actors) { if (!a.view) continue; let e = this.live.get(a.id); if (e && this.reset.has(a.view.model)) { this.reset.delete(a.view.model); if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } e = undefined; } if (e && e.model !== a.view.model) { if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } e = undefined; } if (!e) { const v = this.make(a, c); this.live.set(a.id, (e = { v, seen: 0, model: a.view.model })); if (v) this.group.add(v.root); } e.seen = this.stamp; const v = e.v; if (!v) continue; v.root.position.set(lerp(a.prevPos.x, a.pos.x, c.alpha), lerp(a.prevPos.y, a.pos.y, c.alpha), lerp(a.prevPos.z, a.pos.z, c.alpha)); v.root.rotation.y = lerpAngle(a.prevYaw, a.yaw, c.alpha); v.root.visible = !a.view.hidden; v.update(a, c); }
+    this.stamp++; for (const a of actors) { if (!a.view) continue; let e = this.live.get(a.id); if (e && this.reset.has(a.view.model)) { this.reset.delete(a.view.model); if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } e = undefined; } if (e && e.model !== a.view.model) { if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } e = undefined; } if (!e) { const v = this.make(a, c); this.live.set(a.id, (e = { v, seen: 0, model: a.view.model })); if (v) this.group.add(v.root); } e.seen = this.stamp; const v = e.v; if (!v) continue; v.root.position.set(lerp(a.prevPos.x, a.pos.x, c.alpha), lerp(a.prevPos.y, a.pos.y, c.alpha), lerp(a.prevPos.z, a.pos.z, c.alpha));
+      if (c.paving && !a.view.hidden && (e.model.startsWith('cast/') || e.model === 'bicycle')) {
+        const pos = v.root.position;
+        pos.y += c.paving(pos.x, pos.z);
+      }
+      v.root.rotation.y = lerpAngle(a.prevYaw, a.yaw, c.alpha); v.root.visible = !a.view.hidden; v.update(a, c); }
     for (const [id, e] of this.live) if (e.seen !== this.stamp) { if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } this.live.delete(id); }
   }
   /** Swap who the player looks like; the next frame rebuilds that one view. */

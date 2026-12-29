@@ -16,7 +16,12 @@ export interface Env {
   sky: 'day' | 'gold' | 'dusk' | 'cave'; /** Own sky colours: zenith, middle, horizon, glow, lit cloud, shaded cloud, stars. */ pal?: readonly [string, string, string, string, string, string, number]; /** 0 clear haze, 1 full cloud. */ clouds?: number; sun: { az: number; el: number; color: string; power: number }; ambient: { sky: string; ground: string; power: number };
   fog: { color: string; sun: string; near: number; far: number; height?: number }; exposure: number; music: string; ambience?: string; wind?: number;
 }
+/** A point of light visible in the air, without another real-time light or shadow map. */
+export interface Halo extends Vec3 { size: number; tint: string; strength: number }
 export interface SceneData {
+  halos?: Halo[];
+  /** Visual lift for the thin, non-colliding road surface. */
+  paving?: (x: number, z: number) => number;
   id: string; name: string; env: Env; indoor: boolean;
   batches: Batch[]; solids: Solid[]; instances: Map<string, Instance[]>; lights: LightDef[]; water: (WaterVolume & { kind: 'lake' | 'sea' })[];
   terrain: TerrainDef | null; grass: { density: number; mask: (x: number, z: number) => number; bounds: [number, number, number, number]; tint: [string, string] } | null;
@@ -39,6 +44,7 @@ export const rgb = (c: string | number[] | undefined): number[] => {
 export class SceneBuilder {
   private batches = new Map<Mat, Batch>(); private solids = new Map<string, Solid>();
   readonly instances = new Map<string, Instance[]>(); readonly lights: LightDef[] = []; readonly water: SceneData['water'] = [];
+  readonly halos: Halo[] = [];
   readonly spawns: SceneData['spawns'] = {}; readonly actors: SceneData['actors'] = []; readonly decals: SceneData['decals'] = [];
   terrain: TerrainDef | null = null; grass: SceneData['grass'] = null; heightAt: (x: number, z: number) => number = () => 0;
   onTick?: (p: Play) => void;
@@ -160,6 +166,9 @@ export class SceneBuilder {
   place(model: string, x: number, y: number, z: number, yaw = 0, s = 1, extra: Partial<Instance> = {}) { let l = this.instances.get(model); if (!l) this.instances.set(model, (l = [])); l.push({ x, y, z, yaw, s, ...extra }); }
   /** Same as place but in the local frame. */
   put(model: string, x: number, y: number, z: number, yaw = 0, s = 1, extra: Partial<Instance> = {}) { const w = this.world(x, y, z); this.place(model, w.x, w.y, w.z, yaw + this.oyaw, s, extra); }
+  halo(x: number, y: number, z: number, size: number, tint: string, strength: number) {
+    this.halos.push({ ...this.world(x, y, z), size, tint, strength });
+  }
   light(x: number, y: number, z: number, color: string, power: number, radius: number, flicker = 0) { const w = this.world(x, y, z); this.lights.push({ x: w.x, y: w.y, z: w.z, color, power, radius, flicker }); }
   spawn(name: string, x: number, y: number, z: number, yaw: number) { const w = this.world(x, y, z); this.spawns[name] = { pos: w, yaw: yaw + this.oyaw }; }
   actor(make: (p: Play) => PlayActor | PlayActor[]) { this.actors.push(make); }
@@ -184,7 +193,7 @@ export class SceneBuilder {
     };
   }
   build(id: string, name: string, env: Env, indoor: boolean, extra: Partial<SceneData> = {}): SceneData {
-    return { id, name, env, indoor, batches: [...this.batches.values()], solids: [...this.solids.values()], instances: this.instances, lights: this.lights, water: this.water, terrain: this.terrain, grass: this.grass, spawns: this.spawns, actors: this.actors, height: this.heightAt, onTick: this.onTick, decals: this.decals, ...(this.repeats.size ? { repeats: this.repeats } : {}), ...extra };
+    return { id, name, env, indoor, ...(this.halos.length ? { halos: this.halos } : {}), batches: [...this.batches.values()], solids: [...this.solids.values()], instances: this.instances, lights: this.lights, water: this.water, terrain: this.terrain, grass: this.grass, spawns: this.spawns, actors: this.actors, height: this.heightAt, onTick: this.onTick, decals: this.decals, ...(this.repeats.size ? { repeats: this.repeats } : {}), ...extra };
   }
 }
 export const BOX_TRIS = [[0, 1, 3], [0, 3, 2], [4, 7, 5], [4, 6, 7], [0, 5, 1], [0, 4, 5], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]];

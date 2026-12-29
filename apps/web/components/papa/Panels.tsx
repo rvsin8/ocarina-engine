@@ -18,7 +18,14 @@ const TELL: Record<string, [string, number]> = { push: ['Give way', 180], pull: 
 export function PanelView({ p, pad }: { p: Panel; pad: string }) {
   const slot = useUI((s) => s.slot), subs = useUI((s) => s.settings.subs); if (!p) return null;
   switch (p.kind) {
-    case 'card': { const c = CHAPTERS[p.ch - 1], n = CHAPTER_NAMES[p.ch - 1]; return <header className="chapter" data-out={p.left < 14}><span className="numeral" lang="pa" aria-hidden="true">{n[0]}</span><div><h2 lang="pa">{n[1]}</h2><p className="en">{n[2]}</p><p className="when">{c?.when}</p></div></header>; }
+    case 'card': { const c = CHAPTERS[p.ch - 1], n = CHAPTER_NAMES[p.ch - 1]; return <header className="chapter" data-out={p.left < 14}>
+      <div className="chapter-words">
+        <span className="chapter-count">Chapter <span lang="pa" className="numeral">{n[0]}</span></span>
+        <h2 lang="pa">{n[1]}</h2>
+        <p className="en">{n[2]}</p>
+        <p className="when">{c?.when}</p>
+      </div>
+    </header>; }
     case 'memory': return <div className="kept" data-out={p.left < 12} data-testid="memory"><Print id={p.id} slot={slot} /></div>;
     case 'keep': return <div className="finder" data-what={p.what}><i /><i /><i /><i /><p>{p.label}</p><div className="reel" role="progressbar" aria-valuenow={Math.round(p.fill * 100)} aria-valuemin={0} aria-valuemax={100}><b style={{ width: pc(p.fill) }} /></div><small>{p.what === 'picture' ? 'Hold still' : p.steady ? 'The reel is turning. Hold still' : 'Hold still, the tape can hear you'}</small></div>;
     case 'cricket': return <div className="score"><strong>{p.runs}</strong><span>of {p.need}</span><div className="ballway"><b style={{ left: pc(p.swing) }} data-now={p.swing > 0.82} /><i /></div><p aria-live="polite">{p.call}</p></div>;

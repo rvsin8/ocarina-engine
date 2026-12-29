@@ -9,6 +9,12 @@ export default async (h) => {
   for (const [width, height] of [[1024, 640], [390, 844], [667, 375]]) {
     await page.setViewportSize({ width, height });
     await h.frames(3);
+    const cover = await page.locator('.front picture img').evaluate(async img => {
+      await img.decode();
+      return { tall: img.naturalHeight > img.naturalWidth, pixels: Math.max(img.naturalHeight, img.naturalWidth) };
+    });
+    ok('the title uses a complete painting for this orientation at ' + width,
+      cover.tall === (width / height <= .8) && cover.pixels >= 1280);
     const clipped = await page.evaluate(() => {
       const check = [...document.querySelectorAll('.front h1, .front nav button')];
       return check.filter((el) => {
@@ -23,6 +29,17 @@ export default async (h) => {
   await page.getByRole('button', { name: 'Eight photographs' }).tap();
   await page.getByRole('button', { name: 'Close album' }).tap();
   ok('closing the introduction returns to the title', await page.getByTestId('begin').isVisible());
+
+  for (const [open, close] of [['Settings', 'Done'], ['Choose a journey', 'Back']]) {
+    await page.getByRole('button', { name: open, exact: true }).tap();
+    await page.locator('.sheet-body').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    const exit = page.getByRole('button', { name: close, exact: true });
+    ok('can leave ' + open + ' after scrolling a short screen', await exit.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }));
+    await exit.tap();
+  }
 
   const blocked = await h.ctx.newPage(), unexpected = [];
   blocked.on('pageerror', (e) => { if (!/webgl context/i.test(e.message)) unexpected.push(e.message); });

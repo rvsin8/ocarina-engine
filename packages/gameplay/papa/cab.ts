@@ -33,7 +33,11 @@ export class Drive implements Mode {
   update(i: InputFrame, s: Stage) {
     const p = s.p, c = this.cab, f = this.fares[this.i], to = this.riding ? f.to : f.from; c.held = false; const drift = Math.max(0, this.tired - 0.7) * 0.9; this.sway += 0.021; c.wish = { ...i, x: clamp(i.x + Math.sin(this.sway) * drift, -1, 1) }; if (this.honk > 0) this.honk--; if (i.pressed & Btn.Attack && !this.honk) { this.honk = 14; p.sfx('horn', c.pos, 0.8); }
     // The view hangs a little behind the car, so a turn is felt before it is seen.
-    this.look += angleDelta(this.look, c.yaw) * 0.13; const back = fromYaw(this.look, -205), fwd = fromYaw(this.look, 210); p.camera.setShot({ x: c.pos.x + back.x, y: c.pos.y + 104, z: c.pos.z + back.z }, { x: c.pos.x + fwd.x, y: c.pos.y + 26, z: c.pos.z + fwd.z }, 56, s.t < 3 ? 1 : 0.32);
+    this.look += angleDelta(this.look, c.yaw) * 0.13;
+    // Leave a sliver of wet road beneath the brake lights, even at rest.
+    const back = fromYaw(this.look, -264), fwd = fromYaw(this.look, 184);
+    p.camera.setShot({ x: c.pos.x + back.x, y: c.pos.y + 114, z: c.pos.z + back.z },
+      { x: c.pos.x + fwd.x, y: c.pos.y + 21, z: c.pos.z + fwd.z }, 56, s.t < 3 ? 1 : 0.32);
     const far = Math.hypot(to.x - c.pos.x, to.z - c.pos.z); this.clock += this.o.hours / (20 * 210); this.tire(1 / (20 * 520));
     if (s.t % 26 === 0) p.fx('ring', { ...to, y: to.y + 5 }, { scale: 2.2, color: this.riding ? '#ffd067' : '#8aeaff' });
     if (this.left > 0 && --this.left === 0) this.bark = null; if (this.riding && this.n < this.list.length && 1 - far / this.d0 >= this.list[this.n].at) { this.bark = this.list[this.n++]; this.left = 118; p.sfx('ui.move', undefined, 0.5, 1.2); }
