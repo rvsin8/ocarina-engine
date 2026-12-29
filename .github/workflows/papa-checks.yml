@@ -9,13 +9,12 @@ on:
       - '.github/workflows/papa-checks.yml'
 permissions:
   contents: read
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
 jobs:
-  campaign:
+  simulation:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    env:
-      NEXT_TELEMETRY_DISABLED: '1'
-      JOBS: '2'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,6 +26,22 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [journeys, phone, papa, art]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run test:browser -- journeys phone papa
+      - run: npm run test:browser -- ${{ matrix.suite }}

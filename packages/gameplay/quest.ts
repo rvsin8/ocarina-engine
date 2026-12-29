@@ -10,7 +10,10 @@ const inScene = (s: SaveData, scene: string, f: string) => s.flags[scene]?.inclu
 /** Set by the campaign so this file need not know its chapters. */
 export const told: { goal: ((s: SaveData) => string | null) | null } = { goal: null };
 export function objective(s: SaveData): string {
-  const goal = s.papa && told.goal?.(s); if (goal) return goal;
+  // A dynamic objective can be empty until the stage is ready. Keep the
+  // prompt blank during that transition instead of sending players to the Cove.
+  const goal = s.papa && told.goal?.(s);
+  if (goal || (s.papa && s.scene.startsWith('k-'))) return goal ?? '';
   if (s.scene.startsWith('gate-')) return 'Who Held the Gate?   ·   C / R3 for checkpoint or return to portrait';
   if (s.won) return 'The ember is home. Enjoy the festival.';
   if (!quest.has(s, 'started')) return 'Ask the host beside the Great Lantern what went wrong.';
