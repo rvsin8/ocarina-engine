@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { SceneBuilder } from '@world/scenes/builder';
 import type { Mat } from '@world/scenes/builder';
 import { patch } from './look';
+import { tailLights } from './taxi';
+import { lightBonfire } from './lohri';
 import { streamMaterial, streamGeometry } from './stream';
 
 export interface Out { root: THREE.Object3D; update(v: (k: string) => number, time: number, dt: number, emit: (id: string, p: { x: number; y: number; z: number }, o?: { scale?: number; color?: string }) => void): void; dispose?(): void }
@@ -108,6 +110,12 @@ function sedan(piece: Piece, key: string, paint: string, cab: boolean): Out {
   let roof: THREE.MeshStandardMaterial | null = null; if (cab) { TAXI ??= canvas(256, 80, (c) => { c.fillStyle = '#fff2c4'; c.fillRect(0, 0, 256, 80); c.fillStyle = '#1d1a16'; c.font = '700 58px "Arial Narrow", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TAXI', 128, 43); }); CHECK ??= canvas(128, 16, (c) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#17150f' : '#f4d98a'; c.fillRect(i * 8, j * 8, 8, 8); } }); roof = patch(new THREE.MeshStandardMaterial({ map: TAXI, emissive: '#ffd98a', emissiveMap: TAXI, emissiveIntensity: 1.3 }), { key: 'taxi-roof' }); const r = part(new THREE.BoxGeometry(26, 8, 9), roof); r.position.set(0, 65, -6); tilt.add(r); const cm = patch(new THREE.MeshStandardMaterial({ map: CHECK, roughness: 0.6 }), { key: 'taxi-check' }); CHECK.repeat.set(2, 1); for (const s of [-1, 1]) { const q = part(new THREE.PlaneGeometry(120, 3.6), cm); q.rotation.y = (s * Math.PI) / 2; q.position.set(s * 33.2, 23.6, -4); tilt.add(q); } }
   // Pools of light on the road. Two soft cards cost far less than two spot lights.
   const beam = part(new THREE.PlaneGeometry(150, 260).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 u; void main(){ float d = 1. - u.y; float w = abs(u.x - .5) * 2.; float a = (1. - smoothstep(.1, 1., w / (.35 + d * .65))) * (1. - smoothstep(.25, 1., d)) * smoothstep(0., .12, d); gl_FragColor = vec4(vec3(1., .86, .6) * a * .42, 1.); }' })); beam.position.set(0, 1.2, 218); beam.renderOrder = 3; g.add(beam);
+  const pavement=cab ? tailLights() : undefined;
+  if (pavement) {
+    g.add(pavement);
+    owned.add(pavement.material);
+    owned.add(pavement.geometry);
+  }
   let spill: THREE.ShaderMaterial | undefined;
   if (cab) {
     // The city is cold, but the yellow enamel still catches street light.
@@ -193,7 +201,7 @@ function sedan(piece: Piece, key: string, paint: string, cab: boolean): Out {
     tilt.add(halo);
   }
   g.traverse((o) => {
-    if (o instanceof THREE.Mesh && o !== beam && o.material !== spill) o.castShadow = true;
+    if (o instanceof THREE.Mesh && o !== beam && o !== pavement && o.material !== spill) o.castShadow = true;
   });
   return {
     root: g,
@@ -205,6 +213,7 @@ function sedan(piece: Piece, key: string, paint: string, cab: boolean): Out {
       g.userData.brake = brake;
       tail.emissiveIntensity = .49 + brake * 2.4;
       if (spill) spill.uniforms.brake.value = brake;
+      if (pavement) pavement.material.uniforms.brake.value=brake;
       if (roof) roof.emissiveIntensity = .3 + v('roof') * 1.1;
     },
     dispose() { for (const resource of owned) resource.dispose(); owned.clear(); },
@@ -212,38 +221,24 @@ function sedan(piece: Piece, key: string, paint: string, cab: boolean): Out {
 }
 /** Wood that has settled, flames that lean with the wind, and the light they throw. */
 function bonfire(piece: Piece): Out {
-  const g = new THREE.Group(), logs = piece('fire-logs', (b) => { for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.2832 + (i % 3) * 0.2, r = 32 + (i % 4) * 5; bar(b, [Math.sin(a) * r, 2, Math.cos(a) * r], [Math.sin(a) * 4, 30 + (i % 3) * 9, Math.cos(a) * 4], 3.4 + (i % 2), 'timber', i % 3 ? '#4a3021' : '#2a1c16', 8); } b.lathe(0, -1, 0, [[44, 0], [38, 3], [20, 5]], { mat: 'ember', tint: '#a86a4a', seg: 20, solid: false }); for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.2832; b.box(Math.sin(a) * 48, -2, Math.cos(a) * 48, 11, 8, 9, { mat: 'rock', tint: '#8a7a6c', yaw: a * 2, bevel: 2, solid: false }); } });
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, s: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 u; uniform float t, s; float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-void main() {
-  float y = u.y;
-  // Each sheet breaks up at a different height. Wider, slower eddies
-  // lift the base and the finer tongues peel off as they rise.
-  float eddy = n(vec2(u.x * 3. + s, y * 3. - t * 1.8));
-  float x = (u.x - .5) * 2. + (eddy - .5) * (.18 + y * .85) - .19 * y;
-  vec2 p = vec2(5. * x + s, y * 3.8 - t * 3.);
-  float heat = .58 * n(p) + .28 * n(p * 2.1 + eddy) + .14 * n(p * 4.5);
-  float fuel = 1. - y - abs(x) * .87 + (heat - .54) * 1.1 + .16 * (eddy - .5);
-  float f = smoothstep(.04, .28, fuel) * smoothstep(0., .17, y) *
-    (1. - smoothstep(.80, 1., y)) * (1. - smoothstep(.76, 1., abs(2. * u.x - 1.)));
-  vec3 c = mix(vec3(.98,.085,.008), vec3(1.,.52,.045), smoothstep(.16,.50,fuel));
-  c = mix(c, vec3(1.,.91,.48), smoothstep(.48,.84,fuel));
-  gl_FragColor = vec4(c * f * .81, 1.);
-}` });
-  const cards: THREE.Mesh[] = []; for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(76 - i * 6, 128 - i * 11).translate(0, 58 - i * 5, 0), mat.clone()); (m.material as THREE.ShaderMaterial).uniforms.s.value = i * 3.7; m.rotation.y = (i / 5) * Math.PI; m.renderOrder = 6; cards.push(m); g.add(m); } const l = new THREE.PointLight('#ff8f3c', 2600, 760, 1.25); l.position.y = 58; g.add(logs, l); let next = 0;
-  mat.dispose();
-  return {
-    root: g,
-    update(_v, time, dt, emit) {
-      for (const c of cards) (c.material as THREE.ShaderMaterial).uniforms.t.value = time;
-      l.intensity = 2600 * (1 + .16 * Math.sin(time * 9.1) + .1 * Math.sin(time * 23.7));
-      next -= dt;
-      if (next <= 0) {
-        next = .09;
-        emit('updraft', { x: g.position.x, y: g.position.y + 56, z: g.position.z });
-      }
-    },
-    dispose() { for (const c of cards) { c.geometry.dispose(); (c.material as THREE.Material).dispose(); } },
-  };
+  // Clay, ash and seasoned wood. Split the pile at the base so light falls between the sticks.
+  return lightBonfire(piece('fire-logs', (b) => {
+    const tau = Math.PI * 2;
+    b.lathe(0, -2, 0, [[53, 0], [46, 3], [32, 4], [7, 6]], { mat: 'rock', tint: '#48403d', seg: 25, solid: false });
+    b.lathe(0, 1, 0, [[33, 0], [28, 3], [13, 5]], { mat: 'ember', tint: '#c26039', seg: 18, solid: false });
+    for (let i = 0; i < 17; i++) {
+      const a = i * tau / 17, x = Math.sin(a), z = Math.cos(a), r = 23 + (i * 29 % 23);
+      const tip = 15 + (i * 9 % 29), w = 1.8 + (i * 7 % 5) * .56;
+      bar(b, [x * r, 4, z * r], [x * 6 - z * 9, tip, z * 6 + x * 9], w, 'timber', i % 3 ? '#63412d' : '#382022', 7);
+      bar(b, [x * r * .65, 4 + tip * .39, z * r * .65], [x * 5 - z * 7, tip + 3, z * 5 + x * 7], .62, 'ember', '#e08145', 4);
+    }
+    for (let i = 0; i < 26; i++) {
+      const a = i * tau / 26, r = 47 + 2.2 * Math.sin(i * 2.71);
+      b.box(Math.sin(a) * r, -2, Math.cos(a) * r, 10 + i % 3, 6 + i % 5, 8 + i % 4, {
+        mat: 'rock', tint: i % 3 ? '#735946' : '#887c74', yaw: a + .19 * Math.sin(i), bevel: 2, solid: false,
+      });
+    }
+  }));
 }
 /** Water let into a furrow. It arrives, rather than appearing. */
 function flow(tag: Record<string, string>): Out {

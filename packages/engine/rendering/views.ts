@@ -24,7 +24,7 @@ import { MaterialLib, batchMeshes } from './world-mesh';
 
 const U = 36, qz = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3();
 type AnyActor = Actor<never> & { lean?: { pitch: number; roll: number }; prevLean?: { pitch: number; roll: number } };
-export interface ViewCtx { yard?:boolean; pumpMark?:number; mala?:boolean; pain?:number; cook?: {fill:number;pot:string[]}; cabin?: boolean; bout?: {player:number; foe:number; fair:boolean}; room?: boolean; lohri?: boolean; tick?: number; parts?: Map<number,Part>; campaign?: boolean; alpha: number; dt: number; time: number; hero: string; particles: Particles; eye: THREE.Vector3; frustum: THREE.Frustum }
+export interface ViewCtx { paving?: (x:number,z:number)=>number; yard?:boolean; pumpMark?:number; mala?:boolean; pain?:number; cook?: {fill:number;pot:string[]}; cabin?: boolean; bout?: {player:number; foe:number; fair:boolean}; room?: boolean; lohri?: boolean; tick?: number; parts?: Map<number,Part>; campaign?: boolean; alpha: number; dt: number; time: number; hero: string; particles: Particles; eye: THREE.Vector3; frustum: THREE.Frustum }
 interface Visual { root: THREE.Object3D; aimFrom?(flame?:THREE.Object3D):void; update(a: AnyActor, c: ViewCtx): void; dispose?(): void }
 
 /** Turns actor view descriptions into meshes. Knows nothing about rules; reads only pose, channels and tags. */
@@ -53,8 +53,8 @@ export class ActorViews {
       // light the new seat just as we would any other visible actor.
       const seat=c.parts?.get(a.id)?.seat;
       if(seat) v.root.position.copy(seat.point);
-      else if (this.lift && (a.view.model.startsWith('cast/') || a.view.model==='bicycle') && v.root.position.distanceToSquared(c.eye)<2000*2000)
-        v.root.position.y += this.lift(v.root.position);
+      else if ((this.lift || c.paving) && (a.view.model.startsWith('cast/') || a.view.model==='bicycle') && v.root.position.distanceToSquared(c.eye)<2000*2000)
+        v.root.position.y += this.lift?.(v.root.position) ?? c.paving!(v.root.position.x,v.root.position.z);
       v.update(a,c);
       if (v.aimFrom) beam=v;
       if (c.campaign && v.root.visible && a.view.tag?.handR==='gateLamp' && v instanceof Body) flame=v.flame;

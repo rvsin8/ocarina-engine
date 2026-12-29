@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 import * as THREE from 'three';
 import { SceneBuilder } from '@world/scenes/builder';
@@ -106,17 +106,21 @@ describe('automatic startup graphics', () => {
 });
 
 describe('required startup files', () => {
-  it('has every requested actor and static prop model for the actual scene variants', async () => {
-    await RAPIER.init();
-    for (const won of [false, true]) for (const scene of Object.keys(SCENES)) {
+  beforeAll(async () => { await RAPIER.init(); });
+  it.each([false, true])('has every requested actor and static prop model across scenes (won = %s)', async won => {
+    for (const scene of Object.keys(SCENES)) {
       const save = newSave(); save.scene = scene; save.spawn = 'start'; save.won = won;
       const g = new Game(SCENES, save);
-      const ids = new Set<string>();
-      const fake = { model: (id: string) => { ids.add(id); return Promise.resolve({}); } };
-      const views = new ActorViews(fake as never, null as never, null as never, new THREE.Group());
-      await views.preload(g.actors.all() as never, g.save.hero);
-      for (const id of g.scene.instances.keys()) if (!FOLIAGE.has(id)) ids.add('prop/' + id);
-      expect([...ids].filter(id => !existsSync(`apps/web/public/models/${id}.glb`)), scene).toEqual([]);
+      try {
+        const ids = new Set<string>();
+        const fake = { model: (id: string) => { ids.add(id); return Promise.resolve({}); } };
+        const views = new ActorViews(fake as never, null as never, null as never, new THREE.Group());
+        await views.preload(g.actors.all() as never, g.save.hero);
+        for (const id of g.scene.instances.keys()) if (!FOLIAGE.has(id)) ids.add('prop/' + id);
+        expect([...ids].filter(id => !existsSync(`apps/web/public/models/${id}.glb`)), scene).toEqual([]);
+      } finally {
+        g.col.dispose();
+      }
     }
   }, 60_000);
 });

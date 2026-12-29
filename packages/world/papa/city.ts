@@ -11,13 +11,15 @@ import { bags, hydrant, kerbside, postbox, ridge } from './street';
 
 /** New York the way a man remembers the inside of a cab: an invented grid, not a map of anywhere. Metres, blocks of 74 by 52 with 14 m streets. */
 export const BX = 88, BZ = 66, NX = 6, NZ = 6, HALF = 7;
+/** Inside edge of the western riverfront, in scene units. */
+export const QUAY = -(NX / 2 + 0.6) * BX * M + 120;
 /** Centre of the crossing of avenue i and street j. */
 export const cross = (i: number, j: number): [number, number] => [(i - NX / 2) * BX, (j - NZ / 2) * BZ];
 export const C = (e: number, n: number, y = 0): Vec3 => ({ x: e * M, y, z: -n * M });
 /** A kerb a third of the way along a block, on the side the traffic keeps to. */
 export const kerb = (i: number, j: number, along: 'e' | 'n', t = 0.5): Vec3 => { const [e, n] = cross(i, j); return along === 'e' ? C(e + BX * t, n - 3.4) : C(e + 3.4, n + BZ * t); };
 export const TEA = kerb(3, 2, 'e', 0.5), GARAGE = kerb(0, 0, 'n', 0.42), RIVER = kerb(0, 4, 'n', 0.5);
-export const BANK=-(NX/2+.6)*BX*M+120;
+export const BANK=QUAY;
 export const night: Env = { sky: 'dusk', pal: ['#0c1030', '#2a2a54', '#8c5c66', '#ffbd90', '#6d4e6a', '#1e1d3e', 1], clouds: 0.5, sun: { az: -1.0, el: 0.32, color: '#8fa4e8', power: 0.8 }, ambient: { sky: '#7d8fd0', ground: '#6a5466', power: 1.0 }, fog: { color: '#4a4a6e', sun: '#b0708a', near: 420, far: 5200 }, exposure: 1.26, music: 'city', ambience: 'street', wind: 0.4 };
 export interface City { b: SceneBuilder; nav: Nav }
 export function city(seed = 19): City {
@@ -64,7 +66,7 @@ export function city(seed = 19): City {
     // Crossings, lane dashes, lamps on alternate corners.
     for (const s of [-1, 1]) for (let k = -4; k <= 4; k++) { const p = C(e + k * 1.35, n + s * (HALF + 1.2)), q = C(e + s * (HALF + 1.2), n + k * 1.35); b.box(p.x, 0.3, p.z, 24, 0.5, 74, { mat: 'paint', tint: '#cfcac0', bevel: 0, solid: false }); b.box(q.x, 0.3, q.z, 74, 0.5, 24, { mat: 'paint', tint: '#cfcac0', bevel: 0, solid: false }); }
     if (i < NX) for (let k = 2; k < 11; k++) { const p = C(e + (BX * k) / 12.5, n); b.box(p.x, 0.3, p.z, 90, 0.5, 5, { mat: 'paint', tint: '#d6a83c', bevel: 0, solid: false }); } if (j < NZ) for (let k = 2; k < 9; k++) { const p = C(e, n + (BZ * k) / 10.5); b.box(p.x, 0.3, p.z, 5, 0.5, 90, { mat: 'paint', tint: '#d6a83c', bevel: 0, solid: false }); }
-    for (const s of [-1, 1]) { const p = C(e + s * (HALF + 0.7), n + s * (HALF + 0.7)); if (i + (s + 1) / 2 > NX || j + (s + 1) / 2 > NZ || i + (s - 1) / 2 < 0 || j + (s - 1) / 2 < 0) continue; b.cyl(p.x, 4, p.z, 4, 3, 196, { mat: 'metal', tint: '#4b5058', seg: 8 }); b.box(p.x - s * 26, 196, p.z, 56, 4, 5, { mat: 'metal', tint: '#4b5058', bevel: 0, solid: false }); b.box(p.x - s * 50, 190, p.z, 20, 6, 10, { mat: 'glow', tint: '#ffd9a0', bevel: 0, solid: false }); if ((i + j) % 2 === 0) b.light(p.x - s * 50, 170, p.z, '#ffcf92', 1.25, 560); }
+    for (const s of [-1, 1]) { const p = C(e + s * (HALF + 0.7), n + s * (HALF + 0.7)); if (i + (s + 1) / 2 > NX || j + (s + 1) / 2 > NZ || i + (s - 1) / 2 < 0 || j + (s - 1) / 2 < 0) continue; b.cyl(p.x, 4, p.z, 4, 3, 196, { mat: 'metal', tint: '#4b5058', seg: 8 }); b.box(p.x - s * 26, 196, p.z, 56, 4, 5, { mat: 'metal', tint: '#4b5058', bevel: 0, solid: false }); b.box(p.x - s * 50, 190, p.z, 20, 6, 10, { mat: 'glow', tint: '#ffd9a0', bevel: 0, solid: false }); b.halo(p.x - s * 50, 186, p.z, 179, '#ffc480', .58); if ((i + j) % 2 === 0) b.light(p.x - s * 50, 170, p.z, '#ffcf92', 1.25, 560); }
     if ((i * 3 + j) % 3 === 0 && i > 0 && j > 0) { const p = C(e - HALF - 0.6, n + HALF + 0.6); b.cyl(p.x, 4, p.z, 3, 3, 130, { mat: 'metal', tint: '#3d434b', seg: 7 }); b.box(p.x + 7, 92, p.z, 11, 36, 11, { mat: 'paint', tint: '#c99a2c', bevel: 1, solid: false }); for (const [y, c] of [[118, '#7a2a26'], [107, '#7a5a26'], [95, '#5fe09a']] as const) b.box(p.x + 13, y, p.z, 1.4, 7, 7, { mat: y === 95 ? 'glow' : 'dark', tint: c, bevel: 0, solid: false }); }
   } b.region = '';
   // The elevated line over the third avenue: iron legs, crossties, and the dark it makes underneath.

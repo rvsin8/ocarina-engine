@@ -1,0 +1,172 @@
+/* Let the same ink, paper, and light carry into the moving picture. */
+.app:has(.story) .curtain { background: #071323; }
+.app:has(.story) .curtain span { font: 450 1rem/1.38 var(--ui); color: var(--lamp); }
+.story {
+  color: #fff5e6; text-shadow: 0 1px 3px #030914, 0 1px 12px #071323aa;
+}
+.story::before {
+  inset: 0; height: auto;
+  background: linear-gradient(180deg,#06122488,transparent 21%),
+              radial-gradient(ellipse 74% 82% at center,transparent 55%,#08112433 85%,#050e1e68);
+}
+.story[data-panel=card]::before { display: none; }
+.story .purpose {
+  display: flex; align-items: flex-start; gap: .64em; font-weight: 510;
+  max-width: min(40ch, 45vw); line-height: 1.31; padding-top: .3em;
+}
+.purpose .scratch {
+  flex: none; width: 1.65em; height: 1.2em; color: var(--lamp);
+  margin-top: -.17em; filter: drop-shadow(0 2px 2px #001124);
+}
+.purpose .scratch path { stroke-width: 2; }
+.story[data-panel=cab] .purpose .scratch { display: none; }
+.story .teach { text-wrap: balance; text-align: center; }
+.story .cap {
+  color: var(--vellum); background: #081627b5; box-shadow: 0 2px 4px #0814234f;
+  border: 1px solid #ffd899bb; padding: .38em .6em .31em; border-radius: 4px;
+}
+.notes p { color: var(--vellum); }
+.notes p b { font: 400 1.23em/1.3 var(--display); color: var(--lamp); }
+.notes p span { font-size: 1.03em; font-weight: 460; }
+
+/* Titles leave the right half of the frame to the subject. */
+.chapter {
+  display: flex; align-items: center; position: absolute; inset: 0;
+  background: linear-gradient(90deg, #031124ee, #0917299c 26%, #0613260d 50%, transparent 76%),
+              linear-gradient(0deg, #03102166, transparent 35%);
+  transition: opacity .65s;
+}
+.chapter[data-out=true] { opacity: 0; }
+.chapter-words {
+  margin-left: max(7.6vw, env(safe-area-inset-left)); max-width: 51vw;
+  color: var(--vellum); animation: focus-title .9s cubic-bezier(.16,.8,.31,1) both;
+}
+@keyframes focus-title {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.chapter-count {
+  display: flex; align-items: center; column-gap: .56em;
+  font: 480 clamp(.84rem, 1.25vw, 1.35rem)/1 var(--ui);
+  text-transform: uppercase; letter-spacing: .22em; color: var(--lamp); margin-bottom: .8em;
+}
+.chapter .numeral {
+  font: 400 2.15em/1 var(--gur); letter-spacing: 0; color: inherit;
+}
+.chapter-count::after {
+  content: ''; width: 5em; height: 1px; background: linear-gradient(to right, currentColor, transparent);
+}
+.chapter h2 { font-size: clamp(2.3rem, 5.55vw, 5.8rem); line-height: 1.33; text-wrap: balance; }
+.chapter .en {
+  font: 400 clamp(1.42rem, 2.8vw, 2.95rem)/1.22 var(--display);
+  letter-spacing: .026em; text-wrap: balance;
+}
+.chapter .when {
+  font-size: clamp(1rem, 1.45vw, 1.54rem); max-width: 31ch; text-wrap: balance;
+  line-height: 1.35; color: #fff1d7e0; margin-top: .9em;
+}
+@media (orientation: portrait) {
+  .chapter { align-items: flex-end; background: linear-gradient(0deg, #031022f5, #051426ba 31%, transparent 71%); }
+  .chapter-words { margin-bottom: max(13dvh, 6rem); max-width: 85vw; }
+  .chapter h2 { font-size: clamp(2.1rem, 9vw, 4.5rem); }
+  .chapter .en { font-size: clamp(1.5rem, 5vw, 3rem); }
+}
+@media (max-height: 430px) {
+  .chapter-words { max-width: 54vw; }
+  .chapter h2 { font-size: min(5.4vw, 12vh); }
+  .chapter .en { font-size: 1.28rem; }
+  .chapter .when { font-size: .96rem; }
+}
+
+/* The small print is the speaker. The photograph of an object still belongs to the player. */
+.spoken.talk-line {
+  background: linear-gradient(0deg, #030e1cf7, #061226c7 47%, transparent);
+  padding-inline: max(1.5rem, env(safe-area-inset-left)) max(1.5rem, env(safe-area-inset-right));
+}
+.spoken .likeness {
+  position: relative; overflow: hidden; border-color: #efe2ca; background: #917659;
+  box-shadow: 0 7px 18px #040a14a1, 0 0 0 1px #978365; animation: set-print .27s ease-out;
+}
+@keyframes set-print { from { opacity: .18; rotate: -4deg; } }
+.likeness > span { position: absolute; inset: -2%; background-repeat: no-repeat; }
+.story .spoken h3 {
+  font: 400 1.21em/1.3 var(--display); letter-spacing: .05em; color: var(--lamp);
+  display: flex; align-items: center; gap: .75em; margin-bottom: .2em;
+}
+.spoken h3::after { content: ''; width: 3em; height: 1px; background: linear-gradient(90deg, #f7c87eaf, transparent); }
+.story .spoken .en { color: #fff2dd; font-weight: 430; }
+.story .talk-line .pa { text-shadow: 0 1px 4px #000c; }
+.story .go-on { color: var(--lamp); font-weight: 480; }
+.story .spoken li button { padding-inline: .74em; font-size: 1em; opacity: .95; }
+.story .spoken li button.on {
+  border-color: var(--lamp); color: #ffe3ab;
+  background: linear-gradient(90deg, #f7bd5429, #ef93420a);
+}
+.story .spoken li button:hover:not(:disabled) { color: var(--lamp); background-color: #ffbc5915; }
+@media (max-height: 440px) {
+  .story .talk-line { gap: 1.05rem; }
+  .story .spoken h3 { margin: 0; font-size: 1.16em; }
+  .story .spoken .pa { font-size: 1.34em; }
+  .story .go-on { margin-top: .3rem; }
+}
+
+/* The controls share the sparrow's gold lines. Keep the hit areas generous
+   even when the engraved shape inside a button is small. */
+.touch .stick {
+  background: radial-gradient(circle, #0c18234a 31%, #08122173 80%);
+  border: 1px solid #ffe0a4b5;
+  box-shadow: inset 0 0 0 3px #07152866, 0 3px 9px #010b173b;
+}
+.bearings { position: absolute; width: 100%; height: 100%; fill: none; stroke: #ffe2aabc; stroke-width: 1.3; }
+.bearings circle { opacity: .58; }
+.touch .stick span {
+  width: 38%; background: radial-gradient(circle at 40% 30%, #fff1d0ed, #f0c889bd);
+  border: 1px solid #ffedcd; box-shadow: 0 2px 7px #0913258a, inset 0 0 0 3px #9b682a45;
+}
+.touch button {
+  color: var(--vellum); font-weight: 530; border: 1px solid #ffdf9f9e;
+  background: #07132885; box-shadow: 0 2px 7px #03122530; text-shadow: 0 1px 2px #08121ed4;
+}
+.touch button:not(.menu-key) { display: flex; align-items: center; flex-direction: column; justify-content: center; }
+.touch button .scratch { width: 27px; height: 20px; margin: -5px 0 4px; color: var(--lamp); }
+.touch .main {
+  border-color: #ffe0a3d6;
+  box-shadow: 0 2px 8px #070f1c4d, inset 0 0 0 4px #08121c7d, inset 0 0 0 5px #ffdb953d;
+}
+.touch .main.live {
+  background: radial-gradient(ellipse at 50% 22%, #ffe6a6f7, #f2ae53f5);
+  border-color: #fff1d6da; color: #241808; font-weight: 640; text-shadow: none;
+  box-shadow: 0 3px 12px #4a270d50, inset 0 0 0 3px #f3c07bd6, inset 0 0 0 4px #80512988;
+}
+.touch button:active, .touch .main.live:active { background: var(--vellum); color: #081729; text-shadow: none; }
+.touch .menu-key {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  padding-inline: 9px; border: none; border-radius: 2px; background: #07152570;
+}
+.menu-key svg { width: 16px; height: 16px; color: var(--lamp); margin-top: -3px; }
+.touch[data-panel=card] .stick { visibility: hidden; }
+.touch[data-panel=card] .main.live {
+  display: flex; flex-direction: row; gap: .4em; min-height: 44px; min-width: 84px;
+  padding: .2em .75em; border: 0; border-radius: 2px;
+  color: var(--vellum); background: #0713257d; text-shadow: 0 1px 4px #050b16;
+  font-weight: 480; box-shadow: none;
+}
+.touch[data-panel=card] .main svg { width: 20px; color: var(--lamp); margin-top: -3px; }
+@media (prefers-reduced-motion: reduce) {
+  .chapter-words, .spoken .likeness, .story .teach { animation: none; }
+}
+html[data-calm=true] :is(.chapter-words,.spoken .likeness,.story .teach) { animation: none; }
+
+/* A black enamel meter with amber figures and a strip of checks. */
+.story .meter {
+  background: linear-gradient(142deg,#202839ea,#0d1420ed); color: var(--vellum);
+  border-top: 3px solid var(--lamp); box-shadow: 0 2px 9px #040a1761, inset 0 0 0 1px #ffdb914a;
+}
+.story .meter strong { font-family: var(--display); color: var(--lamp); font-variant-numeric: tabular-nums; }
+.story .meter span { letter-spacing: .05em; }
+.story .meter .track { height: 5px; background: repeating-linear-gradient(90deg,#efe2c057 0 6px,#ffeac31c 6px 8px); }
+.story .meter .track b:not([data-bad=true]) { background: var(--lamp); }
+.story .meter[data-mood=raw] { border-color: #fd7856; }
+.story .bearing path { fill: var(--lamp); stroke: #ffdda2; }
+.story .bearing svg { filter: drop-shadow(0 2px 4px #0008); }
+.story .bearing span { color: #ffe0aa; }

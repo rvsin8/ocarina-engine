@@ -9,8 +9,11 @@ import { harvest } from './harvest.js';
 import { lane, WAYS } from '@world/karwal/geo';
 import { flurries } from './snow.js';
 import { horizon, sparrows } from './horizon.js';
+import { fairWheel } from '@engine/rendering/mela';
+import { WHEEL } from '@world/papa/fair';
 import { createKit, groves } from './groves.js';
 import { masonry } from './masonry.js';
+import { winterAir } from './air.js';
 import { soil } from './land.js';
 import { BX, BZ, HALF } from '@world/papa/city';
 import { cutaway, asphalt, blades, cropMap, fields, silt } from './fields.js';
@@ -51,9 +54,9 @@ export function mountKarwal(world, game, quality = 'high', shared = null, off = 
   if (outdoors && crops && !off.has('horizon')) undo.push(horizon(scene, data.env));
   if (crops && /^(k-lohri|k-then-eve|k-leave-eve|k-leave-dawn)$/.test(game.sceneId) && !off.has('hearths'))
     layers.push(hearths(scene,game,kit.ripple,high));
-  if (outdoors && data.env.sunset && !off.has('sparrows')) layers.push(sparrows(scene, () => game.camera.calm));
+  if (outdoors && data.env.sunset && off.has('air') && !off.has('sparrows')) layers.push(sparrows(scene, () => game.camera.calm));
   if (game.sceneId === 'k-cab' && !off.has('river')) layers.push(tide(world, game, frames));
-  if (game.sceneId === 'k-cab' && !off.has('snow')) layers.push(flurries(scene, high, () => game.camera.calm));
+  if (game.sceneId === 'k-cab' && off.has('air') && !off.has('snow')) layers.push(flurries(scene, high, () => game.camera.calm));
   const cab = {value: new T.Vector4(0,0,0,0)}, brake = {value: 0};
   if ((game.sceneId==='k-last' || game.sceneId==='k-leave-dawn') && !off.has('mist')) layers.push(mist(scene,game,high));
   const canal = /^gate-(light|wall)$/.test(game.sceneId);
@@ -83,6 +86,8 @@ export function mountKarwal(world, game, quality = 'high', shared = null, off = 
     }
   });
   if (!off.has('masonry')) undo.push(masonry(world, { field: true, campaign: true, brick: kit.brick, night, bridge: () => false }));
+  if (game.sceneId === 'k-mela' || game.sceneId === 'k-mela-eve') layers.push(fairWheel(scene, world.views, WHEEL, game.camera));
+  if (!off.has('air')) layers.push(winterAir(scene, game, high, game.sceneId==='k-cab'));
   if (data.instances.size && !off.has('groves')) layers.push(groves(world, data, { kit, frames }));
   let sun = null; scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) sun = o; }); if (sun) { const s = sun.shadow, texel = s.camera.right * 2 / s.mapSize.x, was = [s.normalBias, s.radius]; s.normalBias = Math.max(1.6, 1.9 * texel); s.radius = 1.5; undo.push(() => { [s.normalBias, s.radius] = was; }); }
 
@@ -118,7 +123,9 @@ export function mountKarwal(world, game, quality = 'high', shared = null, off = 
   pads.frustumCulled=false; pads.renderOrder=1; scene.add(pads);
   undo.push(()=>{ pads.removeFromParent();pads.dispose();flat.dispose(); });
   frames.push(camera=>{
-    let n=0;
+    let n=0,fire;
+    if(game.sceneId==='k-lohri') for(const e of world.views.live.values())
+      if(e.model==='bonfire' && e.v?.root.visible) { fire=e.v.root.position; break; }
     const shadow=(x,y,z,yaw,w,d)=>{
       if(n>=pads.instanceMatrix.count) return;
       M.makeRotationY(yaw).scale(S.set(w,1,d)).setPosition(x,y+.37,z);
@@ -130,6 +137,13 @@ export function mountKarwal(world, game, quality = 'high', shared = null, off = 
       const {x,y,z}=r.position,a=r.rotation.y, cs=Math.cos(a), sn=Math.sin(a);
       if(e.model.startsWith('cast/')) {
         const rig=e.v.rig;
+        if(fire) {
+          const dx=x-fire.x,dz=z-fire.z,dist=Math.hypot(dx,dz);
+          if(dist>35 && dist<255) {
+            const reach=42*(1-Math.max(0,dist-155)/100);
+            shadow(x+dx*reach/dist,y+.14,z+dz*reach/dist,Math.atan2(dx,dz),35,3.75*reach);
+          }
+        }
         shadow(x,y,z,a,35,28);
         if(rig && r.position.distanceToSquared(camera.position)<580*580)
           for(const side of ['L','R']){

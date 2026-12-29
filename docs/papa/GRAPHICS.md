@@ -23,7 +23,22 @@ flowchart LR
 ```
 
 The simulation never reads the picture. That is what lets one recorded list of inputs give the same ending in Node and in a browser.
-The painted layer never replaces an engine shader; it adds to it and can be taken off again, so each part can be measured alone (`&off=`).
+The optional painted layer can be removed for comparisons with `?plain`. Individual layers can be measured with `&off=`.
+
+## Opening a scene
+
+The title serves a different painting for tall screens. Typesetting stays live in both orientations. The cover is opaque, so after the title view is ready the production menu can rest the renderer. The introduction uses two image sheets and can open without allocating a WebGL canvas.
+
+The campaign creates its cast on its first simulation tick. During a scene change the renderer lets the stage run that tick behind the curtain, collects its model requests, then waits for the required assets and three drawn frames. This keeps the bicycle handoff and the entrance to the fair populated from the moment the player sees them. The title and save slots retain the lighter menu loading path.
+
+## Light and motion
+
+- `winter-sky.ts` shades the campaign sky after opaque surfaces so walls and roofs mask the more expensive clouds. The scene palette supplies the sun, cloud cover and fog colours.
+- `papa-art/air.js` batches glows into one depth-tested draw. A small flock flies over the village. In the city, snow moves in world space and `river.js` draws the luminous bank and the water together. Reduced motion hides the flock and snow and stills the river and wooden wheel.
+- `lohri.ts` builds the fire from tapered volumes and a rising field of sparks. The contact shadow batch also draws the fire shadows. `lane-details.ts` samples the terrain under each woven mat and matches the visual road crown under feet and bicycle tyres.
+- `mela.ts` rotates the painted beams about the axle, counter-rotating the four cradles about their hanging pins. `taxi.ts` gives the working cab its enamel, plate, brake lights and reflected spill.
+- `frameDialogue` uses existing lines to hold the camera, then returns control with the previous viewing direction. The shots add no extra steps to dismiss.
+
 
 ## Shaders
 

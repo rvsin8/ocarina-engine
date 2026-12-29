@@ -1,5 +1,4 @@
 'use client';
-import { Lantern, Lighting } from '@web/components/papa/Lantern';
 import { useEffect, useState } from 'react';
 import { Session } from '@web/lib/session';
 import { useUI } from '@web/lib/store';
@@ -11,6 +10,7 @@ import { DeadScreen, VictoryScreen } from './EndScreens';
 import { DebugOverlay } from './DebugOverlay';
 import { useMenuKeys } from './useMenuKeys';
 import { Photographs } from './papa/Photographs';
+import { Karwal, Opening } from './papa/Cover';
 import { Front } from './papa/Front';
 import { Letter } from './papa/Letter';
 import { StoryHud } from './papa/Story';
@@ -30,6 +30,7 @@ export default function GameApp() {
     if (reading) return <Photographs close={() => read(false)} />;
     const graphics = /webgl|graphics (driver|context)/i.test(error);
     return <main className="fail papa-fail">
+      <Karwal />
       <div role="alert">
         <h1>{graphics ? 'The village needs WebGL 2' : 'Karwal could not open'}</h1>
         <p>{graphics ? 'Open this page in Safari or Chrome with graphics acceleration enabled, or try again after closing other tabs.' : error || 'The scene could not be opened.'}</p>
@@ -40,11 +41,12 @@ export default function GameApp() {
       {!graphics && <button onClick={() => { const url = new URL(location.href); url.searchParams.set('q', 'low'); location.href = url.href; }}>Retry with low graphics</button>}
     </main>;
   }
-  if (!session) return <Lighting />;
+  if (!session) return <Opening />;
   return (
     <main className={`app on-${screen}`}>
       <GameCanvas session={session} />
-      <div className="curtain" ref={(e) => { session.curtain = e; }}>{loadStatus && <Lantern />}<span role="status" aria-live="polite">{loadStatus}</span></div>
+      {screen === 'boot' && <Opening />}
+      <div className="curtain" ref={(e) => { session.curtain = e; }}><span role="status" aria-live="polite">{loadStatus}</span></div>
       {(screen === 'play' || screen === 'pause') && !story && <Hud session={session} />}
       {screen === 'play' && !story && <DialogueBox session={session} />}
       {screen === 'play' && touch && <TouchPad session={session} />}

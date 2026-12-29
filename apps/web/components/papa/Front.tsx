@@ -3,6 +3,7 @@ import { newCampaign, newSave, type SaveData } from '@gameplay/inventory/save';
 import type { Session } from '@web/lib/session';
 import { useUI } from '@web/lib/store';
 import { CHAPTER_NAMES, photo } from '@web/lib/memories';
+import { Etching, Karwal, TitleMark } from './Cover';
 import { Photographs } from './Photographs';
 import { SettingsPanel } from '../Settings';
 
@@ -38,32 +39,60 @@ export function Front({ session }: { session: Session }) {
   const load = (i: number) => { const s = slots[i]; if (s) go(s, i); };
   const open = slots.findIndex((_, i) => session.store.state(i) === 'empty');
   if (reading) return <Photographs close={() => read(false)} />;
-  return <div className="front" data-screen={prefs ? 'prefs' : screen}>
-    {screen === 'title' && <div className="karwal-sunset" aria-hidden="true">
-      <img src={`${process.env.NEXT_PUBLIC_BASE ?? '.'}/karwal.webp`} alt="" fetchPriority="high" />
-      {Array.from({ length: 18 }, (_, i) => <i key={i} style={{
-        left: `${14 + i * 37 % 71}%`, bottom: `${i * 7 % 30}%`,
-        animationDelay: `-${i * 1.73}s`, animationDuration: `${7 + i % 6}s`,
-      }} />)}
-    </div>}
-    <header><h1><span lang="pa">ਪਾਪਾ</span><span className="latin">Papa</span><span className="subtitle">The Last Light of Karwal</span></h1>
-      {session.store.sessionOnly && <p role="alert">Storage unavailable. Journeys last only until you reload or close this tab.</p>}
-    </header>
-    {prefs ? <div className="letter-sheet"><h2>Settings</h2><SettingsPanel session={session} /><button className="line" data-back onClick={() => setPrefs(false)}><Scratch />Done</button></div>
-      : screen === 'slots' ? <div className="letter-sheet"><h2>Journeys</h2>{error && <p role="alert">{error}</p>}<ul className="journeys">
-        {slots.map((s, i) => {
-          const state = session.store.state(i);
-          return <li key={i}>
-            {s ? <button className="line" onClick={() => load(i)}><Scratch /><span><b>{where(s)[0]}</b><small>{where(s)[1]}, {time(s.ticks)}</small></span></button>
-              : state === 'empty' ? <button className="line" data-testid={`slot-${i}`} onClick={() => go(newCampaign(), i)}><Scratch /><span><b>New journey</b></span></button>
-              : <p>Journey {i + 1} · {state === 'damaged' ? 'Unreadable save' : 'Storage unavailable'}</p>}
-            {(state === 'ready' || state === 'damaged') && <Tear key={revision} onYes={() => erase(i)} />}
-          </li>;
-        })}
-      </ul>
-        {open >= 0 && <button className="line quiet" data-testid="tale" onClick={() => go(newSave(), open)}><Scratch /><span><b>Only the tale of the Hollow</b><small>The winter story he told his son, by itself</small></span></button>}<button className="line" data-back onClick={() => set({ screen: 'title' })}><Scratch />Back</button></div>
-      : <nav>{last >= 0 ? <button autoFocus className="line go" onClick={() => load(last)} data-testid="continue"><Scratch /><span><b>Continue</b><small>{where(slots[last]!)[0]}</small></span></button> : open >= 0 && <button autoFocus className="line go" onClick={() => go(newCampaign(), open)} data-testid="begin"><Scratch />Begin</button>}<button className="line" onClick={() => { session.pose(); set({ screen: 'slots' }); }} data-testid="new"><Scratch />{last >= 0 ? 'Journeys' : 'Choose a journey'}</button><button className="line" onClick={() => setPrefs(true)}><Scratch />Settings</button><button className="line" onClick={() => read(true)}><Scratch />Eight photographs</button></nav>}
-    <p className="fiction">Karwal is a real village. The family is invented.</p>
+  const notice = session.store.sessionOnly && <p role="alert">Storage unavailable. Journeys last only until you reload or close this tab.</p>;
+  if (prefs || screen === 'slots') {
+    const back = () => prefs ? setPrefs(false) : set({ screen: 'title' });
+    return <div className="front" data-screen={prefs ? 'prefs' : 'slots'}>
+      <Karwal />
+      <div className="letter-sheet">
+        <header>
+          <h2>{prefs ? 'Settings' : 'Journeys'}</h2>
+          <button data-back onClick={back}>
+            <Etching mark={prefs ? 'close' : 'prev'} />{prefs ? 'Done' : 'Back'}
+          </button>
+        </header>
+        <div className="sheet-body">
+          {notice}
+          {prefs ? <SettingsPanel session={session} /> : <>
+            {error && <p role="alert">{error}</p>}
+            <ul className="journeys">
+              {slots.map((s, i) => {
+                const state = session.store.state(i);
+                return <li key={i}>
+                  <span lang="pa" className="number" aria-hidden="true">{CHAPTER_NAMES[i][0]}</span>
+                  {s ? <button className="line" onClick={() => load(i)}><span><b>{where(s)[0]}</b><small>{where(s)[1]}, {time(s.ticks)}</small></span></button>
+                    : state === 'empty' ? <button className="line" data-testid={`slot-${i}`} onClick={() => go(newCampaign(), i)}><span><b>New journey</b></span></button>
+                    : <p>Journey {i + 1} · {state === 'damaged' ? 'Unreadable save' : 'Storage unavailable'}</p>}
+                  {(state === 'ready' || state === 'damaged') && <Tear key={revision} onYes={() => erase(i)} />}
+                </li>;
+              })}
+            </ul>
+            {open >= 0 && <button className="line quiet" data-testid="tale" onClick={() => go(newSave(), open)}>
+              <Scratch /><span><b>Only the tale of the Hollow</b><small>The winter story he told his son, by itself</small></span>
+            </button>}
+          </>}
+        </div>
+      </div>
+    </div>;
+  }
+  return <div className="front" data-screen="title">
+    <Karwal />
+    <header><TitleMark />{notice}</header>
+    <nav aria-label="Main menu">
+      {last >= 0
+        ? <button autoFocus className="journey-start go" onClick={() => load(last)} data-testid="continue">
+            <span>Continue<small>{where(slots[last]!)[0]}</small></span><Etching mark="next" />
+          </button>
+        : open >= 0 && <button autoFocus className="journey-start go" onClick={() => go(newCampaign(), open)} data-testid="begin">
+            Begin<Etching mark="next" />
+          </button>}
+      <button className="front-link" onClick={() => { session.pose(); set({ screen: 'slots' }); }} data-testid="new">
+        <Etching mark="road" />{last >= 0 ? 'Journeys' : 'Choose a journey'}
+      </button>
+      <button className="front-link" onClick={() => read(true)}><Etching mark="prints" />Eight photographs</button>
+      <button className="front-link" onClick={() => setPrefs(true)}><Etching mark="settings" />Settings</button>
+    </nav>
+    <p className="fiction">The family is invented. The village of Karwal is real.</p>
   </div>;
 }
 function Tear({ onYes }: { onYes: () => void }) { const [ask, setAsk] = useState(false); return ask ? <button className="tear sure" onClick={onYes} onBlur={() => setAsk(false)}>Erase for good</button> : <button className="tear" onClick={() => setAsk(true)}>Erase</button>; }

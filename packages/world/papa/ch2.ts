@@ -48,7 +48,15 @@ export const ch2 = chapter({
         if (!s.papa.album.includes('pump')) return { x: s.memo.px, z: s.memo.pz };
         return s.folk.bebe.pos;
       },
-      enter: (s) => { s.say([say(W.bebe, 'ਉੱਠ ਪਿਆ, ਚਿੜਿਆ? ਸੂਰਜ ਤੇਰੇ ਨਾਲੋਂ ਪਹਿਲਾਂ ਉੱਠ ਕੇ ਖੇਤ ਵੀ ਵਾਹ ਆਇਆ।', 'Up at last, Chirrea? The sun rose before you and has already ploughed a field.', 'glad'), say(W.boy, 'ਬੇਬੇ, ਸਕੂਲ!', 'Bebe, school!', 'shy'), say(W.bebe, 'ਪਹਿਲਾਂ ਤਿੰਨ ਕੰਮ। ਨਲਕਾ ਗੇੜ, ਭਾਬੀ ਨੂੰ ਲੱਸੀ ਦੇ ਆ, ਤੇ ਬਾਪੂ ਨੂੰ ਰੋਟੀ। ਫੇਰ ਸਾਈਕਲ ਤੇਰਾ।', 'Three errands first. Pump the water, take lassi to Bhabi, and roti to your Bapu in the field. Then the bicycle is yours.', 'calm')], undefined); s.unmark('lassi-carry'); s.unmark('roti-carry'); },
+      enter: (s) => {
+        const { x, z } = s.p.player.pos;
+        s.frameDialogue({ x: x + 49, y: 55, z: z + 133 }, { x: x - 81, y: 23, z: z - 88 }, 51, [
+          say(W.bebe, 'ਉੱਠ ਪਿਆ, ਚਿੜਿਆ? ਸੂਰਜ ਤੇਰੇ ਨਾਲੋਂ ਪਹਿਲਾਂ ਉੱਠ ਕੇ ਖੇਤ ਵੀ ਵਾਹ ਆਇਆ।', 'Up at last, Chirrea? The sun rose before you and has already ploughed a field.', 'glad'),
+          say(W.boy, 'ਬੇਬੇ, ਸਕੂਲ!', 'Bebe, school!', 'shy'),
+          say(W.bebe, 'ਪਹਿਲਾਂ ਤਿੰਨ ਕੰਮ। ਨਲਕਾ ਗੇੜ, ਭਾਬੀ ਨੂੰ ਲੱਸੀ ਦੇ ਆ, ਤੇ ਬਾਪੂ ਨੂੰ ਰੋਟੀ। ਫੇਰ ਸਾਈਕਲ ਤੇਰਾ।', 'Three errands first. Pump the water, take lassi to Bhabi, and roti to your Bapu in the field. Then the bicycle is yours.', 'calm')
+        ]);
+        s.unmark('lassi-carry'); s.unmark('roti-carry');
+      },
       on: (s) => {
         const b = s.folk.bebe, p = s.folk.bapu, tai = s.folk.aunty, T = door(K!, ...TAI); b.act('stir'); b.face = facing(b.pos, at(...HOME.chulha)); s.memo.px = PUMP.x - 26; s.memo.pz = PUMP.z - 22; tai.put(T.at, T.yaw).act('armsCrossed'); p.act('idle'); s.props.flow.view!.ch.fill = s.papa.album.includes('water') ? 1 : 0.12; s.props.can.view!.hidden = s.has('lassi-carry') || s.papa.album.includes('lassi');
         // 1. The pump.
@@ -83,7 +91,16 @@ export const ch2 = chapter({
         const stops = KEEPS.filter((k) => !found.includes(k) && (found.length < 2 || !found.every((q) => q.what === k.what)));
         return (stops.find((k) => k.stop.x > s.p.player.pos.x - 400) ?? stops[0])?.stop ?? TEACH;
       },
-      enter: (s) => { s.say([say(W.bebe, 'ਆਹ ਲੈ। ਚਾਚਾ ਫ਼ੌਜ ਤੋਂ ਛੁੱਟੀ ਆਇਆ ਤੇ ਆਪਣੀ ਟੇਪ ਤੇ ਕੈਮਰਾ ਛੱਡ ਗਿਆ। ਚਾਰ ਵਜੇ ਤੱਕ ਤੇਰੇ।', 'Here. Your uncle is home from the army and left his tape machine and his camera. They are yours until four o’clock.', 'glad'), say(W.boy, 'ਸੱਚੀਂ?', 'Truly?', 'awe'), say(W.bebe, 'ਰਾਹ ਚ ਜੋ ਚੰਗਾ ਲੱਗੇ, ਸਾਂਭ ਲਈਂ। ਸ਼ਾਮ ਨੂੰ ਮੈਨੂੰ ਵੀ ਵਿਖਾਈਂ। ਮੈਂ ਤਲੀਬਪੁਰ ਤੋਂ ਅੱਗੇ ਕਦੇ ਗਈ ਨਹੀਂ।', 'Whatever you like on the road, keep it. Show me tonight. I have never been further than Talibpur.', 'shy')]); },
+      enter: (s) => {
+        // Bebe is at the gate even if the last errand ended out in the fields.
+        // Keep the bicycle in the same frame, then return to the player's heading.
+        const { x, z } = at(...HOME.gate);
+        s.frameDialogue({ x: x + 195, y: 54, z: z + 92 }, { x: x + 24, y: 20, z: z - 16 }, 49, [
+          say(W.bebe, 'ਆਹ ਲੈ। ਚਾਚਾ ਫ਼ੌਜ ਤੋਂ ਛੁੱਟੀ ਆਇਆ ਤੇ ਆਪਣੀ ਟੇਪ ਤੇ ਕੈਮਰਾ ਛੱਡ ਗਿਆ। ਚਾਰ ਵਜੇ ਤੱਕ ਤੇਰੇ।', 'Here. Your uncle is home from the army and left his tape machine and his camera. They are yours until four o’clock.', 'glad'),
+          say(W.boy, 'ਸੱਚੀਂ?', 'Truly?', 'awe'),
+          say(W.bebe, 'ਰਾਹ ਚ ਜੋ ਚੰਗਾ ਲੱਗੇ, ਸਾਂਭ ਲਈਂ। ਸ਼ਾਮ ਨੂੰ ਮੈਨੂੰ ਵੀ ਵਿਖਾਈਂ। ਮੈਂ ਤਲੀਬਪੁਰ ਤੋਂ ਅੱਗੇ ਕਦੇ ਗਈ ਨਹੀਂ।', 'Whatever you like on the road, keep it. Show me tonight. I have never been further than Talibpur.', 'shy')
+        ]);
+      },
       on: (s) => {
         const bike = s.props.bike as Bicycle, far = [...s.papa.album].reverse().map((id) => KEEPS.find((k) => k.id === id)).find(Boolean)?.stop; bike.pos = far ? { ...far } : at(HOME.step[0] + 1.2, HOME.step[1] + 2.4); bike.yaw = bike.prevYaw = far ? yawTo(far, TEACH) : 0; if (far && s.cold) s.p.player.teleport({ ...far, x: far.x + 30 }, bike.yaw);
         s.folk.bebe.put(at(...HOME.gate), 1.57).act('wave'); s.folk.bebe.talk = null; s.folk.masterji.put(TEACH, -2.2).act('armsCrossed');

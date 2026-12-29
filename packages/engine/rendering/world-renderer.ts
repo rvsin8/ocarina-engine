@@ -2,6 +2,7 @@ import { Cabin } from './cabin';
 import { crossing, inAlbum } from './crossing';
 import * as THREE from 'three';
 import type { Game } from '@gameplay/game';
+import type { Stage } from '@gameplay/papa/stage';
 import type { GameEvent } from '@engine/core/events';
 import type { Vec3 } from '@engine/core/math';
 import { Conversation, enterPit, passingDoor } from './conversation';
@@ -23,6 +24,10 @@ export class WorldRenderer {
   private cabin?: Cabin;
   readonly views: ActorViews; readonly particles = new Particles(); private lib: MaterialLib; private kit: FoliageKit; private world: WorldMesh | null = null; private air: Atmosphere | null = null; private grass: Grass | null = null; private lights: LightPool | null = null; private post: Post | null = null; private overlay = new THREE.Group(); private version = -1; private actorsRoot = new THREE.Group(); private size = new THREE.Vector2();
   /** False while a scene's models are still arriving; the app keeps the curtain down. */ warmup = new SceneWarmup(); get ready() { return this.warmup.phase === 'ready'; } private time = 0; private focus = new THREE.Vector3(); private fwd = new THREE.Vector3(); private frustum = new THREE.Frustum(); private pm = new THREE.Matrix4(); private emberT = 0; private moteT = 0; info = { calls: 0, triangles: 0 }; private shown: Game | null = null; private menu = false;
+  // The campaign populates the stage on its first simulation tick. Give it
+  // that tick behind the curtain, before starting the three warm-up frames.
+  private openingStage: Stage | null = null;
+  get canStep() { return this.ready || (!!this.openingStage && this.warmup.phase === 'frames'); }
   /** Optional camera that replaces the simulated one (menus). */ view: ((time: number) => { eye: Vec3; at: Vec3; fov: number; roll: number }) | null = null;
   constructor(readonly gl: THREE.WebGLRenderer, readonly scene: THREE.Scene, readonly camera: THREE.PerspectiveCamera, readonly assets: Assets, public quality: Quality) {
     this.direction = new Conversation(assets);
@@ -41,6 +46,8 @@ export class WorldRenderer {
     // The title is a view, not a playable scene. Draw its static world first;
     // the same actors arrive after the first frames. Real gameplay must still
     // wait for every required model, so no invisible NPCs/colliders are accepted.
+    const stage = menu ? null : g.actors.find(a => a.type === 'stage') as Stage | null;
+    this.openingStage = stage && !stage.ready ? stage : null;
     const required = [this.world.ready] as Promise<unknown>[];
     if (!menu) required.push(this.views.preload(g.actors.all() as never, g.save.hero, s.preload ?? [], inAlbum(g)));
     this.warmup.begin(required, started);
@@ -48,7 +55,16 @@ export class WorldRenderer {
   handle(events: GameEvent[]) { for (const e of events) if (e.t === 'fx') this.particles.emit(e.id, e.pos, e); }
   /** Draw one frame at interpolation `alpha`. */
   render(g: Game, alpha: number, dt: number, pending: { x: number; y: number }, menu = false) {
-    if (this.shown !== g || this.version !== g.sceneVersion || this.menu !== menu) this.build(g, menu); const phase = this.warmup.poll(); if (phase === 'assets' || phase === 'failed') return; this.time += dt; look.uTime.value = this.time;
+    if (this.shown !== g || this.version !== g.sceneVersion || this.menu !== menu) this.build(g, menu);
+    const phase = this.warmup.poll();
+    if (phase === 'assets' || phase === 'failed') return;
+    if (this.openingStage) {
+      if (!this.openingStage.ready) return;
+      this.openingStage = null;
+      this.warmup.begin([this.views.preload(g.actors.all() as never, g.save.hero, g.scene.preload ?? [], inAlbum(g))]);
+      return;
+    }
+    this.time += dt; look.uTime.value = this.time;
     const campaign = !menu && !this.view && inAlbum(g);
     const cam = this.camera;
     const cab = this.cabin?.frame(g,cam.aspect,alpha,dt,campaign);
@@ -70,7 +86,7 @@ export class WorldRenderer {
     // Delay cast requests only in menus, until the first static frames have
     // actually been submitted. In play, the existing mandatory gate above
     // remains unchanged and sync starts as soon as its models are ready.
-    if (!menu || this.ready) this.views.sync(g.actors.all() as never, { campaign, cabin: !!inside, bout,
+    if (!menu || this.ready) this.views.sync(g.actors.all() as never, { campaign, paving:g.scene.paving, cabin: !!inside, bout,
       yard:campaign && g.sceneId==='k-then',
       pumpMark:campaign && g.sceneId==='k-then' && g.panel?.kind==='beat' && g.panel.label==='Pump'
         ? g.panel.mark+(alpha-1)/26 : undefined,
@@ -88,7 +104,7 @@ export class WorldRenderer {
   /** Screen position (0–1) of a world point, or null when behind the camera. */
   project(p: Vec3): { x: number; y: number; d: number } | null { const v = P.set(p.x, p.y, p.z).project(this.camera); if (v.z > 1) return null; return { x: v.x * 0.5 + 0.5, y: 0.5 - v.y * 0.5, d: this.camera.position.distanceTo(P.set(p.x, p.y, p.z)) }; }
   dispose() {
-    this.warmup.cancel();
+    this.warmup.cancel(); this.openingStage = null;
     this.direction.clear(); this.onBuild?.(); // Take off the painted layer while its meshes and their handlers are still available.
     this.onBuild = null;
     this.cabin?.dispose(); this.cabin = undefined;

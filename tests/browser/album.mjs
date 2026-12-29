@@ -11,6 +11,13 @@ export default async (h) => {
     const caption = page.locator('.spread figcaption');
     await page.getByText(new RegExp((i + 1) + ' of 8')).waitFor();
     await page.locator('.spread img').evaluate((img) => img.decode());
+    const framed = await page.locator('.exposure img').evaluate((img, i) => {
+      const { offsetLeft: x, offsetTop: y, clientWidth: w, clientHeight: h, parentElement: frame } = img;
+      const dx = -x - i % 2 * w / 2, dy = -y - Math.floor(i % 4 / 2) * h / 2;
+      return img.currentSrc.endsWith((i < 4 ? 'summer' : 'winter') + '.webp') &&
+        dx >= 0 && dy >= 0 && dx + frame.clientWidth <= w / 2 && dy + frame.clientHeight <= h / 2;
+    }, i);
+    ok('print ' + (i + 1) + ' shows just its own painted panel', framed);
     const fits = await page.evaluate(() => {
       const sheet = document.querySelector('.photographs');
       return sheet.scrollWidth <= sheet.clientWidth + 1 && !document.querySelector('canvas');

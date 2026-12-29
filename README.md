@@ -10,11 +10,13 @@ Walk the lanes of a village in Punjab, ride a bicycle to the fair and drive a ye
 
 **On a phone** open the game in Safari or Chrome, turn the screen sideways and tap **Begin**. Walk with the left circle, drag on the right to look and tap the large button to interact. Tap a reply to choose it. On a keyboard use WASD, the mouse, Space and C to whistle.
 
+**On iPhone** open [Papa in Safari](https://ocarina-engine.vercel.app/), tap **Share → Add to Home Screen**, leave **Open as Web App** on if shown, and tap **Add**. Launch Papa from its icon before starting a journey. The Home Screen app can keep its own saves. An internet connection is required to load the game.
+
 **To come back later** choose **Menu → Save and close** and check that it worked. Return in the same browser at the same address and select **Continue**. **Journeys** lets you keep separate stories. Saves stay on your device. If browser storage is unavailable, keep that tab open.
 
 The 3D game needs WebGL 2. **Eight photographs** is a short illustrated introduction you can read without it. During the game, pause to enlarge the photographs you collect. The separate `/papa-preview` page shows an earlier art study.
 
-![The reunion](docs/evidence/papa/reunion.jpg)
+![Papa at dusk over the fields of Karwal](apps/web/public/paintings/papa.jpg)
 
 Karwal is a real village, laid out from open survey data ([what is surveyed and what is not](docs/KARWAL_GEODATA.md)). The family and everything they say are fiction.
 Punjabi dialogue appears in Gurmukhi with English subtitles.

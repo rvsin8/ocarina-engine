@@ -7,6 +7,7 @@ import { CANAL, CORE, CUT, EDGE, EN, M, PLACE, PLOTS, Plot, SPARROW, WAYS, along
 import { windbreaks } from './bunds';
 import { frontage } from './frontage';
 import { threshold } from './threshold';
+import { rearWindows } from './lane-details';
 import { lived, type Front } from './lived';
 import { handpump } from './pump';
 import { charpai, gatePanels, haystack, matka, sitLedge, upla, waterTank } from './props';
@@ -93,6 +94,7 @@ function house(k: Karwal, p: Plot, r: Rng) {
     if (two) { const uw = W * r.range(0.5, 0.8), ud = D * r.range(0.45, 0.7), ux = (W - uw) / 2 * r.pick([-1, 1]), uz = -(D - ud) / 2; b.box(ux, body, uz, uw, h - body, ud, { mat: wall, tint, bevel: 0, uv: 80, ao: 0.2, solid }); b.box(ux, h, uz, uw + 16, 6, ud + 16, { mat: 'plaster', tint: trim, ...q }); b.box(ux + uw * 0.2, body + 20, uz + ud / 2 + 1, 34, 34, 3, { mat: k.lit && r.next() < 0.6 ? 'glow' : 'dark', ...q }); b.box(ux - uw * 0.2, body, uz + ud / 2 + 1, 32, 64, 3, { mat: 'planks', tint: gate, ...q }); k.tops.push({ x: b.world(ux, 0, uz).x, z: b.world(ux, 0, uz).z, w: uw, d: ud, yaw: f.yaw, h: h + 6, id: p.id }); }
     else if (now && W > 170 && r.next() < 0.45) b.box((X - 34) * r.pick([-1, 1]), body, -Z + 34, 56, 62, 56, { mat: wall, tint, ...q, uv: 70 });
     if (now && r.next() < 0.42) waterTank(b, (X - 40) * r.pick([-1, 1]), body, r.range(-0.3, 0.3) * D, r);
+    if (now) rearWindows(b, p.id, W, D, body, f.yaw, k.lit, k.hour === 'lohri');
     if (open) { // The lane side: an iron gate or plank door under a painted arch, and barred windows.
       const windows: number[] = [];
       const gw = W > 220 && now ? 84 : 46, gx = W > 150 ? r.range(-0.25, 0.25) * W : 0, gh = gw > 60 ? 86 : 74;

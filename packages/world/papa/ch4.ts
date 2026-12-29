@@ -7,7 +7,7 @@ import { Stage, chapter, entrances, facing, opt, say, tell, type Who } from '@ga
 import { HOME } from '../karwal/village';
 import { M } from '../karwal/geo';
 import { AKHARA, at, from, type Set } from './common';
-import { F, GATE, PIT, STALLS, VAID, fair, fairEnv } from './fair';
+import { F, GATE, PIT, STALLS, VAID, WHEEL, fair, fairEnv } from './fair';
 import { W } from './people';
 
 const beside = at(-31.6, -121.6), ff = (e: number, n: number, face: [number, number]): [number, number, number] => { const a = F(e, n), b = F(...face); return [a.x, a.z, Math.atan2(b.x - a.x, b.z - a.z)]; };
@@ -34,7 +34,16 @@ export const ch4 = chapter({
     },
     {
       id: 'fair', scene: 'k-mela', from: ff(-6, -43, [-3, -20]), at: (s) => (!bought(s, 'dhol') ? front(STALLS.dhol, -60) : !bought(s, 'bangles') && money(s) >= 3 ? front(STALLS.churi, 74) : !bought(s, 'photo') && money(s) >= 3 ? front(STALLS.photo, -76) : !bought(s, 'jalebi') && money(s) >= 2 ? front(STALLS.jalebi, 74) : s.folk.pehlwan.pos),
-      goal: (s) => `Walk the fair. ${money(s)} rupee${money(s) === 1 ? '' : 's'} in your pocket. Find Bittu by the pit when you are ready.`, enter: (s) => { s.set('rupee', 5); s.say([say(W.bittu, 'ਆਹ ਲੈ, ਮੇਰੇ ਤੋਂ ਪਹਿਲਾਂ ਖਰਚ ਨਾ ਦੇਈਂ। ਢੋਲ ਵੱਜੇ ਤਾਂ ਪਿੜ ਤੇ ਆ ਜਾਈਂ।', 'Do not spend it all before I do. When the dhol starts, come to the pit.', 'glad'), say(W.young, 'ਪੰਜ ਰੁਪਏ। ਪੂਰਾ ਮੇਲਾ।', 'Five rupees. A whole fair.', 'glad')]); },
+      goal: (s) => `Walk the fair. ${money(s)} rupee${money(s) === 1 ? '' : 's'} in your pocket. Find Bittu by the pit when you are ready.`,
+      enter: (s) => {
+        s.set('rupee', 5);
+        s.frameDialogue(F(-9, -47.5, 81), F(-2.7, -30, 45), 50, [
+          say(W.bittu, 'ਆਹ ਲੈ, ਮੇਰੇ ਤੋਂ ਪਹਿਲਾਂ ਖਰਚ ਨਾ ਦੇਈਂ। ਢੋਲ ਵੱਜੇ ਤਾਂ ਪਿੜ ਤੇ ਆ ਜਾਈਂ।', 'Do not spend it all before I do. When the dhol starts, come to the pit.', 'glad'),
+          say(W.young, 'ਪੰਜ ਰੁਪਏ। ਪੂਰਾ ਮੇਲਾ।', 'Five rupees. A whole fair.', 'glad', {
+            do: () => s.p.camera.setShot(F(-35.7, -24.1, 95), F(-26, -15.1, 96), 49),
+          }),
+        ]);
+      },
       on: (s) => {
         const f = s.folk; f.pehlwan.put(F(-2.6, -9), Math.PI).act('handsPockets'); f.pehlwan.label = 'Ready';
         f.pehlwan.talk = () => [{ who: 'Bittu', face: 'pehlwan', mood: 'glad' as const, pa: 'ਤਿਆਰ ਏਂ? ਪਹਿਲਾ ਜੋੜ ਤੇਰਾ, ਜੀਤੇ ਨਾਲ।', text: 'Ready? You have the first pairing, against Jeeta.', choices: [opt('ਤਿਆਰ', 'Go to the pit', () => s.next()), opt('ਹਾਲੇ ਨਹੀਂ', 'Look around a little more')] }];
@@ -106,6 +115,16 @@ const mela = (id: string, hour: 'day' | 'evening'): SceneBuild => () => {
     const add = (w: Who, q: Vec3, yaw = 0, key: string = w.face, scale = 1) => s.cast(new Folk(w.face, w.name, q, yaw, k.nav, scale), key);
     add(W.bittu, F(-2.6, -9), Math.PI); add(W.kala, F(7.4, 1.6), -1.5).act('armsCrossed'); add(W.jeeta, F(6, -6), 0).act('kushti'); add(W.churi, front(STALLS.churi, 6), Math.PI / 2, 'churi'); add(W.lala, front(STALLS.jalebi, 6), Math.PI / 2, 'jalebi').act('stir'); add(W.photo, front(STALLS.photo, -8), -Math.PI / 2, 'photo'); add(W.dholi, STALLS.dhol, -Math.PI / 2, 'dholi').act('pump').hold('dhol'); add(W.vaid, { ...VAID, z: VAID.z + 60 }, Math.PI, 'vaid').act('sitGround'); add(W.girl, GATE, 0, 'sis-elder-young', 1.22).view!.hidden = true;
     for (const x of ['churi', 'jalebi', 'photo']) s.folk[x].reach = 104; LOOK.forEach(([w, e, n, clip], i) => { const c = add(w, F(e, n), i * 1.7, 'c' + i, 0.96 + (i % 3) * 0.03); c.act(clip); c.solid = i % 2 === 0; }); s.memo.n = distXZ(PIT, GATE);
+    // Two families stop by the wheel. They never block a route or take part in the bouts.
+    const spectators: [Who, number, number, string][] = [
+      [W.tari, -25.5, -18.9, 'handsPockets'], [W.mithi, -26.6, -18.4, 'clap'],
+      [W.banto, -34.9, -15, 'idle'], [W.preet, -33.9, -15.8, 'cheer'],
+    ];
+    spectators.forEach(([who, e, n, clip], i) => {
+      const q = F(e, n);
+      const visitor = add({ ...who, name: '' }, q, facing(q, WHEEL), 'visitor' + i);
+      visitor.act(clip); visitor.watch = visitor.solid = false;
+    });
   })); return k.b.build(id, hour === 'day' ? 'The mela' : 'The mela, sundown', fairEnv(hour), false, { nav: k.nav, beds: [{ kind: 'crowd', pts: [F(0, 0)], reach: 2200, gain: hour === 'day' ? 0.5 : 0.36 }] });
 };
 export const mela4: Record<string, SceneBuild> = { 'k-mela': mela('k-mela', 'day'), 'k-mela-eve': mela('k-mela-eve', 'evening') };
