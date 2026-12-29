@@ -1,15 +1,18 @@
 import { readFileSync } from 'node:fs';
-import { Bone, Group, Vector3 } from 'three';
+import { Bone, Group, SkinnedMesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { angleDelta } from '@engine/core/math';
 import { sampleClip } from '@engine/animation/clip';
 import { Animator } from '@engine/animation/animator';
 import { HUMAN } from '@engine/animation/library/humanoid';
 import { newPose } from '@engine/animation/pose';
+import { Telephone } from '@engine/rendering/telephone';
+import type { ActorViews } from '@engine/rendering/views';
 import { Spade } from '@engine/rendering/digging';
 import { Pump } from '@engine/rendering/pumping';
 import { handpump, PUMP, pumpLever } from '@world/karwal/pump';
 import { SceneBuilder } from '@world/scenes/builder';
+import { paranda } from '../../packages/papa-art/paranda.js';
 import { Rig } from '@engine/rendering/rig';
 import { GRIP, PAN } from '@world/papa/stove';
 import { Supper } from '@engine/rendering/supper';
@@ -38,6 +41,29 @@ function actor(model:string, name:string, frame:number, z=0) {
   return {root, rig, clip:name, frame, lean:0, side:0,
     point:(n:string)=>rig.bone(n)!.getWorldPosition(new Vector3())};
 }
+
+describe('Deepo’s plait',()=>{
+  it.each([false,true])('turns at the nape while the tassels stay on the cardigan (high detail = %s)',high=>{
+    const {root,rig}=actor('sis-girl','idle',0);
+    const chest=rig.bone('chest')!,head=rig.bone('head')!;
+    expect(head.parent?.parent).toBe(chest);
+    const tie=paranda(chest,head,high);
+    root.updateMatrixWorld(true);
+    const braid=root.getObjectByName('Deepo | paranda') as SkinnedMesh;
+    const point=(i:number)=>braid.getVertexPosition(i,new Vector3());
+    const last=braid.geometry.attributes.position.count-1;
+    const knot=point(0),tassel=point(last);
+    expect(knot.z).toBeLessThan(-.10);
+    expect(tassel.z).toBeGreaterThan(.08);
+    expect(braid.geometry.attributes.normal.array.every(Number.isFinite)).toBe(true);
+    head.rotateY(.43);
+    root.updateMatrixWorld(true);
+    expect(point(0).distanceTo(knot)).toBeGreaterThan(.035);
+    expect(point(last).distanceTo(tassel)).toBeLessThan(.00001);
+    tie.dispose();
+    expect(braid.parent).toBeNull();
+  });
+});
 
 describe('contact with the world',()=>{
   it('finishes a step on either foot even when the game clip is half a cycle away',()=>{
@@ -72,6 +98,34 @@ describe('contact with the world',()=>{
       expect(root.position.z).toBeCloseTo(stopped.z+3.2);
     }
   });
+  it('holds the receiver against the ear and closes the right hand over its grip',()=>{
+    const {root,rig,point}=actor('papa-cab','idle',5);
+    const group=new Group(),handle=new Group();
+    const phone=new Telephone({group,piece:()=>handle} as unknown as ActorViews);
+    for (const turn of [-.32,0,.5]) {
+      rig.bone('head')!.rotation.y=turn;
+      root.updateMatrixWorld(true);
+      phone.update(rig,true);
+      group.updateMatrixWorld(true);
+      root.updateMatrixWorld(true);
+      const ear=rig.bone('head')!.localToWorld(new Vector3(-.102,.076,.005));
+      expect(handle.localToWorld(new Vector3(2.13,3.48,0)).distanceTo(ear)).toBeLessThan(.6);
+      const wrist=handle.worldToLocal(point('handR'));
+      const finger=handle.worldToLocal(point('fingR'));
+      expect(wrist.z).toBeLessThan(-1);
+      expect(finger.z).toBeGreaterThan(1);
+      expect(finger.x).toBeCloseTo(-1.28,1);
+      // Halfway along the curled fingers must be in front of the bar.
+      const pad=rig.socket('fingR').localToWorld(new Vector3(0,-.04,0));
+      expect(handle.worldToLocal(pad).z).toBeGreaterThan(1);
+      expect(Math.abs(finger.y)).toBeLessThan(.4);
+    }
+    phone.update(rig,false);
+    expect(handle.position.x).toBeGreaterThan(130);
+    phone.dispose();
+    expect(group.children).toHaveLength(0);
+  });
+
   it('brings the sweets forward without tipping the dish',()=>{
     for(const [kind,id] of ['farmer','aunty','shopkeeper','granthi'].entries()){
       const {rig,root}=actor(id,'wave',3);
