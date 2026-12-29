@@ -139,7 +139,7 @@ class Fine(Person):
             if not o or n not in by or o.get('sleeve', 1.) != -1 or (n == 'top' and s.jacket): continue
             G = by[n]; own = G.parts[0].sdf; under = (lambda P: Person.torso(s, P, ease=s.top.get('ease', .014), hem=.9, sr=s.top.get('sr', .020), fold=0)) if n == 'jacket' else (lambda P: smin(loft(P, s.rows(-.002, .60), .25), chain(sym(P), [s.S*np.array([.35, 1, 1])+np.array([0, .025*s.k, 0]), s.S], [.040*s.g, .036*s.g], .01), .03) if s.fem else np.minimum(smin(loft(P, s.rows(-.002, .60), .25), chain(sym(P), [s.S*np.array([.35, 1, 1])+np.array([0, .025*s.k, 0]), s.S], [.040*s.g, .036*s.g], .01), .03), chain(sym(P), [s.S*np.array([.7, 1, 1]), s.S], .0432*s.g**.75*(.35+.65*s.k)))); op, vy, wide = o.get('open'), o.get('vy') if o.get('neck') == 'v' else None, .012 if n == 'jacket' else 0
             def vest(P, own=own, under=under, op=op, vy=vy, wide=wide):
-                Y, k, x, y = s.y, s.k, np.abs(P[:, 0]), P[:, 1]; u = (y-Y(.93))/s.t+.93; d = smin(own(P), smax(under(P)-.0135, np.maximum(y-Y(1.452), Y(1.15)-y), .004), .010)
+                Y, k, x, y = s.y, s.k, np.abs(P[:, 0]), P[:, 1]; u = (y-Y(.93))/s.t+.93; d = smin(own(P), smax(under(P)-.0135, np.maximum(y-Y(1.480), Y(1.15)-y), .004), .010)
                 if vy: d = smax(d, -np.maximum(x-(y-Y(vy))*.46, -P[:, 2]), .004); d = smax(d, -ell(P, (0, Y(1.49), .0), (.088*k, .070*k, .10*k)), .005)
                 if op: d = smax(d, np.where(P[:, 2] > 0, interp(u, *op)*k-x, -1.), .003)
                 return smax(d, x-(interp(u, [1.18, 1.27, 1.36, 1.46], [.215, .178, .146, .132])*s.g+wide), .006)

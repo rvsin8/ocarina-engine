@@ -8,4 +8,12 @@ export default async (h) => {
     for (let i = 0; i < 60; i++) { r = await page.evaluate(() => { const s = window.game, w = s.world, trees = w.scene.getObjectByName('Karwal | groves'); return { scene: s.game.sceneId, art: !!s.art, failed: s.artFailed ?? null, want: [...s.game.scene.instances.keys()].some((k) => k.startsWith('tree-')), trees: trees ? trees.children.length : 0, info: w.info }; }); if (r.art) break; await page.waitForTimeout(400); }
     const cry = h.errors.slice(start).filter((e) => /plain finish|shader|WebGLProgram|not a function|undefined/i.test(e) && !/GL Driver Message/.test(e)); h.ok(`${scene} at ${q}`, r.scene === scene && r.art && !cry.length && (!r.want || r.trees > 0), cry[0]?.slice(0, 220) ?? `${r.info.calls} calls, ${r.info.triangles} triangles${r.art ? '' : ', no painted layer'}`); if (q === 'low' && r.art) { await page.waitForFunction(() => window.game.veil < .02); await h.frames(2); await h.shot(scene); }
   }
+  // Opened by itself every chapter has its brick. Played straight through, the canal used to take it away for good.
+  if (!only) {
+    await open('?papa=2.1&debug&q=low'); await ready(180000); const drawn = (scene) => page.waitForFunction((id) => { const s = window.game; return s.game.sceneId === id && s.world.ready && !s.artBusy && (id.startsWith('gate-') || !!s.art); }, scene, { timeout: 180000 });
+    const go = async (scene, spawn, ch, beat) => { await page.evaluate(([a, b, c, d]) => { const g = window.game.game; g.dialogue.close(); if (c) { g.save.papa.ch = c; g.save.papa.beat = d; } g.goTo(a, b); }, [scene, spawn, ch, beat]); await drawn(scene); await h.frames(4); };
+    await drawn('k-then'); await h.frames(4); await go('gate-court', 'start', 3, 1); await go('k-leave', 'day', 5, 0);
+    const walls = await page.evaluate(() => { const w = window.game.world, seen = new Set(), out = { brick: 0, bare: 0 }; w.scene.traverse((o) => { const m = o.material; if (!m?.isMaterial || seen.has(m) || !/karwal-(brick|plaster|stone|timber|column|paving)/.test(m.customProgramCacheKey?.() ?? '')) return; seen.add(m); const u = w.gl.properties.get(m).uniforms; if (!u) return; out[u.uBrick?.value?.image ? 'brick' : 'bare']++; }); return out; });
+    h.ok('walls keep their brick after the canal', walls.brick > 0 && !walls.bare, JSON.stringify(walls));
+  }
 };

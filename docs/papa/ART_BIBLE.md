@@ -40,8 +40,9 @@ They meet once, on one wall: his sparrow, and below it a smaller one carrying a 
 
 ## The people
 
-- Everyone who ties a dastar has one built as wound cloth, with the crossings at the brow and the nape. Papa's is orange at every age he wears one as an elder; as a boy it is blue, and as a young man red.
+- Everyone who ties a dastar has one built as wound cloth, with the crossings at the brow and the nape. Papa's is orange at every age he wears one as an elder; as a boy it is blue, and as a young man red. The boys' are the same cloth, tied smaller.
 - A turban is never knocked off, thrown or used as a joke. Nobody fights at the gurdwara, and nothing is sold there.
+- Whoever is speaking is seen. A conversation is filmed from one side of the two people in it, at eye height, and never past a wall.
 - Faces carry seven moods: calm, glad, sad, stern, shy, tired, awe. The brow leads and the mouth follows.
 - Papa is not handsome in a heroic way. He is slow, he sits down with a hand on his knee, and children run ahead of him.
 

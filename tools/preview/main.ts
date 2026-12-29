@@ -6,6 +6,7 @@ import { HUMAN } from '@engine/animation/library/humanoid';
 import { DOG } from '@engine/animation/library/quadruped';
 import { sampleClip } from '@engine/animation/clip';
 import { newPose } from '@engine/animation/pose';
+import { CLOTH, dastarGeometry } from '../../packages/papa-art/dastar.js';
 /** Contact-sheet renderer: window.sheet([{id, clip, f, yaw, zoom}], cols, w, h) → PNG data URL. */
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.appendChild(R.domElement);
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -17,6 +18,8 @@ type Shot = { id: string; clip?: string; f?: number; yaw?: number; zoom?: 'body'
   for (let i = 0; i < shots.length; i++) {
     const s = shots[i], g = await load(`/models/${s.id.includes('/') ? s.id : 'cast/' + s.id}.glb`), sc = new THREE.Scene(); sc.background = new THREE.Color(s.bg ?? '#8fa9b8');
     const root = g.scene; root.traverse((o: any) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } }); sc.add(root); root.rotation.y = s.yaw ?? 0;
+    // The game winds a dastar over the sculpted one, so the portrait does too.
+    const head = root.getObjectByName('head'), lids = root.getObjectByName('lids'); if (CLOTH[s.id] && head && lids && !head.getObjectByName('Dastar')) { const q = new THREE.Mesh(dastarGeometry(true), new THREE.MeshStandardMaterial({ color: CLOTH[s.id], roughness: 0.95, side: THREE.DoubleSide })); q.name = 'Dastar'; q.scale.setScalar((lids.position.y / 0.1187) * 1.012); q.castShadow = q.receiveShadow = true; head.add(q); }
     const dog = s.kind === 'dog', prop = s.kind === 'prop'; let H = s.h ?? 1.76;
     if (!prop) { const rig = (root.userData.rig ??= new Rig(root, dog ? 'quadruped' : 'humanoid')); const c = (dog ? DOG : HUMAN)[s.clip ?? (dog ? 'dogIdle' : 'idle')]; const p = sampleClip(c, s.f ?? 0, newPose(c.skel)); rig.apply(p, p, 0); H = s.h ?? g.parser.json.extras?.height ?? 1.76; }
     sc.add(new THREE.HemisphereLight('#f2f4ff', '#b79f88', soft ? 3.1 : 1.5)); const d = new THREE.DirectionalLight('#fff0d8', soft ? 2.6 : 3.2); d.position.set(1.6, 3.2, 2.6); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); Object.assign(d.shadow.camera, { left: -1.4, right: 1.4, top: 2.2, bottom: -.4 }); d.shadow.normalBias = .01; sc.add(d); const rl = new THREE.DirectionalLight('#bcd4ff', 1.6); rl.position.set(-2, 2, -2.5); sc.add(rl);

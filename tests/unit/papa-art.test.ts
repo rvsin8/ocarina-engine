@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { newSave } from '@gameplay/inventory/save';
 import { SCENES } from '@world/scenes';
+import { SceneBuilder } from '@world/scenes/builder';
 import { init } from './harness';
 import { BRIDGE, bridgeLocal, canalAgrees, onBridge } from '../../packages/papa-art/layout.js';
 import { growTree, type TreeSpecies } from '../../packages/papa-art/trees.js';
@@ -55,5 +56,19 @@ describe('opt-in Karwal authored art', () => {
     frames[0](); expect(light.intensity).toBe(18);
     light.intensity = 4; frames[0](); expect(light.intensity).toBe(36);
     dispose(); expect(light.intensity).toBe(4); expect(light.color.getHex()).toBe(0x123456); expect(frames).toHaveLength(0);
+  });
+});
+
+describe('parked cars', () => {
+  it('are closed shells: every panel faces outward, so nobody sees through one', () => {
+    const cars = [...SCENES['k-cab']!(newSave()).repeats!].filter(([k]) => k.startsWith('car')); expect(cars.length).toBeGreaterThan(3);
+    for (const [key, { make }] of cars) {
+      const b = new SceneBuilder(1); make(b); let tris = 0, wrong = 0;
+      for (const m of b.build('car', '', {} as never, false).batches) for (let i = 0; i < m.idx.length; i += 3) {
+        const [p, q, r] = [0, 1, 2].map((k) => m.idx[i + k]! * 3).map((o) => [m.pos[o]!, m.pos[o + 1]!, m.pos[o + 2]!, m.nrm[o]!, m.nrm[o + 1]!, m.nrm[o + 2]!]), u = [0, 1, 2].map((k) => q![k]! - p![k]!), v = [0, 1, 2].map((k) => r![k]! - p![k]!), n = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+        if (Math.hypot(...n) < 1e-3) continue; tris++; if (n.reduce((a, x, k) => a + x * (p![k + 3]! + q![k + 3]! + r![k + 3]!), 0) <= 0) wrong++;
+      }
+      expect(tris, key).toBeGreaterThan(600); expect(wrong / tris, `${key} ${wrong}/${tris}`).toBeLessThan(0.01);
+    }
   });
 });

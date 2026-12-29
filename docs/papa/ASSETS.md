@@ -5,9 +5,10 @@ Nothing was bought, and no model, texture, sound, tune, line or picture was take
 | Asset | Made by | Rights |
 |---|---|---|
 | 41 villagers and Papa already in the game | `tools/sculpt/` (signed-distance sculpting in Python), before this branch | This project |
-| 19 new people: Papa as a boy, a young man and a cab driver; Deepo as a girl, a woman and an elder; Bebe, Bapu, his son, Master ji and the rest | `tools/sculpt/karwal_cast.py`, same method | This project. **Sculpted from written descriptions of invented characters, not from any photograph** |
+| 19 new people: Papa as a boy, a young man and a cab driver; Deepo as a girl, a woman and an elder; Bebe, Bapu, his son, Master ji and the rest | `tools/sculpt/karwal_cast.py`, same method, finished by `fine.py`. `papa-elder.glb` is the same Papa in that finish, used only in Karwal. The Cove's own file is unchanged | This project. **Sculpted from written descriptions of invented characters, not from any photograph** |
 | Turbans | Pleated cloth built wrap by wrap in `packages/papa-art/dastar.js` | This project |
-| Trees, crops, bicycle, taxi, bonfire, sparrows, bat, dhol, everything in the fair and the city, parked cars, fire escapes and snow included | Geometry in code (`groves.js`, `fields.js`, `karwal-views.ts`, `props.ts`, `fair.ts`, `city.ts`, `street.ts`) | This project |
+| The cab, moving cars, wheels, the cab's inside and its driver: `prop/cab-*.glb`, `prop/sedan-*.glb`, `prop/car-wheel.glb` | `tools/sculpt/city_props.py`. A saloon of the period with no maker, badge or real cab company | This project |
+| Trees, crops, bicycle, bonfire, sparrows, bat, dhol, everything in the fair and the city, parked cars, fire escapes and snow included | Geometry in code (`groves.js`, `fields.js`, `karwal-views.ts`, `props.ts`, `fair.ts`, `city.ts`, `street.ts`) | This project |
 | Surface textures | Generated in code | This project |
 | 27 album pictures, `public/memories/` | Staged in the game by `tools/papa/memories.mjs`, painted by `tools/papa/paint.c` | This project |
 | Coarser versions of people and creatures, `public/models/far/` | Made from the models by `tools/papa/coarse.ts`. The models themselves are unchanged | This project |

@@ -48,17 +48,31 @@ and at medium and above by inverting the tone curve, mixing, and going back. The
 
 **In range** (`post.ts`). Saturated red went out of range between two grading steps and came back as black patches. A clamp between them fixes it. This fault was in the engine before this branch.
 
+**The same material in the next chapter** (`extend` in `shade.js`). three.js keeps every program a material has used, but only one table of what they read. After the canal, walls in Chapters 5, 7 and 8 looked for their brick in a table that never had it and were drawn bare. Each new place now writes into every table the material has. This affected anyone who played straight through, and never showed when a chapter was opened by itself.
+
+**Conversations** (`coverage.ts`). While someone speaks in Karwal the picture leaves the player's camera and frames the speaker: over the listener's shoulder first, then closer, always from the same side of the two of them. Ten to twelve positions are tried in order. One is refused if a wall, an animal, a vehicle or another head is in the way, and if none is clear the player's own camera stays. The simulated camera runs on underneath, so steering, saves and recorded replays are the same with it or without. `?nofilm` turns it off. "Calmer camera" removes its slow drift.
+
+**A lamp that lights** (`LightPool`). The lantern in someone's hand takes one of the scene's pooled lights along, so the number of lights, and the cost of a pixel, does not change.
+
 ## Shape and motion
 
-**Dastar** (`dastar.js`). Seven wraps, each low over one ear and high over the other, alternating, so they cross at the brow and the nape. Only the part of each wrap that shows is modelled. One mesh serves nine characters, scaled from the head joint and the eyelid joint.
+**Dastar** (`dastar.js`). Seven wraps, each low over one ear and high over the other, alternating, so they cross at the brow and the nape. Only the part of each wrap that shows is modelled. One mesh serves eleven characters, two of them boys, scaled from the head joint and the eyelid joint.
 
 **Faces without new assets** (`face.ts`). Every head was sculpted to the same proportions, so brows, mouth and jaw can be found from two joints. The vertex shader moves them before skinning. A mood is four numbers: brow height, brow slant, mouth corners, resting lids. No morph target is stored, so a new villager gets all seven moods for nothing.
+
+**A finer finish for Karwal's people** (`tools/sculpt/fine.py`). Same sculptor, skeleton and texture size as the original cast, spent differently. Each part gets its share of the texture sheet by how closely it is looked at: a face now has about twice the texels across that it had, taken from hems and hidden skin. A triangle buried more than 12 mm inside another garment is left out of the model, which removes 2,600 to 8,200 per person and keeps the total near what it was. Cloth is displaced by pleats below the waist, pulls from the armpit and gathers at elbow and wrist, and the same height darkens the folds in the texture. Trousers are cut to stay inside a kurta, and what is worn under a jacket stays under it.
+
+**How other people take light** (`people` in `skin.js`). The sculptor gives skin, hair, cloth and eyes different roughness, so one texture read tells them apart. An earlier version cleaned gold flecks out of black hair by looking at nearby texels. On the sheet a face can lie beside hair, and faces were left with dark smudges. It now touches hair only.
+
+**Long clothes** (`drape` in `rig.ts`). Four panels turn with the thighs. They used to go 72% as far as the leg behind them, and the leg came through the cloth on every stride. They now go 95 to 97%.
+
+**Breath and hands** (`apply` in `rig.ts`). Breathing, a slow shift of weight and a hand that moves while someone speaks are laid over whatever the clip is doing. The simulation never sees them.
 
 **People at a distance** (`detail.js`, `covered.js`). Coarser versions are extra index ranges over the same vertices. Skinning, texture and tone do not change when one takes over. Nobody outside the view is drawn, and nobody outside the sun's box casts a shadow.
 
 The reducer minimises error in outline, texture position and surface direction together, so clothing keeps its panels. Every body also has a hidden surface under its clothes. A triangle counts as covered when a ray along its normal, and four more leaning about 42° from it, all meet the *back* of another surface within 8% of the figure's height. Meeting a front face is only an arm beside a chest. The two coarsest versions drop a triangle when all three of its corners touch nothing but covered triangles. Reducing first and dropping second matters: the other way round leaves ragged edges, and wrong surface was 8.9% instead of 0.9% on a 20-person sample. `tools/papa/coarse.ts` does this once and ships the result.
 
-**Repeated things** (`SceneBuilder.repeat`, `street.ts`). Parked cars, stoops, fire escapes and hydrants are one shape each, drawn many times in one call.
+**Repeated things** (`SceneBuilder.repeat`, `street.ts`). Parked cars, stoops, fire escapes and hydrants are one shape each, drawn many times in one call. The cab, the cars that move, their wheels and the inside of the cab are sculpted (`tools/sculpt/city_props.py`), with paint kept as its own piece so one body can be any colour.
 
 **New York fronts** (`fronts.ts`, `tools/papa/fronts.py`). Every window, door, shop and cornice in the city is a piece of one painted sheet, so a whole block of fronts is one draw. A second, half-size sheet holds only what gives off light. The fronts, the kerb and the buildings each draw from their own random sequence, so redressing one never moves another.
 

@@ -89,6 +89,8 @@ export function clothMaterial(key, crease, { albedo, map = null, along = 3.4, ac
   });
 }
 
+/** Everyone who ties a dastar, and the colour of the cloth. The boys' are the same cloth, tied smaller. */
+export const CLOTH = { 'papa-boy': '#22407a', 'kid-patka': '#dd8a2a', 'papa-young': '#9c2529', 'papa-cab': '#24386b', bapu: '#e9e0cb', farmer: '#c6b487', shopkeeper: '#cf9aa9', granthi: '#22336e', masterji: '#6b7986', pehlwan: '#d35f27', 'ivory-turban': '#ece2cd' };
 /** The wrapped cloth alone, for anyone else who ties one. */
 export const dastarGeometry = high => build(high);
 export function dastar(crease, high) {

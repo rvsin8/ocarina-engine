@@ -7,13 +7,11 @@ import { cutaway, asphalt, blades, cropMap, fields, silt } from './fields.js';
 import { detail } from './detail.js';
 import { people } from './skin.js';
 import { dressPapa } from './hero.js';
-import { clothMaterial, dastarGeometry } from './dastar.js';
+import { CLOTH, clothMaterial, dastarGeometry } from './dastar.js';
 
 // The art layer for the campaign's own places. It re-shades what the scene already contains and dresses the
 // people in it; it adds no colliders and changes nothing the simulation can see.
 
-/** Everyone who ties a dastar, and the colour of the cloth. The boys' are the same cloth, tied smaller. */
-const CLOTH = { 'papa-boy': '#22407a', 'kid-patka': '#dd8a2a', 'papa-young': '#9c2529', 'papa-cab': '#24386b', bapu: '#e9e0cb', farmer: '#c6b487', shopkeeper: '#cf9aa9', granthi: '#22336e', masterji: '#6b7986', pehlwan: '#d35f27', 'ivory-turban': '#ece2cd' };
 const ELDER = 'orange-turban-elder', LIDS = .1187; // height of the elder's eyes above his head joint: the size the cloth was measured on
 const blob = new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 u; void main(){ float d = length(u - .5); gl_FragColor = vec4(.05, .03, .06, .46 * (1. - smoothstep(.06, .5, d))); }' });
 
