@@ -82,7 +82,7 @@ class Fine(Person):
             fall = ss(Y(1.04), Y(max(hem, .3)), y); side = .55+.45*np.abs(np.sin(a)); h = h+body*fall*side*(.0085*crisp(np.sin(a*6+2.6*n1+.6))+.0050*crisp(np.sin(a*11+3.0*n2+2.)))
         w = np.exp(-((y-Y(1.045))/(.075*k))**2); h = h+body*w*ss(.015, .085, np.abs(x)/s.g)*.0050*crisp(np.sin((y*64+np.abs(x)*30*np.sign(z+.01))/k+2.8*n2))
         if hem >= .80: r = np.exp(-((y-Y(hem+.05))/(.050*k))**2); h = h+body*r*.0030*crisp(np.sin((y*84+x*24+z*18)/k+3.2*n1))
-        A_ = np.array([s.S[0]-.030*k, s.S[1]-.085*k, .02], F); u = q-A_; rd = np.linalg.norm(u, axis=1); an = np.arctan2(u[:, 1], -u[:, 0]); h = h+body*.0040*np.exp(-((rd-.090*k)/(.050*k))**2)*ss(.035*k, .080*k, rd)*crisp(np.sin(an*3.4+2.0*n2+1.1))*(y < Y(1.40))
+        A_ = np.array([s.S[0]-.030*k, s.S[1]-.085*k, .02], F); u = q-A_; rd = np.linalg.norm(u, axis=1); an = np.arctan2(u[:, 1], -u[:, 0]); h = h+body*.0026*np.exp(-((rd-.105*k)/(.045*k))**2)*ss(.055*k, .100*k, rd)*crisp(np.sin(an*3.4+2.0*n2+1.1))*(y < Y(1.40))
         if sleeve > .5:
             e = np.exp(-((t-L1)/(.062*k))**2); m = np.exp(-((t-L1-L2*.86)/(.050*k))**2)*(sleeve > .9); r = np.arctan2((q-s.S.astype(F)) @ s.nrm.astype(F), z); h = h+arm*(.0060*e*crisp(np.sin((t*100+4*np.cos(r))/k+3*noise(P, 15, 5)))+.0046*m*crisp(np.sin(t*150/k+2.4*n2))+.0022*np.sin((t*46)/k+r*1.4+3*n1))
         elif sleeve > .2: h = h+arm*.0026*np.sin((t*80)/k+3*n1)
@@ -102,9 +102,11 @@ class Fine(Person):
         def c(P, N):
             q = base(P, N); f = s.hang_for(P); q = q*np.clip(1+f*40, .62, 1.10)[:, None]
             # Seams, and a little of the lane on whatever hangs near the ground.
-            t = (sym(P)-s.S.astype(F)) @ s.dir.astype(F); q = q*(1-.20*np.exp(-((t-.012*s.k)/.0022)**2)*(P[:, 1] > s.y(1.24)))[:, None]; dust = .22*ss(.34*s.k, .02, P[:, 1])*(.6+.6*noise(P, 26, 8)); return mix(q, np.array([[.36, .27, .18]], F), np.clip(dust, 0, .3))
+            t = (sym(P)-s.S.astype(F)) @ s.dir.astype(F); round_ = chain(sym(P), [s.S, s.E], .0) < .088*s.k*s.g**.6; q = q*(1-.20*np.exp(-((t-.012*s.k)/.0022)**2)*round_)[:, None]; dust = .22*ss(.34*s.k, .02, P[:, 1])*(.6+.6*noise(P, 26, 8)); return mix(q, np.array([[.36, .27, .18]], F), np.clip(dust, 0, .3))
         return c
     def hang_for(s, P): return s.drape(P, s.hem_, s.sleeve_, 1.)*(P[:, 1] > s.y(max(s.hem_-.02, 0)))
+
+    def band(s, P, y0, y1, ease, *a, **k): return super().band(P, y0, y1+.010, ease+.003, *a, **k)
 
     # ------------------------------------------------------------- hair
     def make_hair(s):
@@ -142,6 +144,11 @@ class Fine(Person):
                 if op: d = smax(d, np.where(P[:, 2] > 0, interp(u, *op)*k-x, -1.), .003)
                 return smax(d, x-(interp(u, [1.18, 1.27, 1.36, 1.46], [.215, .178, .146, .132])*s.g+wide), .006)
             G.parts[0].sdf = vest
+        # An open collar shows a throat, not a patch of bare back.
+        if s.top and 'top' in by and s.top.get('neck') == 'v' and s.top.get('sleeve', 1.) > 0:
+            G = by['top']; cloth, vy = G.parts[0].sdf, s.top.get('vy', 1.30)
+            def yoke(P): Y, k, x, y = s.y, s.k, np.abs(P[:, 0]), P[:, 1]; skin = smin(loft(P, s.rows(-.002, .60), .25), chain(sym(P), [s.S*np.array([.35, 1, 1])+np.array([0, .025*k, 0]), s.S], [.040*s.g, .036*s.g], .01), .03); skin = smin(skin, s.neck(s.Q(P))*s.hs, .01); over = smax(skin-.008, np.maximum(np.maximum(y-Y(1.472), Y(1.28)-y), -np.maximum(x-(y-Y(vy))*.46, -P[:, 2])), .004); return smin(cloth(P), over, .010)
+            G.parts[0].sdf = yoke
         if 'gear' in by and s.wound:  # a wound dastar goes over this in the game, so what is beneath stays well inside it
             G = by['gear']; G.tris = 1300; G.dense = .45; fs = [p.sdf for p in G.parts]
             for p, f in zip(G.parts, fs): p.sdf = (lambda f: lambda P: f((P-np.array([0, s.hp[1]+.165*s.hs, 0], F))/.93+np.array([0, s.hp[1]+.165*s.hs, 0], F))*.93)(f)

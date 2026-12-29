@@ -10,6 +10,7 @@ export class DialogueRunner {
   shown = 0; choice = 0; private stickHeld = false; speaker: Actor<any> | null = null; ticks = 0;
   get open() { return this.lines.length > 0; }
   get line(): Line | null { return this.lines[this.i] ?? null; }
+  /** Everyone with something to say in this conversation, in order. For the picture only. */ get faces(): string[] { return [...new Set(this.lines.flatMap((l) => (l.face ? [l.face] : [])))]; }
   get complete() { return !!this.line && this.shown >= this.line.text.length; }
   start(lines: Line[], speaker: Actor<any> | null = null, done: (() => void) | null = null) { this.lines = lines; this.i = 0; this.shown = 0; this.choice = 0; this.speaker = speaker; this.done = done; this.ticks = 0; lines[0]?.do?.(); }
   tick(inp: InputFrame, sfx: (id: string) => void) {
