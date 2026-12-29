@@ -16,7 +16,11 @@ export async function hand(name, o = {}) {
     async frames(n) { let s = await look(); const t = s?.tick ?? 0, end = Date.now() + n * 120; for (let i = 1; i < n || ((s?.tick ?? 0) < t + n && Date.now() < end); i++) s = await look(); return s; },
     async until(f, what, max = 120) { const end = Date.now() + max * 100; for (let i = 0; i < max || Date.now() < end; i++) { const s = await look(); if (s && f(s)) return s; } const s = await look(); throw new Error(`never: ${what} ${JSON.stringify(s)?.slice(0, 400)}`); },
     /** Wait for game time, not frames: a fast machine draws several frames per tick. */
-    async ticks(n) { let s = await look(); for (const t = s.tick; s.tick < t + n; ) s = await look(); return s; },
+    async ticks(n) { let s = await look(); const target = s.tick + n, until = Date.now() + Math.max(60000, n * 1200);
+      while (s.tick < target) {
+        if (Date.now() > until) throw Error(`Clock stopped at ${s.tick} in ${s.scene}, expected ${target}`);
+        s = await look();
+      } return s; },
     /** Steer with W A S D relative to the camera, as a person would. */
     async head(s, x, z, extra = []) { const a = Math.atan2(x - s.x, z - s.z) - s.cam, dx = -Math.sin(a), dy = Math.cos(a), w = [...extra]; if (dy > 0.38) w.push('w'); if (dy < -0.38) w.push('s'); if (dx > 0.38) w.push('d'); if (dx < -0.38) w.push('a'); await keys(w); },
     async go(x, z, tol = 44, max = 160) { const at = (await look()).scene; const end = Date.now() + max * 100; for (let i = 0; i < max || Date.now() < end; i++) { const s = await look(); if (s.scene !== at || Math.hypot(s.x - x, s.z - z) < tol) { await keys([]); return look(); } if (s.busy || s.phase !== 'play') { await keys([]); continue; } await h.head(s, x, z); } await keys([]); throw new Error(`could not walk to ${x},${z}: ${JSON.stringify(await look()).slice(0, 300)}`); },

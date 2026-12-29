@@ -24,3 +24,50 @@ export function waterTank(b: SceneBuilder, x: number, y: number, z: number, r: R
 }
 /** Rough stone or brick stubs with names scratched away. */
 export const cloth = (b: SceneBuilder, x: number, y: number, z: number, w: number, h: number, yaw: number, tint: string) => b.box(x, y, z, w, h, 1, { mat: 'cloth', tint, yaw, bevel: 0, solid: false });
+
+/**
+ * Painted leaves on the steel gates along the lane. Borrow the lozenges and split colours of
+ * Papa's shoulder cloth. Each plot keeps the same design every time the family comes home.
+ * These sit in the existing paint batch and use at most the 48 triangles of the four old panels.
+ */
+export function gatePanels(b: SceneBuilder, x: number, z: number, width: number, height: number, plot: number) {
+  const style = plot % 4, gold = ['#ddae59', '#e2c883', '#d99950'][Math.floor(plot / 4) % 3];
+  const ivory = '#edd8ac', ink = ['#403037', '#183d46', '#72392e'][Math.floor(plot / 12) % 3];
+  const X = width * .18, Y = height * .135;
+  for (const side of [-1, 1]) for (const row of [.31, .69]) {
+    const cx = x + side * width * .25, cy = height * row;
+    const face = (path: number[][], tint: string, depth: number) => {
+      const points = path.map(([u, v]) => ({ x: cx + X * u, y: cy + Y * v, z: z + depth }));
+      b.poly('paint', points, path.slice(2).map((_, i) => [0, i + 1, i + 2]), {
+        tint, solid: false, nrm: path.map(() => ({ x: 0, y: 0, z: 1 })),
+        uvs: points.map(p => [p.x / 50, p.y / 50]),
+      });
+    };
+    const diamond = (k: number, colour: string, depth: number) => face([[0, -k], [k, 0], [0, k], [-k, 0]], colour, depth);
+    const square = (k: number, colour: string, depth: number) => face([[-k, -k], [k, -k], [k, k], [-k, k]], colour, depth);
+    if (style === 0) {
+      diamond(1, ivory, .6);
+      diamond(.80, ink, .9);
+      diamond(.54, gold, 1.2);
+    } else if (style === 1) {
+      square(1, gold, .6);
+      square(.86, ink, .9);
+      diamond(.71, ivory, 1.2);
+      diamond(.46, gold, 1.5);
+    } else if (style === 2) {
+      for (const k of [-1, 1]) {
+        face([[0, 0], [k, k * .5], [k * .5, k]], gold, .6);
+        face([[0, 0], [-k * .5, k], [-k, k * .5]], ivory, .6);
+      }
+      diamond(.28, ink, .9);
+    } else {
+      square(1, ink, .6);
+      for (const k of [-1, 1]) {
+        face([[0, 0], [k * .84, k * .84], [0, k * .6]], gold, .9);
+        face([[0, 0], [0, k * .6], [-k * .84, k * .84]], ivory, .9);
+        face([[0, 0], [k * .6, -k * .42], [k * .6, k * .42]], gold, .9);
+      }
+      diamond(.26, ivory, 1.2);
+    }
+  }
+}

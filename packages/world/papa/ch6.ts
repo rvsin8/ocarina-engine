@@ -37,7 +37,7 @@ const fares = (s: Stage): Record<number, Fare[]> => ({
     { id: 'harpal', name: 'A boy with a tin trunk', from: kerb(3, 4, 'n', 0.5), to: kerb(1, 2, 'n', 0.5), place: 'a number on a scrap of paper', pay: 0,
       board: () => [harpal('ਭਾਜੀ! ਵਾਹਿਗੁਰੂ, ਪੱਗ ਵੇਖ ਕੇ ਸਾਹ ਆਇਆ। ਇਹ ਪਤਾ ਕਿੱਥੇ ਏ?', 'Bhaji! Waheguru, I saw your turban and I could breathe again. Where is this address?', 'awe'), me('ਕਦੋਂ ਆਇਆਂ?', 'When did you land?', 'calm'), harpal('ਅੱਜ। ਕਾਲਜ ਕਹਿੰਦੇ ਸੀ ਏਜੰਟ ਨੇ ਕਰਾ ਦਿੱਤਾ ਏ।', 'Today. The agent said the college was all arranged.', 'glad')],
       barks: () => [{ at: 0.25, pa: 'ਭਾਜੀ, ਏਥੇ ਤਾਰੇ ਕਿਉਂ ਨਹੀਂ?', en: '“Bhaji, why are there no stars here?”' }, { at: 0.6, pa: 'ਏਜੰਟ। ਮੈਨੂੰ ਪਤਾ ਏ ਅੱਗੇ ਕੀ ਏ।', en: 'An agent. I know what will be standing at that number.' }],
-      alight: (d) => [tell('ਇੱਥੇ ਕੋਈ ਕਾਲਜ ਨਹੀਂ। ਇੱਕ ਖਾਲੀ ਪਲਾਟ, ਤੇ ਉਹਦੇ ਚ ਇੱਕ ਮੰਜੇ ਦਾ ਢਾਂਚਾ।', 'There is no college here. An empty lot, with a bed frame lying in it.'), harpal('…ਗ਼ਲਤ ਨੰਬਰ ਹੋਣਾ।', '…It must be the wrong number.', 'shy', { choices: [opt('ਮੇਰੇ ਕਮਰੇ ਚ ਥਾਂ ਏ।', '“There is room on my floor.”', key(s, 'harpal', 'room'), [harpal('ਮੈਂ ਕਿਰਾਇਆ ਦਿਆਂਗਾ। ਜਦੋਂ ਹੋਇਆ।', 'I will pay rent. When I have some.', 'glad')]), opt('ਗੁਰਦੁਆਰੇ ਛੱਡ ਆਓ', 'Drive him to the gurdwara in Queens', () => { s.choose('harpal', 'gurdwara'); d.tire(0.12); }, [me('ਉੱਥੇ ਰੋਟੀ ਮਿਲੂ, ਤੇ ਕੋਈ ਪੁੱਛੂ ਨਹੀਂ ਕਿਉਂ।', 'They will feed you there, and nobody will ask you why.', 'calm'), harpal('ਤੁਸੀਂ ਆਓਗੇ ਮਿਲਣ?', 'Will you come and see me?', 'shy')]), opt('ਪੰਜ ਡਾਲਰ ਦੇ ਕੇ ਤੁਰ ਜਾਓ', 'Give him five dollars and go', () => { s.choose('harpal', 'left'); s.add('cash', -5); }, [harpal('ਮਿਹਰਬਾਨੀ, ਭਾਜੀ।', 'Thank you, Bhaji.', 'sad'), tell('ਸ਼ੀਸ਼ੇ ਚ ਉਹ ਟਰੰਕ ਤੇ ਬੈਠਾ ਦਿਸਦਾ ਰਿਹਾ।', 'For a long way you can see him in the mirror, sitting on the trunk.')])] })] },
+      alight: (d) => [tell('ਇੱਥੇ ਕੋਈ ਕਾਲਜ ਨਹੀਂ। ਇੱਕ ਖਾਲੀ ਪਲਾਟ, ਤੇ ਉਹਦੇ ਚ ਇੱਕ ਮੰਜੇ ਦਾ ਢਾਂਚਾ।', 'There is no college here. An empty lot, with a bed frame lying in it.'), harpal('…ਗ਼ਲਤ ਨੰਬਰ ਹੋਣਾ।', '…It must be the wrong number.', 'shy', { choices: [opt('ਮੇਰੇ ਕਮਰੇ ਚ ਥਾਂ ਏ।', '“There is room on my floor.”', () => { d.onDrop = key(s, 'harpal', 'room'); }, [harpal('ਮੈਂ ਕਿਰਾਇਆ ਦਿਆਂਗਾ। ਜਦੋਂ ਹੋਇਆ।', 'I will pay rent. When I have some.', 'glad')]), opt('ਗੁਰਦੁਆਰੇ ਛੱਡ ਆਓ', 'Drive him to the gurdwara in Queens', () => { d.onDrop = () => { s.choose('harpal', 'gurdwara'); d.tire(0.12); }; }, [me('ਉੱਥੇ ਰੋਟੀ ਮਿਲੂ, ਤੇ ਕੋਈ ਪੁੱਛੂ ਨਹੀਂ ਕਿਉਂ।', 'They will feed you there, and nobody will ask you why.', 'calm'), harpal('ਤੁਸੀਂ ਆਓਗੇ ਮਿਲਣ?', 'Will you come and see me?', 'shy')]), opt('ਪੰਜ ਡਾਲਰ ਦੇ ਕੇ ਤੁਰ ਜਾਓ', 'Give him five dollars and go', () => { d.onDrop = () => { s.choose('harpal', 'left'); s.add('cash', -5); }; }, [harpal('ਮਿਹਰਬਾਨੀ, ਭਾਜੀ।', 'Thank you, Bhaji.', 'sad'), tell('ਸ਼ੀਸ਼ੇ ਚ ਉਹ ਟਰੰਕ ਤੇ ਬੈਠਾ ਦਿਸਦਾ ਰਿਹਾ।', 'For a long way you can see him in the mirror, sitting on the trunk.')])] })] },
   ],
   3: [
     { id: 'father', name: 'The new father', from: kerb(1, 1, 'e', 0.5), to: kerb(4, 5, 'e', 0.5), place: 'home, slowly', pay: 11,
@@ -52,13 +52,38 @@ const fares = (s: Stage): Record<number, Fare[]> => ({
 });
 const shift = (n: number, goal: string, when: string) => ({
   id: 'shift' + n, scene: 'k-cab', from: [GARAGE.x, GARAGE.z, 0] as [number, number, number], goal, at: () => null, quiet: true,
-  enter: (s: Stage) => { s.set('fare', 0); s.set('cash', 0); if (n > 1) s.set('tired', Math.max(0, s.num('tired'))); },
-  on: (s: Stage) => { const c = s.props.cab as Taxi; c.pos = { ...GARAGE }; c.prevPos = { ...GARAGE }; c.yaw = c.prevYaw = c.slip = Math.PI; const list = fares(s)[n]; s.mode = new Drive(s, c, list, TEA, { from: 19, hours: 9 }, () => { s.p.save.spawn = 'room' + n; s.next(); }); if (!s.memo.hi) { s.memo.hi = 1; s.note(when, n === 1 ? 'Push forward to drive, pull back to brake.' : 'Forward to drive, back to brake.'); } },
+  enter: (s: Stage) => {
+    s.set('fare', 0);
+    s.set('cash', 0);
+    s.set('shiftHour', 19);
+    if (n > 1) s.set('tired', Math.max(0, s.num('tired')));
+  },
+  on: (s: Stage) => {
+    const list = fares(s)[n];
+    // Old checkpoints could be written between paying the last fare and entering the room.
+    if (s.num('fare') === list.length) { s.next(); return; }
+    const c = s.props.cab as Taxi;
+    c.pos = { ...GARAGE };
+    c.prevPos = { ...GARAGE };
+    c.yaw = c.prevYaw = c.slip = Math.PI;
+    s.mode = new Drive(s, c, list, TEA, { from: 19, hours: 9 }, () => s.next());
+    s.note(when, n === 1 ? 'Push forward to drive, pull back to brake.' : 'Forward to drive, back to brake.');
+  },
   done: () => false,
 });
 const LEASE = 6;
 /** What a man does with the money at the end of a shift. */
-const envelope = (s: Stage, n: number, then: () => void): Line[] => { const cash = Math.max(0, Math.round(s.num('cash')) - LEASE), send = (v: number) => () => { s.set('sent' + n, v); s.add('sent', v); s.set('kept' + n, cash - v); s.p.sfx('coin'); s.p.saveQuiet?.(); then(); }; if (!cash) return [tell('ਗੈਰਾਜ ਨੇ ਛੇ ਡਾਲਰ ਕੱਟ ਲਏ। ਲਿਫ਼ਾਫ਼ੇ ਲਈ ਕੁਝ ਨਹੀਂ ਬਚਿਆ।', 'The garage takes its six dollars. There is nothing left for the envelope tonight.', { do: send(0) }), me('“ਕੰਮ ਥੋੜ੍ਹਾ ਢਿੱਲਾ ਏ,” ਤੂੰ ਲਿਖਦਾ ਏਂ।', '“Business is a little slow,” you write.', 'shy')]; return [
+const envelope = (s: Stage, n: number): Line[] => {
+  const cash = Math.max(0, Math.round(s.num('cash')) - LEASE);
+  const send = (v: number) => () => {
+    s.set('sent' + n, v);
+    s.set('sent', s.num('sent1') + s.num('sent2'));
+    s.set('kept' + n, cash - v);
+    s.mark('env' + n);
+    s.p.sfx('coin');
+    s.p.saveQuiet?.();
+  };
+  if (!cash) return [tell('ਗੈਰਾਜ ਨੇ ਛੇ ਡਾਲਰ ਕੱਟ ਲਏ। ਲਿਫ਼ਾਫ਼ੇ ਲਈ ਕੁਝ ਨਹੀਂ ਬਚਿਆ।', 'The garage takes its six dollars. There is nothing left for the envelope tonight.', { do: send(0) }), me('“ਕੰਮ ਥੋੜ੍ਹਾ ਢਿੱਲਾ ਏ,” ਤੂੰ ਲਿਖਦਾ ਏਂ।', '“Business is a little slow,” you write.', 'shy')]; return [
   tell(`ਗੈਰਾਜ ਨੇ ਛੇ ਡਾਲਰ ਕੱਟ ਲਏ। ਬਚੇ ${cash}।`, `The garage takes six dollars for the cab. That leaves ${cash}.`), { text: 'The envelope for home is on the table.', pa: 'ਘਰ ਵਾਲਾ ਲਿਫ਼ਾਫ਼ਾ ਮੇਜ਼ ਤੇ ਪਿਆ ਏ।', choices: [opt('ਸਾਰੇ ਭੇਜੋ', `Send all ${cash}, and eat at the gurdwara`, send(cash)), opt('ਅੱਧੇ', `Send ${Math.floor(cash / 2)}`, send(Math.floor(cash / 2))), opt('ਇਸ ਹਫ਼ਤੇ ਨਹੀਂ', 'Nothing this week. Write that business is slow', send(0))] }]; };
 const PROMISE: Record<string, [string, string]> = { lohri: ['ਲੋਹੜੀ ਤੇ ਆਵੇਂਗਾ ਨਾ? ਮੈਂ ਗਿਣਦੀ ਪਈ ਆਂ।', 'You are coming for Lohri? I have been counting.'], send: ['ਮੈਂ ਕਦੋਂ ਆਵਾਂ? ਮੈਂ ਅੰਗਰੇਜ਼ੀ ਸਿੱਖਦੀ ਪਈ ਆਂ। “How do you do.”', 'When do I come? I am learning English. “How do you do.”'], free: ['ਦੀਵਾ ਮੈਂ ਫੇਰ ਵੀ ਰੱਖਿਆ। ਤੂੰ ਪੁੱਛਿਆ ਨਹੀਂ, ਪਰ ਦੱਸਦੀ ਆਂ।', 'I put the lamp out all the same. You did not ask, but I am telling you.'] };
 const deepo = (pa: string, en: string, mood: Line['mood'] = 'calm', more: Partial<Line> = {}) => say(W.girl, pa, en, mood, { ...more });
@@ -73,19 +98,27 @@ export const RECIPE: Step[] = [
 export const SHELF = [['sarson', 'Mustard greens', 'ਸਰ੍ਹੋਂ'], ['atta', 'Wheat flour', 'ਆਟਾ'], ['palak', 'Spinach', 'ਪਾਲਕ'], ['ghio', 'Ghee', 'ਘਿਓ'], ['bathu', 'Lamb’s quarters, from the vacant lot', 'ਬਾਥੂ'], ['adrak', 'Ginger', 'ਅਦਰਕ'], ['makki', 'Maize flour', 'ਮੱਕੀ ਦਾ ਆਟਾ'], ['lasan', 'Garlic', 'ਲਸਣ'], ['khand', 'Sugar', 'ਖੰਡ'], ['mirch', 'Green chilli', 'ਹਰੀ ਮਿਰਚ'], ['ganda', 'Onion', 'ਗੰਢਾ'], ['loon', 'Salt', 'ਲੂਣ']].map(([id, en, pa]) => ({ id, en, pa }));
 const TABLE = { x: 4, y: 0, z: 46 }, PHONE = { x: 116, y: 0, z: 0 }, STOVE = { x: 104, y: 0, z: -62 }, BED = { x: -52, y: 0, z: -40 };
 const sleep = (s: Stage, n: number) => s.spot(BED, 'Sleep', () => { s.set('tired', Math.max(0, s.num('tired') - (s.num('kept' + n) > 0 ? 0.6 : 0.45))); s.next(); }, 62, () => s.has('env' + n));
-const money = (s: Stage, n: number) => s.spot(TABLE, 'The envelope', () => s.say(envelope(s, n, () => { s.mark('env' + n); })), 60, () => !s.has('env' + n));
+const money = (s: Stage, n: number) => {
+  // An older build saved the sums before marking the envelope closed, even on a zero-dollar night.
+  if (Object.hasOwn(s.papa.n, 'sent' + n) && Object.hasOwn(s.papa.n, 'kept' + n)) s.mark('env' + n);
+  s.spot(TABLE, 'The envelope', () => s.say(envelope(s, n)), 60, () => !s.has('env' + n));
+};
+const logCall = (s: Stage) => {
+  s.set('calls', Number(s.has('call1')) + Number(!!s.chose('call')));
+  s.p.saveQuiet?.();
+};
 
 export const ch6 = chapter({
   ch: 6, pa: 'ਸਮੁੰਦਰੋਂ ਪਾਰ', title: 'Across the Ocean', when: 'New York. The first winter, and the ones after it.',
   beats: [
     shift(1, 'Pick up whoever has a hand out. Drive so they can sleep.', 'The first winter'),
-    { id: 'room1', scene: 'k-room', from: [30, 80, Math.PI], goal: (s) => (s.has('env1') ? 'Call home, or sleep.' : 'Count the night’s money at the table.'), at: (s) => (!s.has('env1') ? TABLE : !s.has('call1') ? PHONE : BED),
-      on: (s) => { money(s, 1); sleep(s, 1); s.spot(PHONE, 'Call home. Three dollars', () => { s.mark('call1'); s.add('calls', 1); s.p.sfx('ring'); s.say([tell('ਤਲੀਬਪੁਰ ਦੇ ਡਾਕਖਾਨੇ ਚ ਘੰਟੀ। ਕੋਈ ਦੌੜਦਾ ਹੋਇਆ ਕਰਵਾਲ ਜਾਂਦਾ ਏ। ਗਿਆਰਾਂ ਮਿੰਟ।', 'It rings in the post office at Talibpur. Somebody runs to Karwal. Eleven minutes.'), deepo('ਚਿੜਿਆ? ਉੱਥੇ ਦਿਨ ਏ ਕਿ ਰਾਤ?', 'Chirrea? Is it day there, or night?', 'awe'), me('ਰਾਤ। ਤੇ ਉੱਥੇ?', 'Night. And there?', 'glad'), deepo('ਦਿਨ। ਮੈਂ ਤੇਰੇ ਤੋਂ ਅੱਗੇ ਆਂ।', 'Day. I am ahead of you.', 'glad'), deepo(...(PROMISE[s.chose('promise')] ?? PROMISE.free), 'shy'), me('ਲਾਈਨ ਕੱਟਣ ਲੱਗੀ ਏ…', 'The line is going…', 'sad')]); }, 60, () => s.has('env1') && !s.has('call1')); }, done: () => false },
+    { id: 'room1', scene: 'k-room', from: [30, 80, Math.PI], goal: (s) => (!s.has('env1') ? 'Count the night’s money at the table.' : s.has('call1') ? 'Sleep before the next shift.' : 'Call home, or sleep.'), at: (s) => (!s.has('env1') ? TABLE : !s.has('call1') ? PHONE : BED),
+      on: (s) => { money(s, 1); sleep(s, 1); s.spot(PHONE, 'Call home. Three dollars', () => { s.p.sfx('ring'); s.say([tell('ਤਲੀਬਪੁਰ ਦੇ ਡਾਕਖਾਨੇ ਚ ਘੰਟੀ। ਕੋਈ ਦੌੜਦਾ ਹੋਇਆ ਕਰਵਾਲ ਜਾਂਦਾ ਏ। ਗਿਆਰਾਂ ਮਿੰਟ।', 'It rings in the post office at Talibpur. Somebody runs to Karwal. Eleven minutes.'), deepo('ਚਿੜਿਆ? ਉੱਥੇ ਦਿਨ ਏ ਕਿ ਰਾਤ?', 'Chirrea? Is it day there, or night?', 'awe'), me('ਰਾਤ। ਤੇ ਉੱਥੇ?', 'Night. And there?', 'glad'), deepo('ਦਿਨ। ਮੈਂ ਤੇਰੇ ਤੋਂ ਅੱਗੇ ਆਂ।', 'Day. I am ahead of you.', 'glad'), deepo(...(PROMISE[s.chose('promise')] ?? PROMISE.free), 'shy'), me('ਲਾਈਨ ਕੱਟਣ ਲੱਗੀ ਏ…', 'The line is going…', 'sad')], undefined, () => { s.mark('call1'); logCall(s); }); }, 60, () => s.has('env1') && !s.has('call1')); }, done: () => false },
     shift(2, 'Two more fares, and the wheel is getting heavy. There is a tea cart on the middle avenue.', 'The third winter'),
-    { id: 'room2', scene: 'k-room', from: [30, 80, Math.PI], goal: (s) => (s.has('env2') ? 'The phone.' : 'Count the night’s money at the table.'), at: (s) => (!s.has('env2') ? TABLE : !s.chose('call') ? PHONE : BED),
+    { id: 'room2', scene: 'k-room', from: [30, 80, Math.PI], goal: (s) => (!s.has('env2') ? 'Count the night’s money at the table.' : s.chose('call') ? 'Sleep before the next shift.' : 'Answer the phone.'), at: (s) => (!s.has('env2') ? TABLE : !s.chose('call') ? PHONE : BED),
       on: (s) => { money(s, 2); s.spot(BED, 'Sleep', () => { s.set('tired', Math.max(0, s.num('tired') - (s.num('kept2') > 0 ? 0.55 : 0.4))); s.next(); }, 62, () => !!s.chose('call')); if (s.chose('harpal') === 'room') guest(s);
-        s.spot(PHONE, 'Answer it', () => { s.add('calls', 1); s.say([deepo('ਬਾਪੂ ਜੀ ਖੰਘਦੇ ਨੇ। ਕਹਿੰਦੇ ਧੁੰਦ ਨਾਲ ਏ। ਮੈਨੂੰ ਨਹੀਂ ਲੱਗਦਾ ਧੁੰਦ ਨਾਲ ਏ।', 'Bapu ji is coughing. He says it is the fog. I do not think it is the fog.', 'sad'), deepo('ਤੂੰ ਆ ਜਾ। ਥੋੜ੍ਹੇ ਦਿਨ।', 'Come home. Only for a few days.', 'sad'), tell('ਕਾਗਜ਼ ਵਕੀਲ ਕੋਲ ਨੇ। ਗਿਆ, ਤਾਂ ਮੁੜਨਾ ਨਹੀਂ ਹੋਣਾ। ਤੇ ਮਹੀਨੇ ਦੇ ਪੈਸੇ ਵੀ ਨਹੀਂ।', 'Your papers are with the lawyer. If you go, they will not let you back in. And then there is no money every month.'),
-          { who: 'Papa', face: 'papa-cab', mood: 'shy' as const, pa: 'ਦੀਪੋ, ਮੈਂ…', text: 'Deepo, I…', choices: [opt('ਸੱਚ ਦੱਸੋ', 'Tell her about the papers', () => s.choose('call', 'truth'), [deepo('…ਤੂੰ ਪਹਿਲਾਂ ਕਿਉਂ ਨਹੀਂ ਦੱਸਿਆ? ਅਸੀਂ ਸੋਚਿਆ ਤੇਰਾ ਜੀ ਲੱਗ ਗਿਆ।', '…Why did you not say so before? We thought you had got to like it there.', 'sad')], s.num('tired') > 0.82 ? 'You are too tired to find the words' : undefined), opt('ਅਗਲੇ ਸਾਲ, ਪੱਕਾ', '“Next year. For certain.”', () => s.choose('call', 'nextyear'), [deepo('ਪਿਛਲੇ ਸਾਲ ਵੀ “ਅਗਲੇ ਸਾਲ” ਸੀ।', 'Last year it was “next year” too.', 'sad')]), opt('ਪੈਸੇ ਮਿਲ ਗਏ ਸੀ?', '“Did the money reach you?”', () => s.choose('call', 'money'), [deepo('ਮਿਲ ਗਏ। …ਪੈਸਿਆਂ ਤੋਂ ਨਹੀਂ ਪੁੱਛਿਆ ਸੀ ਮੈਂ।', 'It did. …I was not asking about the money.', 'sad')])] }], undefined, () => s.p.saveQuiet?.()); }, 60, () => s.has('env2') && !s.chose('call')); if (s.has('env2')) s.p.sfx('ring'); },
+        s.spot(PHONE, 'Answer it', () => { s.say([deepo('ਬਾਪੂ ਜੀ ਖੰਘਦੇ ਨੇ। ਕਹਿੰਦੇ ਧੁੰਦ ਨਾਲ ਏ। ਮੈਨੂੰ ਨਹੀਂ ਲੱਗਦਾ ਧੁੰਦ ਨਾਲ ਏ।', 'Bapu ji is coughing. He says it is the fog. I do not think it is the fog.', 'sad'), deepo('ਤੂੰ ਆ ਜਾ। ਥੋੜ੍ਹੇ ਦਿਨ।', 'Come home. Only for a few days.', 'sad'), tell('ਕਾਗਜ਼ ਵਕੀਲ ਕੋਲ ਨੇ। ਗਿਆ, ਤਾਂ ਮੁੜਨਾ ਨਹੀਂ ਹੋਣਾ। ਤੇ ਮਹੀਨੇ ਦੇ ਪੈਸੇ ਵੀ ਨਹੀਂ।', 'Your papers are with the lawyer. If you go, they will not let you back in. And then there is no money every month.'),
+          { who: 'Papa', face: 'papa-cab', mood: 'shy' as const, pa: 'ਦੀਪੋ, ਮੈਂ…', text: 'Deepo, I…', choices: [opt('ਸੱਚ ਦੱਸੋ', 'Tell her about the papers', () => s.choose('call', 'truth'), [deepo('…ਤੂੰ ਪਹਿਲਾਂ ਕਿਉਂ ਨਹੀਂ ਦੱਸਿਆ? ਅਸੀਂ ਸੋਚਿਆ ਤੇਰਾ ਜੀ ਲੱਗ ਗਿਆ।', '…Why did you not say so before? We thought you had got to like it there.', 'sad')], s.num('tired') > 0.82 ? 'You are too tired to find the words' : undefined), opt('ਅਗਲੇ ਸਾਲ, ਪੱਕਾ', '“Next year. For certain.”', () => s.choose('call', 'nextyear'), [deepo('ਪਿਛਲੇ ਸਾਲ ਵੀ “ਅਗਲੇ ਸਾਲ” ਸੀ।', 'Last year it was “next year” too.', 'sad')]), opt('ਪੈਸੇ ਮਿਲ ਗਏ ਸੀ?', '“Did the money reach you?”', () => s.choose('call', 'money'), [deepo('ਮਿਲ ਗਏ। …ਪੈਸਿਆਂ ਤੋਂ ਨਹੀਂ ਪੁੱਛਿਆ ਸੀ ਮੈਂ।', 'It did. …I was not asking about the money.', 'sad')])] }], undefined, () => logCall(s)); }, 60, () => s.has('env2') && !s.chose('call')); if (s.has('env2') && !s.chose('call')) s.p.sfx('ring'); },
       tick: (s) => { if (s.has('env2') && !s.chose('call') && s.t % 70 === 0) s.p.sfx('ring', PHONE, 1); }, done: () => false },
     shift(3, 'Lohri night. There is a telegram in your pocket.', 'The fifth winter. Lohri'),
     { id: 'saag', scene: 'k-room', from: [30, 80, Math.PI], goal: (s) => (s.papa.album.includes('saag') ? 'Write it down.' : 'Bebe’s letter got wet in the post. Cook what is left of it.'), at: (s) => (s.papa.album.includes('saag') ? TABLE : STOVE),

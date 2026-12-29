@@ -12,6 +12,7 @@ import { WorldRenderer } from '@engine/rendering/world-renderer';
 import { Game } from '@gameplay/game';
 import { Inventory, MemoryStore, SaveData, SaveStore, newCampaign, newSave } from '@gameplay/inventory/save';
 import { CHAPTERS, beatOf, mend, type Stage } from '@gameplay/papa/stage';
+import { Riding } from '@gameplay/papa/modes';
 import { Teacher } from './teach';
 import { eatSnack } from '@gameplay/interactions/items';
 import { objective } from '@gameplay/quest';
@@ -39,16 +40,30 @@ export class Session {
   readonly query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search || location.hash.slice(1));
 
   static async create(): Promise<Session> { await RAPIER.init(); return new Session(); }
-  private constructor() { const s = loadSettings(); ui().set({ settings: s }); this.audio.vol.music = s.music; this.audio.vol.sfx = s.sfx; this.demo(); }
+  private constructor() {
+    this.store.onProblem = (problem) => {
+      if (ui().screen === 'play') this.toast(problem === 'backup' ? this.saveLabel : 'Could not save',
+        problem === 'backup' ? 'Check free space for the backup.' : this.saveError);
+    };
+    const s = loadSettings(); ui().set({ settings: s }); this.audio.vol.music = s.music; this.audio.vol.sfx = s.sfx; this.demo(); }
 
-  /** A quiet copy of the village that plays behind the menus. */
-  private demo() { const s = newCampaign(); s.papa!.ch = 9; s.spawn = 'after'; this.game = new Game(SCENES, mend(s, SCENES)); }
+  /** Drop the previous physics world and any deferred notes with its journey. */
+  private clearGame() {
+    this.game?.col.dispose();
+    this.photo = null;
+    this.whistled = false;
+    this.input?.release();
+    for (const id of this.pending) window.clearTimeout(id);
+    this.pending.clear();
+  }
+  private demo() { this.clearGame(); const s = newCampaign(); s.papa!.ch = 9; s.spawn = 'after'; this.game = new Game(SCENES, mend(s, SCENES)); }
   attach(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera) {
     const q = this.pickQuality(); this.assets = new Assets(process.env.NEXT_PUBLIC_BASE ?? '.', gl.capabilities.getMaxAnisotropy()); this.world = new WorldRenderer(gl, scene, cam, this.assets, QUALITY[q]); this.world.onBuild = () => { this.art?.dispose(); this.art = null; this.artFor = ''; }; ui().set({ quality: q }); this.canvas = gl.domElement;
     this.input = new DeviceInput(this.latch, gl.domElement, { mouseSensitivity: 1, invertY: false, padLook: 1.4 }, () => ui().screen === 'play'); this.applySettings();
     const on = (t: EventTarget, k: string, f: (e: Event) => void) => { t.addEventListener(k, f); this.off.push(() => t.removeEventListener(k, f)); };
     on(document, 'pointerlockchange', () => { const l = document.pointerLockElement === this.canvas; if (this.wasLocked && !l && ui().screen === 'play') this.pause(); this.wasLocked = l; });
-    on(window, 'keydown', (e) => { const k = (e as KeyboardEvent).code; if (k === 'F3' || k === 'Backquote') { e.preventDefault(); ui().set({ debug: !ui().debug }); } if (k === 'Tab' && ui().screen === 'pause') return; /* in the menu, Tab is for moving between its lines */ if ((k === 'Escape' || k === 'KeyP' || k === 'Tab') && ['play', 'pause'].includes(ui().screen)) { e.preventDefault(); if (ui().screen === 'play') this.pause(); else if (!(e as KeyboardEvent).repeat) this.resume(); } });
+    on(window, 'keydown', (e) => { const k = (e as KeyboardEvent).code; if (e.defaultPrevented || document.querySelector('dialog[open]')) return;
+      if (k === 'F3' || k === 'Backquote') { e.preventDefault(); ui().set({ debug: !ui().debug }); } if (k === 'Tab' && ui().screen === 'pause') return; /* in the menu, Tab is for moving between its lines */ if ((k === 'Escape' || k === 'KeyP' || k === 'Tab') && ['play', 'pause'].includes(ui().screen)) { e.preventDefault(); if (ui().screen === 'play') this.pause(); else if (!(e as KeyboardEvent).repeat) this.resume(); } });
     for (const k of ['pointerdown', 'keydown']) on(window, k, () => this.audio.unlock()); on(document, 'visibilitychange', () => { this.audio.suspend(document.hidden); if (document.hidden && ui().screen === 'play') { this.game.saveQuiet(); this.pause(); } }); on(window, 'pagehide', () => { if (['play', 'pause'].includes(ui().screen)) this.game.saveQuiet(); });
     const at = this.query.get('papa'); /* ?papa=chapter.beat&bits=a,b opens the story at a beat, for review and tests */ if (at) { const [ch, beat] = at.split('.').map(Number), s = newCampaign(); s.papa!.ch = ch || 1; s.papa!.beat = beat || 0; s.papa!.bits.push(...(this.query.get('bits') ?? '').split(',').filter(Boolean)); s.papa!.album.push(...(this.query.get('album') ?? '').split(',').filter(Boolean)); this.start(mend(s, SCENES), 0, false); if (this.query.has('debug')) (window as unknown as { game: Session }).game = this; return; }
     const sc = this.query.get('scene'); if (sc && SCENES[sc]) { const s = newSave(); s.scene = sc; s.spawn = this.query.get('spawn') ?? 'start'; if (this.query.has('won')) s.won = true; this.start(s, 0, false); } else ui().set({ screen: 'title' }); if (this.query.has('debug')) (window as unknown as { game: Session }).game = this;
@@ -59,21 +74,41 @@ export class Session {
   slots(): (SaveData | null)[] { return Array.from({ length: SLOTS }, (_, i) => this.store.read(i)); }
   /** Stand the hero in the square, where the journeys menu looks. */
   pose() { if (this.game.sceneId !== 'village') return; const p = this.game.player, at = { x: 150, y: 0, z: -330 }; if (Math.hypot(p.pos.x - at.x, p.pos.z - at.z) > 5) p.teleport({ ...at, y: this.game.scene.height(at.x, at.z) + 2 }, Math.PI * 0.94); }
-  start(save: SaveData, slot: number, persist = true) { this.teacher = new Teacher(); this.game = new Game(SCENES, mend(save, SCENES), persist ? this.store : null, slot); const written = persist && this.game.saveQuiet(); this.veil = 1; this.applySettings(); this.latch.clear(); this.touch.clear(); ui().set({ screen: 'play', slot, toasts: [], talk: null, banner: null }); this.sceneSeen = '';
-    if (persist && !written) this.toast('Could not save', 'Check the free space on this device');
+  start(save: SaveData, slot: number, persist = true) { this.clearGame(); this.teacher = new Teacher(); this.game = new Game(SCENES, mend(save, SCENES), persist ? this.store : null, slot); const empty = this.store.state(slot) === 'empty', written = persist && this.game.saveQuiet(); this.veil = 1; this.applySettings(); this.latch.clear(); this.touch.clear(); this.hudKey = ''; this.pushHud(); ui().set({ screen: 'play', slot, toasts: [], talk: null, banner: null }); this.sceneSeen = '';
+    if (empty && written && !this.store.sessionOnly) photo.clear(slot);
+    photo.open(slot, persist && !this.store.sessionOnly ? save.papa?.album ?? [] : []);
+    if (persist && !written) this.toast('Could not save', this.saveError);
+    if (written && this.store.problem === 'backup') this.toast(this.saveLabel, 'Check free space for the backup.');
   }
-  pause() { if (this.game.phase !== 'play') return; this.game.paused = true; this.input?.release(); if (document.pointerLockElement) document.exitPointerLock(); this.wasLocked = false; ui().set({ screen: 'pause' }); this.audio.play('ui.ok'); }
+  pause() { if (this.game.phase !== 'play' || ui().screen !== 'play') return; this.game.paused = true; this.input?.release(); if (document.pointerLockElement) document.exitPointerLock(); this.wasLocked = false; ui().set({ screen: 'pause' }); this.audio.play('ui.ok'); }
   resume() { this.game.paused = false; this.latch.clear(); ui().set({ screen: 'play' }); this.audio.play('ui.move'); this.capture(); }
   /** One press of the main button, from a tap on what is being said. */ press() { this.touch.setButton(Btn.Action, true); this.touch.setButton(Btn.Action, false); }
   choose(i: number) { const d = this.game.dialogue; if (!d.complete || !d.line?.choices) { this.press(); return; } d.pick(i); this.press(); }
   private hands() { const a = this.latch.consume(), b = this.touch.consume(); if (!b.mag && !b.held && !b.pressed && !b.released && !b.lookX && !b.lookY) return a; const f = makeInput(b.mag ? b.x : a.x, b.mag ? b.y : a.y); return { ...f, held: a.held | b.held, pressed: a.pressed | b.pressed, released: a.released | b.released, lookX: a.lookX + b.lookX, lookY: a.lookY + b.lookY }; }
   private wantsTouch() { const t = ui().settings.touch; return t === 'on' || (t === 'auto' && typeof matchMedia !== 'undefined' && matchMedia('(any-pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches); }
   capture() { if (ui().touch) return; try { void Promise.resolve(this.canvas?.requestPointerLock()).catch(() => {}); } catch { /* embedded page */ } }
-  save() { const ok = this.game.saveGame(); if (!ok) this.toast('Could not save', 'This browser is blocking storage'); return ok; }
+  save() { return this.game.saveGame(); }
+  get saveError() {
+    return this.store.problem === 'changed' ? 'This journey changed in another tab.' : 'Check browser storage and free space.';
+  }
+  /** Preserve this playthrough without replacing the other tab's progress. */
+  saveCopy(): string | null {
+    const g = this.game;
+    for (let i = 0; i < SLOTS; i++) {
+      if (i === g.slot || this.store.read(i) || this.store.state(i) !== 'empty') continue;
+      g.save.health = g.player.health;
+      if (!this.store.write(i, g.save)) return this.saveError;
+      if (!this.store.sessionOnly) photo.copy(g.slot, i);
+      g.slot = i;
+      ui().set({ slot: i });
+      return null;
+    }
+    return 'No empty journey is available.';
+  }
   retry() { this.game.respawn(); ui().set({ screen: 'play' }); this.capture(); }
-  get saveLabel() { return this.store.sessionOnly ? 'Kept in this tab only' : 'Saved'; }
-  quit(): boolean {
-    if (this.game.store && !this.game.saveQuiet()) return false;
+  get saveLabel() { return this.store.sessionOnly ? 'Kept in this tab only' : this.store.problem === 'backup' ? 'Saved without a backup' : 'Saved'; }
+  quit(discard = false): boolean {
+    if (!discard && this.game.store && !this.game.saveQuiet()) return false;
     this.audio.place(QUIET); this.demo(); this.veil = 1; this.audio.music(null);
     ui().set({ screen: 'title', talk: null, toasts: [], banner: null });
     return true;
@@ -84,8 +119,13 @@ export class Session {
   private setQuality(q: QualityId) { if (ui().quality === q) return; ui().set({ quality: q }); try { this.world?.setQuality(QUALITY[q], this.game); } catch (e) { ui().set({ screen: 'error', error: e instanceof Error ? e.message : String(e) }); } }
   private applySettings() { const s = ui().settings; if (this.query.get('q') === 'probe') this.game.loop.maxCatchUp = 2; /* scripted hands cannot steer four ticks per frame */ if (this.input) Object.assign(this.input.settings, { mouseSensitivity: s.sensitivity, invertY: s.invertY }); this.game.player.lock.mode = s.lockMode; this.game.camera.assist = s.assist; Object.assign(this.audio.vol, { music: s.music, sfx: s.sfx }); this.audio.apply(); ui().set({ touch: this.wantsTouch() }); if (typeof document !== 'undefined') document.documentElement.dataset.calm = String(s.calm); }
   /** Keep what the lens was pointed at. Read straight after drawing, while the frame is still there. */
-  private develop() { const id = this.photo!, c = this.canvas; this.photo = null; if (!c) return; try { const o = document.createElement('canvas'), x = o.getContext('2d')!; o.width = 600; o.height = 400; const s = Math.max(600 / c.width, 400 / c.height), w = c.width * s, h = c.height * s; x.drawImage(c, (600 - w) / 2, (400 - h) / 2, w, h); photo.put(ui().slot, id, o.toDataURL('image/webp', 0.82)); } catch { /* the staged print is used instead */ } }
-  toast(text: string, sub?: string, icon?: string) { if (['memory', 'card', 'end'].includes(this.game.panel?.kind ?? '')) { window.setTimeout(() => this.toast(text, sub, icon), 400); return; } /* a note waits its turn behind a picture */ if (ui().toasts.some((t) => t.text === text && t.sub === sub)) return; const id = ++this.toastId; ui().set({ toasts: [...ui().toasts.slice(-2), { id, text, sub, icon }] }); window.setTimeout(() => ui().set({ toasts: ui().toasts.filter((t) => t.id !== id) }), 4200); }
+  private develop() { const id = this.photo!, c = this.canvas; this.photo = null; if (!c || !this.game.store) return; try { const o = document.createElement('canvas'), x = o.getContext('2d')!; o.width = 600; o.height = 400; const s = Math.max(600 / c.width, 400 / c.height), w = c.width * s, h = c.height * s; x.drawImage(c, (600 - w) / 2, (400 - h) / 2, w, h); photo.put(ui().slot, id, o.toDataURL('image/webp', 0.82), !this.store.sessionOnly && this.store.state(this.game.slot) === 'ready' && this.store.unchanged(this.game.slot)); } catch { /* the staged print is used instead */ } }
+  private pending = new Set<number>();
+  private later(task: () => void, delay: number) {
+    const id = window.setTimeout(() => { this.pending.delete(id); task(); }, delay);
+    this.pending.add(id);
+  }
+  toast(text: string, sub?: string, icon?: string) { if (['memory', 'card', 'end'].includes(this.game.panel?.kind ?? '')) { this.later(() => this.toast(text, sub, icon), 400); return; } /* a note waits its turn behind a picture */ if (ui().toasts.some((t) => t.text === text && t.sub === sub)) return; const id = ++this.toastId; ui().set({ toasts: [...ui().toasts.slice(-2), { id, text, sub, icon }] }); this.later(() => ui().set({ toasts: ui().toasts.filter((t) => t.id !== id) }), 4200); }
 
   // ------------------------------------------------------------ art
   private art: { update(t: number): void; dispose(): void } | null = null; private artFor = ''; private artBusy = false; private artTime = 0;
@@ -93,7 +133,7 @@ export class Session {
   private paint(dt: number) {
     const w = this.world!, g = this.game, q = ui().quality, menu = ui().screen === 'title' || ui().screen === 'slots', key = `${g.sceneId}:${g.sceneVersion}:${q}:${menu}`; this.artTime += dt; if (this.artFor === key || !w.ready || this.artBusy) { this.art?.update(this.artTime); return; }
     if (q === 'probe' || this.query.has('plain') || !(g.sceneId.startsWith('k-') || ['village', 'field'].includes(g.sceneId))) { this.artFor = key; return; } this.artBusy = true; const level = q === 'low' ? 'low' : 'high';
-    void (g.sceneId.startsWith('k-') ? import('../../../packages/papa-art/karwal.js').then((m) => m.mountKarwal) : import('../../../packages/papa-art/art.js').then((m) => m.mountArt)).then((mount) => { this.artBusy = false; if (this.game !== g || !w.ready || key !== `${g.sceneId}:${g.sceneVersion}:${ui().quality}:${menu}`) return; this.art?.dispose(); this.art = null; this.artFor = key; this.art = mount(w, g, level, null, OFF(this.query)); }).catch((e: unknown) => { this.artBusy = false; this.artFor = key; console.warn('The scene keeps its plain finish', e); });
+    void (g.sceneId.startsWith('k-') ? import('../../../packages/papa-art/karwal.js').then((m) => m.mountKarwal) : import('../../../packages/papa-art/art.js').then((m) => m.mountArt)).then((mount) => { this.artBusy = false; if (this.world !== w || this.game !== g || !w.ready || key !== `${g.sceneId}:${g.sceneVersion}:${ui().quality}:${menu}`) return; this.art?.dispose(); this.art = null; this.artFor = key; this.art = mount(w, g, level, null, OFF(this.query)); }).catch((e: unknown) => { this.artBusy = false; this.artFor = key; console.warn('The scene keeps its plain finish', e); });
   }
   // ------------------------------------------------------------ frame
   frame(dt: number) {
@@ -130,10 +170,10 @@ export class Session {
   }
   private pushHud() {
     const g = this.game, story = !!g.save.papa && !g.save.papa.back && (g.sceneId.startsWith('k-') || g.sceneId.startsWith('gate-')), s = g.save, p = g.player, boss = g.actors.in(Cat.Boss)[0] as (Actor<never> & { hp?: number; maxHp?: number; awake?: boolean }) | undefined;
-    const hud: Hud = { health: p.health, maxHealth: p.maxHealth, coins: s.coins, snacks: s.snacks, heartBits: s.heartBits, keys: s.keys.hollow ?? 0, bossKey: !!s.bossKey.hollow, item: s.equipped, items: s.items.join(), prompt: g.dialogue.open || g.cutscene ? '' : g.hint ?? p.prompt, story, panel: g.panel ? { ...g.panel } : null, riding: p.view?.model === 'cast/papa-boy' && p.state === 'scripted' && g.sceneId === 'k-then', armed: p.armed, objective: objective(s), scene: g.scene.name, teach: story ? this.lesson() : '', device: this.input?.lastDevice ?? 'kbm', boss: boss && boss.awake ? Math.max(0, (boss.hp ?? 0) / (boss.maxHp ?? 1)) : -1, cinematic: !!g.cutscene || g.camera.inShot };
+    const hud: Hud = { health: p.health, maxHealth: p.maxHealth, coins: s.coins, snacks: s.snacks, heartBits: s.heartBits, keys: s.keys.hollow ?? 0, bossKey: !!s.bossKey.hollow, item: s.equipped, items: s.items.join(), prompt: g.dialogue.open || g.cutscene ? '' : g.hint ?? p.prompt, story, panel: g.panel ? { ...g.panel } : null, riding: story && (g.actors.find((a) => a.type === 'stage') as Stage | null)?.mode instanceof Riding, armed: p.armed, objective: objective(s), scene: g.scene.name, teach: story ? this.lesson() : '', device: this.input?.lastDevice ?? 'kbm', boss: boss && boss.awake ? Math.max(0, (boss.hp ?? 0) / (boss.maxHp ?? 1)) : -1, cinematic: !!g.cutscene || g.camera.inShot };
     const k = JSON.stringify(hud); if (k !== this.hudKey) { this.hudKey = k; ui().set({ hud }); }
     const d = g.dialogue, l = d.line, t = ui().talk; if (!l) { if (t) ui().set({ talk: null }); } else { const shown = Math.floor(d.shown); if (!t || t.text !== l.text || t.shown !== shown || t.choice !== d.choice || t.done !== d.complete) ui().set({ talk: { who: l.who ?? '', text: l.text, shown, done: d.complete, pa: l.pa ?? '', face: l.face ?? '', choices: l.choices?.map((c) => ({ label: c.label, pa: c.pa ?? '', shut: c.shut ?? '' })) ?? [], choice: d.choice } }); }
   }
-  dispose() { this.off.forEach((f) => f()); this.input?.dispose(); this.audio.dispose(); this.world?.dispose(); }
+  dispose() { this.clearGame(); this.off.forEach((f) => f()); this.input?.dispose(); this.audio.dispose(); this.world?.dispose(); this.world = null; }
 }
 const D = new THREE.Vector3();

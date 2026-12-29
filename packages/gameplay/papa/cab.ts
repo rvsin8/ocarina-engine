@@ -1,4 +1,4 @@
-import { Vec3, angleDelta, clamp, fromYaw, lerp, yawTo } from '@engine/core/math';
+import { Vec3, angleDelta, clamp, fromYaw, yawTo } from '@engine/core/math';
 import { Btn, InputFrame } from '@engine/input/input';
 import type { Line } from '../interactions/dialogue';
 import type { Mode, Stage } from './stage';
@@ -14,7 +14,18 @@ export interface Fare {
 /** One shift. The wheel, the meter, and whoever gets in. */
 export class Drive implements Mode {
   private i = 0; private riding = false; private wait = 0; private n = 0; private bark: Bark | null = null; private left = 0; clock: number; private look: number; private sway = 0; bumps0 = 0; tip = 0; private d0 = 1; private list: Bark[] = []; private honk = 0;
-  constructor(readonly s: Stage, readonly cab: Taxi, readonly fares: Fare[], readonly tea: Vec3 | null, readonly o: { from: number; hours: number }, readonly done: () => void) { this.clock = o.from; this.look = cab.yaw; s.p.player.script('drive', cab.yaw, 'scripted'); s.p.player.view!.hidden = true; this.i = Math.min(fares.length - 1, s.num('fare')); this.bumps0 = cab.bumps; }
+  /** Expenses and detours settle only when the passenger has left. */
+  onDrop?: () => void;
+  constructor(readonly s: Stage, readonly cab: Taxi, readonly fares: Fare[], readonly tea: Vec3 | null, readonly o: { from: number; hours: number }, readonly done: () => void) {
+    this.clock = Math.max(o.from, s.num('shiftHour'));
+    this.look = cab.yaw;
+    s.p.player.script('drive', cab.yaw, 'scripted');
+    s.p.player.view!.hidden = true;
+    const fare = s.num('fare');
+    this.i = Number.isInteger(fare) && fare >= 0 && fare < fares.length ? fare : 0;
+    s.set('fare', this.i);
+    this.bumps0 = cab.bumps;
+  }
   get tired() { return this.s.num('tired'); }
   get mood(): State { const t = this.tired; return t < 0.28 ? 'fresh' : t < 0.55 ? 'steady' : t < 0.82 ? 'worn' : 'raw'; }
   tire(v: number) { this.s.set('tired', clamp(this.tired + v, 0, 1)); }
@@ -28,11 +39,28 @@ export class Drive implements Mode {
     if (this.left > 0 && --this.left === 0) this.bark = null; if (this.riding && this.n < this.list.length && 1 - far / this.d0 >= this.list[this.n].at) { this.bark = this.list[this.n++]; this.left = 118; p.sfx('ui.move', undefined, 0.5, 1.2); }
     const tea = this.tea && !this.riding && this.tired > 0.3 && Math.hypot(this.tea.x - c.pos.x, this.tea.z - c.pos.z) < 210; this.hint = far < 210 && Math.abs(c.speed) >= 3 ? 'Slow down' : tea && Math.abs(c.speed) < 3 ? 'Tea, one dollar' : '';
     if (tea && Math.abs(c.speed) < 3 && i.pressed & Btn.Action) { this.tire(-0.34); s.add('cash', -1); s.add('teas', 1); this.clock += 0.25; p.sfx('coin'); s.note('Tea', 'Too much milk, not enough of anything else.'); }
+    s.set('shiftHour', this.clock);
     this.wait = far < 210 && Math.abs(c.speed) < 2.6 ? this.wait + 1 : 0; if (this.wait > 7) { this.wait = 0; c.speed = 0; c.held = true; if (this.riding) this.drop(f); else this.pick(f); }
-    p.panel = { kind: 'cab', cash: s.num('cash'), tired: this.tired, mood: this.mood, clock: this.clock, fare: this.riding ? `${f.name} · ${f.place}` : 'Someone has a hand up', bearing: angleDelta(yawTo({ x: 0, y: 0, z: 0 }, fwd), yawTo(c.pos, to)), far: far / 36, bark: this.bark?.en ?? '', barkPa: this.bark?.pa ?? '', speed: Math.abs(c.speed) / 15 }; void lerp;
+    p.panel = { kind: 'cab', cash: s.num('cash'), tired: this.tired, mood: this.mood, clock: this.clock, fare: this.riding ? `${f.name} · ${f.place}` : 'Someone has a hand up', bearing: angleDelta(yawTo({ x: 0, y: 0, z: 0 }, fwd), yawTo(c.pos, to)), far: far / 36, bark: this.bark?.en ?? '', barkPa: this.bark?.pa ?? '', speed: Math.abs(c.speed) / 15 };
   }
   hint = '';
   private pick(f: Fare) { this.s.p.sfx('door', this.cab.pos); this.bumps0 = this.cab.bumps; this.s.p.dialogue.start(f.board(this), null, () => { this.riding = true; this.n = 0; this.list = f.barks(this); this.d0 = Math.hypot(f.to.x - this.cab.pos.x, f.to.z - this.cab.pos.z); }); }
-  private drop(f: Fare) { const s = this.s; this.bark = null; this.tip = f.pay; s.p.dialogue.start(f.alight(this), null, () => { this.riding = false; if (this.tip > 0) { s.add('cash', this.tip); s.p.sfx('coin'); } s.add('fares', 1); s.add('fare', 1); this.tire(0.09 + Math.min(0.08, this.rough * 0.02)); s.p.saveQuiet?.(); this.i++; if (this.i >= this.fares.length) { this.end(s); s.mode = null; this.done(); } }); }
+  private drop(f: Fare) {
+    const s = this.s;
+    this.bark = null;
+    this.tip = f.pay;
+    s.p.dialogue.start(f.alight(this), null, () => {
+      this.riding = false;
+      this.onDrop?.();
+      this.onDrop = undefined;
+      if (this.tip > 0) { s.add('cash', this.tip); s.p.sfx('coin'); }
+      s.add('fares', 1);
+      s.set('fare', ++this.i);
+      this.tire(0.09 + Math.min(0.08, this.rough * 0.02));
+      // The stage saves the completed shift and its next beat in one transition.
+      if (this.i >= this.fares.length) { this.end(s); s.mode = null; this.done(); }
+      else s.p.saveQuiet?.();
+    });
+  }
   end(s: Stage) { this.cab.wish = null; s.p.player.view!.hidden = false; s.p.panel = null; s.p.camera.clearShot(); s.p.player.release(); }
 }

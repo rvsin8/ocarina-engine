@@ -67,7 +67,7 @@ export function asphalt(material, { bx, bz, half }) {
 export function cutaway(material) {
   return extend(material, 'karwal-cutaway', s => {
     s.fragmentShader = after(s.fragmentShader, 'common', 'uniform vec3 uFocus;').replace('#include <opaque_fragment>', `{ vec3 ax_ = uFocus + vec3(0., 38., 0.) - cameraPosition, to_ = vWPos - cameraPosition; float L_ = max(length(ax_), 1.); ax_ /= L_; float al_ = dot(to_, ax_), off_ = length(to_ - ax_ * al_), t_ = al_ / L_;
-      if (t_ > .02 && t_ < .93 && L_ < 900.) { float R_ = 30. + 34. * t_, across_ = smoothstep(.30, .52, abs(dot(normalize(cross(dFdx(vWPos), dFdy(vWPos))), ax_))), keep_ = 1. - across_ * smoothstep(R_, R_ * .62, off_); if (keep_ < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; } }
+      if (t_ > .02 && t_ < .93 && L_ < 900.) { float R_ = 30. + 34. * t_, across_ = smoothstep(.30, .52, abs(dot(normalize(cross(dFdx(vWPos), dFdy(vWPos))), ax_))), keep_ = 1. - across_ * (1. - smoothstep(R_ * .62, R_, off_)); if (keep_ < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; } }
       #include <opaque_fragment>`);
   });
 }

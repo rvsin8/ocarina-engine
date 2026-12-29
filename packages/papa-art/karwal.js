@@ -23,13 +23,29 @@ export function mountKarwal(world, game, quality = 'high', shared = null, off = 
   const before = scene.onBeforeRender; scene.onBeforeRender = function (gl, s, camera, target) { before.call(this, gl, s, camera, target); for (const f of frames) f(camera); }; undo.push(() => { scene.onBeforeRender = before; });
   // Only Karwal itself has a survey to lay fields on; the fair and the city are invented ground.
   const crops = !off.has('crops') && /^k-(lohri|then|leave|return|last)/.test(game.sceneId) ? cropMap(/^k-(then|leave)/.test(game.sceneId) ? 'then' : 'now') : null; if (crops) undo.push(() => crops.t.dispose());
-  const seen = new Set(); scene.traverse(o => { const m = o.material; if (!m?.isMeshStandardMaterial || seen.has(m)) return; seen.add(m); const key = m.customProgramCacheKey(); if (o.geometry?.attributes.splat) { undo.push(soil(m, { field: false, brick: kit.brick, high, night, silt: true })); if (crops) undo.push(fields(m, crops)); } else if (key.startsWith('look:grass')) { if (crops) undo.push(blades(m, crops)); } else if (/\/dirt\.webp$/.test(m.map?.image?.src ?? '')) undo.push(game.sceneId === 'k-cab' ? asphalt(m, { bx: BX, bz: BZ, half: HALF }) : silt(m));  else if (crops && !off.has('cut') && /\/(plaster|brick|planks|timber|wood|paint)[^/]*\.webp$/.test(m.map?.image?.src ?? '')) undo.push(cutaway(m)); });
+  const seen = new Set(), walls = new Set(['plaster', 'brick', 'brick-pale', 'planks', 'timber', 'wood', 'paint']);
+  scene.traverse(o => {
+    const m = o.material;
+    if (!m?.isMeshStandardMaterial || seen.has(m)) return;
+    seen.add(m);
+    const surface = m.userData.surface;
+    if (o.geometry?.attributes.splat) {
+      undo.push(soil(m, { field: false, brick: kit.brick, high, night, silt: true }));
+      if (crops) undo.push(fields(m, crops));
+    } else if (m.customProgramCacheKey().startsWith('look:grass')) {
+      if (crops) undo.push(blades(m, crops));
+    } else if (surface === 'dirt') {
+      undo.push(game.sceneId === 'k-cab' ? asphalt(m, { bx: BX, bz: BZ, half: HALF }) : silt(m));
+    } else if (crops && !off.has('cut') && walls.has(surface)) {
+      undo.push(cutaway(m));
+    }
+  });
   if (!off.has('masonry')) undo.push(masonry(world, { field: true, brick: kit.brick, night, bridge: () => false }));
   if (data.instances.size && !off.has('groves')) layers.push(groves(world, data, { kit, frames }));
   let sun = null; scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) sun = o; }); if (sun) { const s = sun.shadow, texel = s.camera.right * 2 / s.mapSize.x, was = [s.normalBias, s.radius]; s.normalBias = Math.max(1.6, 1.9 * texel); s.radius = 1.5; undo.push(() => { [s.normalBias, s.radius] = was; }); }
 
   // People arrive, leave and change clothes as the story moves, so dressing is a standing job, not a single pass.
-  const dressed = new Map(), wrap = dastarGeometry(high), cloth = new Map(); let sky = 0;
+  const dressed = new Map(), wrap = dastarGeometry(high), cloth = new Map();
   const material = c => { let m = cloth.get(c); if (!m) { m = clothMaterial('turban', kit.ripple, { albedo: 'float cz = cr1.b * .45 + cr2.b * .55; diffuseColor.rgb *= (.86 + .20 * smoothstep(.25, .75, cz)) * (.95 + .10 * cr1.a);' }); m.color.set(c); cloth.set(c, m); } return m; };
   const isElder = root => { let yes = false; root.traverse(o => { if (o.name === 'Papa | dastar') yes = true; }); return yes; };
   const dress = () => {
@@ -42,7 +58,7 @@ export function mountKarwal(world, game, quality = 'high', shared = null, off = 
     }
   };
   const flat = new T.PlaneGeometry(36, 30).rotateX(-Math.PI / 2), pads = new T.InstancedMesh(flat, blob, 48), M = new T.Matrix4(); pads.frustumCulled = false; pads.renderOrder = 1; scene.add(pads); undo.push(() => { pads.removeFromParent(); pads.dispose(); flat.dispose(); });
-  frames.push(camera => { let n = 0; for (const e of world.views.live.values()) { const r = e.v?.root; if (!r?.visible || !e.model.startsWith('cast/') || n >= 48 || r.position.distanceTo(camera.position) > 1500) continue; M.makeRotationY(r.rotation.y).setPosition(r.position.x, r.position.y + .6, r.position.z); pads.setMatrixAt(n++, M); } pads.count = n; pads.instanceMatrix.needsUpdate = true; if (sky++ % 12 === 0) dress(); });
+  frames.push(camera => { let n = 0; for (const e of world.views.live.values()) { const r = e.v?.root; if (!r?.visible || !e.model.startsWith('cast/') || n >= 48 || r.position.distanceTo(camera.position) > 1500) continue; M.makeRotationY(r.rotation.y).setPosition(r.position.x, r.position.y + .6, r.position.z); pads.setMatrixAt(n++, M); } pads.count = n; pads.instanceMatrix.needsUpdate = true; dress(); });
   const papas = o => { for (; o; o = o.parent) if (dressed.has(o)) return isElder(o); return false; };
   const lod = off.has('detail') ? { settle() {}, dispose() {} } : detail(world, { high, frames, sun, dress: m => m.material.isMeshStandardMaterial && !papas(m) ? people(m) : null }); dress();
   let on = true; return {

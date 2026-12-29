@@ -89,7 +89,7 @@ export class ActorViews {
   valueOf_(a: AnyActor, k: string, t: number) { return this.value(a, k, t); }
 }
 /** Painted eyes, embers and cracks light themselves wherever the texture matches the glow colour. */
-export function glowPatch(mats: THREE.MeshStandardMaterial[], hex?: string) { if (!hex) return; const uG = { value: 1 }; for (const m of mats) { patch(m, { fx: true, rim: 0.3, wrap: 0.3, key: 'glowing', extra: { uGlowC: { value: new THREE.Color(hex) }, uGlowK: uG }, pars: 'uniform vec3 uGlowC; uniform float uGlowK;', emissive: 'float gk = smoothstep(.42, .10, distance(diffuseColor.rgb, uGlowC)); totalEmissiveRadiance += diffuseColor.rgb * gk * uGlowK * 2.6;' }); m.userData.glow = uG; } }
+export function glowPatch(mats: THREE.MeshStandardMaterial[], hex?: string) { if (!hex) return; const uG = { value: 1 }; for (const m of mats) { patch(m, { fx: true, rim: 0.3, wrap: 0.3, key: 'glowing', extra: { uGlowC: { value: new THREE.Color(hex) }, uGlowK: uG }, pars: 'uniform vec3 uGlowC; uniform float uGlowK;', emissive: 'float gk = (1. - smoothstep(.10, .42, distance(diffuseColor.rgb, uGlowC))); totalEmissiveRadiance += diffuseColor.rgb * gk * uGlowK * 2.6;' }); m.userData.glow = uG; } }
 
 /** People, knights, dogs: one GLB, one rig, gear on sockets. */
 class Body implements Visual {

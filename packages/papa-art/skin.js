@@ -48,9 +48,9 @@ export function papaSkin(mesh, crease) {
       vec3 e = h - ${EYE}; if (length(e) < .0224 && e.z > .002 && vPart.z < .5 && vPart.x > .5 && !(sat > .45 && top > .10)) {
         isEye = 1.; isSkin = isHair = 0.; vec2 q = (e.xy + vec2(sign(h.x) * .0008, .0010)) / .0112; float r = length(q), an = atan(q.y, q.x), px = fwidth(r) + .02;
         vec3 white = ${glsl('#cdbba8')} * mix(vec3(1.), vec3(1., .80, .74), smoothstep(1., 1.7, abs(q.x)));
-        vec3 iris = mix(${glsl('#6b4324')}, ${glsl('#2c170d')}, smoothstep(.42, .98, r)) * (.86 + .22 * sin(an * 31. + 3. * sin(an * 7.))) * (1. + .8 * smoothstep(.25, -.75, q.y));
+        vec3 iris = mix(${glsl('#6b4324')}, ${glsl('#2c170d')}, smoothstep(.42, .98, r)) * (.86 + .22 * sin(an * 31. + 3. * sin(an * 7.))) * (1. + .8 * (1. - smoothstep(-.75, .25, q.y)));
         iris = mix(iris, ${glsl('#7b7f86')}, smoothstep(.80, .98, r) * .34); iris *= smoothstep(.36 - px, .36 + px, r) * .985 + .015;
-        diffuseColor.rgb = mix(iris, white, smoothstep(1. - px, 1. + px * 2., r)) * (1. - .74 * smoothstep(-.35, .92, q.y)) * (1. - .30 * smoothstep(-.7, -1.2, q.y));
+        diffuseColor.rgb = mix(iris, white, smoothstep(1. - px, 1. + px * 2., r)) * (1. - .74 * smoothstep(-.35, .92, q.y)) * (1. - .30 * (1. - smoothstep(-1.2, -.7, q.y)));
       }
       wet = isEye;
     }`);
@@ -63,7 +63,7 @@ export function papaSkin(mesh, crease) {
       if (wet > .5) { float k = dot(reflect(-view_, normal), normalize(vec3(-.34, .52, .78))); totalEmissiveRadiance += uRim * (smoothstep(.955, .975, k) * .85 + smoothstep(.90, 1., dot(reflect(-view_, normal), normalize(vec3(.42, -.30, .86)))) * .07); }`);
     // Light carried sideways through skin: the shadow edge goes warm, and ears glow against the sun.
     f = after(f, 'lights_fragment_end', `float nl_ = dot(normal, normalize((viewMatrix * vec4(uSunDir, 0.)).xyz));
-      reflectedLight.directDiffuse += diffuseColor.rgb * isSkin * (vec3(1., .26, .11) * .34 * smoothstep(-.42, .04, nl_) * smoothstep(.55, .06, nl_) + vec3(1., .30, .14) * .9 * smoothstep(.100, .114, abs(vHead.x)) * vPart.x * pow(saturate(dot(normalize(vWPos - cameraPosition), uSunDir)), 2.));`);
+      reflectedLight.directDiffuse += diffuseColor.rgb * isSkin * (vec3(1., .26, .11) * .34 * smoothstep(-.42, .04, nl_) * (1. - smoothstep(.06, .55, nl_)) + vec3(1., .30, .14) * .9 * smoothstep(.100, .114, abs(vHead.x)) * vPart.x * pow(saturate(dot(normalize(vWPos - cameraPosition), uSunDir)), 2.));`);
     s.fragmentShader = f;
   });
 }

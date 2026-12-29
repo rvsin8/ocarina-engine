@@ -9,5 +9,37 @@ export const MEMORIES: Record<string, [string, string]> = {
 };
 export const CHAPTER_NAMES: [string, string, string][] = [['੧', 'ਵਾਪਸੀ', 'The Return'], ['੨', 'ਪਾਪਾ ਬਣਨ ਤੋਂ ਪਹਿਲਾਂ', 'Before He Was Papa'], ['੩', 'ਨਹਿਰ', 'The Canal'], ['੪', 'ਮੇਲਾ', 'The Mela'], ['੫', 'ਫ਼ੈਸਲਾ', 'The Decision'], ['੬', 'ਸਮੁੰਦਰੋਂ ਪਾਰ', 'Across the Ocean'], ['੭', 'ਜੋ ਉਹਨੇ ਕਦੇ ਨਹੀਂ ਕਿਹਾ', 'The Things He Never Said'], ['੮', 'ਆਖ਼ਰੀ ਚਾਨਣ', 'The Last Light']];
 const at = (slot: number, id: string) => `ocarina-engine/photo/${slot}/${id}`;
-/** Pictures the player took are kept beside the save, on this device only. */
-export const photo = { put(slot: number, id: string, url: string) { try { localStorage.setItem(at(slot, id), url); } catch { /* no room: the staged picture is shown instead */ } }, get(slot: number, id: string) { try { return localStorage.getItem(at(slot, id)); } catch { return null; } } };
+// A second tab may replace or erase the source journey. The album we opened
+// belongs to this playthrough, even if we need to save it to a different slot.
+const prints = new Map<string, string>();
+const photos = Object.keys(MEMORIES).filter((id) => id.startsWith('p-'));
+export const photo = {
+  open(slot: number, album: string[]) {
+    prints.clear();
+    for (const id of photos) if (album.includes(id)) {
+      try {
+        const key = at(slot, id), url = localStorage.getItem(key);
+        if (url?.startsWith('data:image/')) prints.set(key, url);
+      } catch { /* the staged picture is shown instead */ }
+    }
+  },
+  clear(slot: number) {
+    for (const id of photos) {
+      prints.delete(at(slot, id));
+      try { localStorage.removeItem(at(slot, id)); } catch { /* storage disabled */ }
+    }
+  },
+  copy(from: number, to: number) {
+    this.clear(to);
+    for (const id of photos) {
+      const url = this.get(from, id);
+      if (url) this.put(to, id, url);
+    }
+  },
+  put(slot: number, id: string, url: string, persist = true) {
+    const key = at(slot, id);
+    prints.set(key, url);
+    if (persist) try { localStorage.setItem(key, url); } catch { /* keep this tab's copy */ }
+  },
+  get(slot: number, id: string) { return prints.get(at(slot, id)) ?? null; },
+};

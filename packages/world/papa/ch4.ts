@@ -50,7 +50,9 @@ export const ch4 = chapter({
       id: 'round', scene: 'k-mela', from: ff(-2, -8, [0, 0]), goal: (s) => (s.has('beat-jeeta') ? 'Watch Bittu’s bout.' : 'First pairing. Jeeta of Talibpur.'), at: (s) => (s.has('beat-jeeta') ? s.folk.challenger.pos : { x: PIT.x - 20, z: PIT.z + 200 }),
       enter: (s) => s.unmark('beat-jeeta'),
       on: (s) => {
-        const f = s.folk, b = f.pehlwan, k = f.rival, j = f.challenger; crowd(s); b.put(F(-7.4, -2.4), 1.2).act('clap'); k.put(F(7.4, 1.6), -1.5).act('armsCrossed'); j.put(F(1.4, 0.4), -1.5).act('kushti');
+        const f = s.folk, b = f.pehlwan, k = f.rival, j = f.challenger;
+        // The fair's invitation must not advance the bracket a second time.
+        b.talk = null; crowd(s); b.put(F(-7.4, -2.4), 1.2).act('clap'); k.put(F(7.4, 1.6), -1.5).act('armsCrossed'); j.put(F(1.4, 0.4), -1.5).act('kushti');
         const fight = () => { s.p.sfx('dhol.roll'); s.mode = new Bout(s, j, PIT, { them: 'Jeeta', round: 'First pairing', wind: 30 + s.num('falls') * 5, gain: 0.36, loss: 0.24, done: (won) => { if (!won) { s.add('falls', 1); s.say([say(W.jeeta, 'ਇੱਕ ਮੇਰੀ। ਦੂਜੀ ਫੇਰ ਲੜਦੇ ਆਂ, ਤੇਰਾ ਯਾਰ ਘੂਰਦਾ ਪਿਆ ਏ।', 'That fall is mine. We go again, your friend is glaring at me.', 'glad')], j, fight); return; } s.mark('beat-jeeta'); s.p.saveQuiet?.(); s.say([say(W.jeeta, 'ਵਾਹ ਭਰਾ। ਹੱਥ ਮਿਲਾ।', 'Well done, brother. Give me your hand.', 'glad')], j, watch); } }); };
         const watch = () => { j.go(F(-1, -7.6), 2.4); s.p.player.pos = { ...F(-6.1, -4.4) }; s.p.player.script('idle', facing(F(-6.1, -4.4), PIT), 'scripted'); s.memo.w = 1; b.solid = k.solid = false; b.go(F(-0.55, 0), 2.6); k.go(F(0.55, 0), 2.6); };
         s.memo.start = 0; if (s.has('beat-jeeta')) watch(); else s.spot({ x: PIT.x - 20, z: PIT.z + 210 }, 'Step into the pit', () => { if (!s.memo.start) { s.memo.start = 1; fight(); } }, 96, () => !s.memo.start && !s.memo.w);

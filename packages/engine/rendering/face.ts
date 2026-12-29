@@ -8,10 +8,10 @@ export interface Face { uFaceM: { value: THREE.Matrix4 }; uFaceI: { value: THREE
 const LID = 0.0935; // eyelid height above the head joint in the sculptor's head units
 export const FACE_VERTEX = `{ vec3 fq = ((uFaceM * vec4(position, 1.)).xyz - uFaceP.xyz) / uFaceP.w; float ax = abs(fq.x), sx = sign(fq.x);
  if (fq.z > .045 && fq.y > -.045 && fq.y < .15 && ax < .078) { vec3 o = vec3(0.);
-  float bw = smoothstep(.0985, .1065, fq.y) * smoothstep(.142, .126, fq.y) * smoothstep(.072, .058, ax), inner = 1. - smoothstep(.008, .046, ax);
+  float bw = smoothstep(.0985, .1065, fq.y) * (1. - smoothstep(.126, .142, fq.y)) * (1. - smoothstep(.058, .072, ax)), inner = 1. - smoothstep(.008, .046, ax);
   o.y += bw * (uFace.x * .0056 + uFace.y * mix(-.0034, .0062, inner)); o.x -= bw * sx * max(-uFace.y, 0.) * .0036 * inner;
-  float mw = smoothstep(.018, .031, fq.y) * smoothstep(.062, .048, fq.y) * smoothstep(.046, .030, ax), c = min(ax / .024, 1.3); o.y += mw * uFace.z * (c * c * .0054 - .0012); o.x += mw * sx * uFace.z * c * .0021;
-  float below = smoothstep(.0392, .0345, fq.y) * smoothstep(-.036, .002, fq.y) * smoothstep(.056, .026, ax); o.y -= below * uFace.w * .0088; float above = smoothstep(.0385, .0415, fq.y) * smoothstep(.056, .046, fq.y) * smoothstep(.034, .018, ax); o.y += above * uFace.w * .0016;
+  float mw = smoothstep(.018, .031, fq.y) * (1. - smoothstep(.048, .062, fq.y)) * (1. - smoothstep(.030, .046, ax)), c = min(ax / .024, 1.3); o.y += mw * uFace.z * (c * c * .0054 - .0012); o.x += mw * sx * uFace.z * c * .0021;
+  float below = (1. - smoothstep(.0345, .0392, fq.y)) * smoothstep(-.036, .002, fq.y) * (1. - smoothstep(.026, .056, ax)); o.y -= below * uFace.w * .0088; float above = smoothstep(.0385, .0415, fq.y) * (1. - smoothstep(.046, .056, fq.y)) * (1. - smoothstep(.018, .034, ax)); o.y += above * uFace.w * .0016;
   transformed += uFaceI * (o * uFaceP.w); } }`;
 export const FACE_PARS = 'uniform mat4 uFaceM; uniform mat3 uFaceI; uniform vec4 uFaceP; uniform vec4 uFace;';
 /** Reads the rest pose of a loaded model; null for anything without a face. */

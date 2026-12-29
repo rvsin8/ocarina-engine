@@ -77,13 +77,13 @@ const STRIPS = `
   // The bank itself: lined with brick where the water is worked, bare clay where it is not.
   float cut = 1. - smoothstep(176., 196., plot.z + (br - .5) * 10.);
   if (cut > 0.) {
-    float lined = cut * smoothstep(.36, .46, vn3(vec3(vWPos.x * .0052, 9., 2.)) + .30 * smoothstep(520., 200., abs(vWPos.x + 62.))) * smoothstep(.30, .42, vn3(vWPos * .021) + .22);
+    float lined = cut * smoothstep(.36, .46, vn3(vec3(vWPos.x * .0052, 9., 2.)) + .30 * (1. - smoothstep(200., 520., abs(vWPos.x + 62.)))) * smoothstep(.30, .42, vn3(vWPos * .021) + .22);
     vec4 bk = bricks(vec2(vWPos.x * 1.04, vWPos.y * .92 + plot.z * .46)); vec3 clay = mix(${CLAY[0]}, ${CLAY[1]}, br) * .94;
     vec3 wall = fired(bk, .55); wall = mix(wall, ${glsl('#6f7a3a')}, .55 * smoothstep(.56, .74, vn3(vWPos * .05)) );
-    al = mix(al, mix(clay, wall, lined), cut); float line_ = smoothstep(-10., -27., vWPos.y); al *= mix(vec3(1.), vec3(.50, .56, .48), line_);
+    al = mix(al, mix(clay, wall, lined), cut); float line_ = (1. - smoothstep(-27., -10., vWPos.y)); al *= mix(vec3(1.), vec3(.50, .56, .48), line_);
     kTilt += vec3(bk.r * 2. - 1., 0., bk.g * 2. - 1.) * lined * .55;
     // Leaf litter under the self-sown mustard along the viewpoint.
-    float verge = smoothstep(148., 158., plot.z) * step(canalOff(vWPos.xz), 0.) * smoothstep(-1230., -1160., vWPos.x) * smoothstep(-540., -620., vWPos.x); al = mix(al, mix(${glsl('#5a5a24')}, ${glsl('#8c8a3a')}, br), verge * .72);
+    float verge = smoothstep(148., 158., plot.z) * step(canalOff(vWPos.xz), 0.) * smoothstep(-1230., -1160., vWPos.x) * (1. - smoothstep(-620., -540., vWPos.x)); al = mix(al, mix(${glsl('#5a5a24')}, ${glsl('#8c8a3a')}, br), verge * .72);
   }`;
 
 /** Blades: finer, shorter, and only where nobody walks or ploughs. */

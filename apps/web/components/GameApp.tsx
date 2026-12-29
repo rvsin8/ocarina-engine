@@ -9,6 +9,7 @@ import { PauseMenu } from './PauseMenu';
 import { DeadScreen, VictoryScreen } from './EndScreens';
 import { DebugOverlay } from './DebugOverlay';
 import { useMenuKeys } from './useMenuKeys';
+import { Photographs } from './papa/Photographs';
 import { Front } from './papa/Front';
 import { Letter } from './papa/Letter';
 import { StoryHud } from './papa/Story';
@@ -23,7 +24,21 @@ export default function GameApp() {
       .catch((e: Error) => { window.clearTimeout(timer); if (live) useUI.getState().set({ screen: 'error', error: e.message }); });
     return () => { live = false; window.clearTimeout(timer); made?.dispose(); };
   }, []);
-  if (screen === 'error') return <main className="fail" role="alert"><h1>The lantern will not light</h1><p>{error || 'The scene could not be opened.'}</p><p>Try again with hardware acceleration enabled. Your existing save slots will be kept.</p><button onClick={() => location.reload()}>Retry</button><button onClick={() => { const url = new URL(location.href); url.searchParams.set('q', 'low'); location.href = url.href; }}>Retry with low graphics</button></main>;
+  const [reading, read] = useState(false);
+  if (screen === 'error') {
+    if (reading) return <Photographs close={() => read(false)} />;
+    const graphics = /webgl|graphics (driver|context)/i.test(error);
+    return <main className="fail papa-fail">
+      <div role="alert">
+        <h1>{graphics ? 'The village needs WebGL 2' : 'Karwal could not open'}</h1>
+        <p>{graphics ? 'Open this page in Safari or Chrome with graphics acceleration enabled, or try again after closing other tabs.' : error || 'The scene could not be opened.'}</p>
+        <p>Your saved journeys stay in this browser. You can read a short introduction without 3D.</p>
+      </div>
+      <button className="go" onClick={() => read(true)}>Read eight photographs</button>
+      <button onClick={() => location.reload()}>Retry the game</button>
+      {!graphics && <button onClick={() => { const url = new URL(location.href); url.searchParams.set('q', 'low'); location.href = url.href; }}>Retry with low graphics</button>}
+    </main>;
+  }
   if (!session) return <div className="boot" role="status">Lighting the lanterns…</div>;
   return (
     <main className={`app on-${screen}`}>

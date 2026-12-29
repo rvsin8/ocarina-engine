@@ -47,7 +47,7 @@ export function bridge(scene, { brick }) {
       vec4 bk = bricks(vMode > .5 ? vUnrolled : faceUv(vWPos)); float age = vn3(vWPos * .034) * .6 + vn3(vWPos * .12) * .4, streak = vn3(vec3(vWPos.xz * .16, vWPos.y * .035)) * .7 + vn3(vWPos * .21) * .3;
       vec3 br = fired(bk, .30 + .55 * age); br = mix(br, ${glsl('#d9c9a4')} * (.62 + .4 * bk.b), smoothstep(.62, .82, streak) * .30 * step(vMode, .5));
       vec3 dressed = mix(${glsl('#b99a72')}, ${glsl('#e0c79c')}, age) * (.84 + .22 * vn3(vWPos * .5)); diffuseColor.rgb = mix(br, dressed, step(1.5, vMode));
-      float tide = smoothstep(-8., -29., vWPos.y + 6. * (age - .5)); diffuseColor.rgb *= mix(vec3(1.), vec3(.42, .50, .38), tide); roughnessFactor = mix(.95, .55, tide);`);
+      float tide = (1. - smoothstep(-29., -8., vWPos.y + 6. * (age - .5))); diffuseColor.rgb *= mix(vec3(1.), vec3(.42, .50, .38), tide); roughnessFactor = mix(.95, .55, tide);`);
     s.fragmentShader = after(s.fragmentShader, 'normal_fragment_maps', 'vec3 kN = vMode > 1.5 ? smoothN : relief(bk, smoothN, .9); ' + TO_VIEW);
   });
   const mesh = new T.Mesh(build(), material); mesh.name = 'Karwal | brick arches'; mesh.position.set(BRIDGE.x, 0, BRIDGE.z); mesh.rotation.y = BRIDGE.yaw; mesh.receiveShadow = true; scene.add(mesh);
