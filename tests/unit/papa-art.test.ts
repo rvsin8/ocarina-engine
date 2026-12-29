@@ -1,3 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { SHOTS } from '@world/papa/ch7';
+import { canalBeam } from '@engine/rendering/canal-beam';
+import { BANK, RIVER } from '@world/papa/city';
+import { waterfront } from '@world/papa/waterfront';
+import { SceneBuilder } from '@world/scenes/builder';
+import { groundEdges } from '@world/karwal/grounding';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { newSave } from '@gameplay/inventory/save';
@@ -7,10 +14,78 @@ import { BRIDGE, bridgeLocal, canalAgrees, onBridge } from '../../packages/papa-
 import { growTree, type TreeSpecies } from '../../packages/papa-art/trees.js';
 import { bridge } from '../../packages/papa-art/bridge.js';
 import { lantern } from '../../packages/papa-art/light.js';
+import { contactShade } from '../../packages/papa-art/fields.js';
 
 beforeAll(init);
 const species: TreeSpecies[] = ['tahli','neem','kikar','safeda','bohr','kachnar','khajoor','plane'];
 describe('opt-in Karwal authored art', () => {
+  it('starts the shaft of light at the moving flame without changing where the child aims', () => {
+    const original = new THREE.Vector3(0,40,0), target = new THREE.Vector3(188,55,-67);
+    const ray = target.clone().sub(original);
+    const beam = canalBeam(axis=>ray[axis as 'x'|'y'|'z'],true);
+    const flame = new THREE.Group();
+    const [cone] = beam.root.children;
+    beam.root.position.copy(original);
+    for (const t of [0,.4,.7,1]) {
+      flame.rotation.z=.13*t;
+      flame.position.set(-10*t,12+3*t,4);
+      beam.update(null,{alpha:t});
+      beam.aimFrom!(flame);
+      const source=flame.localToWorld(new THREE.Vector3(0,2.38,0));
+      expect(cone.localToWorld(new THREE.Vector3()).distanceTo(source)).toBeLessThan(.001);
+      expect(cone.localToWorld(new THREE.Vector3(0,1,0)).distanceTo(target)).toBeLessThan(.001);
+    }
+    beam.dispose();
+    const earlier = canalBeam(()=>0);
+    expect(earlier.aimFrom).toBeUndefined();
+    earlier.dispose();
+  });
+  it('ships a transparent period print for each roof projection', () => {
+    for (const {id} of SHOTS) {
+      const file = readFileSync(`apps/web/public/tex/print-${id}.webp`);
+      expect(file.toString('ascii',8,16)).toBe('WEBPVP8X');
+      expect(file[20] & 0x10).toBeTruthy(); // alpha flag
+      expect([file.readUIntLE(24,3)+1, file.readUIntLE(27,3)+1]).toEqual([896,560]);
+    }
+  });
+  it('keeps the waterfront outside the street barrier and out of collision',()=>{
+    const b=new SceneBuilder(23);
+    b.region='street';
+    waterfront(b,BANK,RIVER.z);
+    expect(b.region).toBe('street');
+    const scene=b.build('k-cab','',null as never,false);
+    expect(scene.solids).toHaveLength(0);
+    let maxX=-Infinity,lowest=Infinity,count=0;
+    for(const batch of scene.batches) for(let i=0;i<batch.pos.length;i+=3) {
+      maxX=Math.max(maxX,batch.pos[i]);
+      lowest=Math.min(lowest,batch.pos[i+1]);
+      count++;
+    }
+    expect(count).toBeGreaterThan(100);
+    expect(lowest).toBeLessThan(0);
+    expect(maxX).toBeLessThanOrEqual(BANK+7);
+  });
+
+  it('grounds a diagonal wall without closing the passage or overwriting orchard shade', () => {
+    const n = 1024, mask = new Uint8Array(2*n*n);
+    for (let i=0; i<mask.length; i+=2) mask[i]=111;
+    const test = (x:number,z:number) => {
+      const i=2*((n/2+z)*n+n/2+x);
+      expect(mask[i]).toBe(111);
+      return mask[i+1];
+    };
+    const wall = [-240,-2,-240, 240,-2,240, -240,138,-240];
+    const gate = [300,0,0, 0,0,300, 0,110,300];
+    contactShade({groundEdges:groundEdges({terrain:null, solids:[
+      {surf:{mat:'stone'},pos:wall,idx:[2,1,0]},
+      {surf:{mat:'stone',invisible:true},pos:gate,idx:[0,1,2]},
+    ]})},mask,n);
+    expect(test(0,0)).toBe(255);
+    expect(test(4,4)).toBeGreaterThan(test(1,-1));
+    expect(test(1,-1)).toBeGreaterThan(test(3,-3));
+    expect(test(0,22)).toBe(0);
+    expect(test(-24,-24)).toBe(0);
+  });
   it('checks the canal against the actual field and rejects a changed heightfield', () => {
     const field = SCENES.field(newSave());
     expect(canalAgrees(field)).toBe(true);

@@ -87,3 +87,16 @@ The reducer minimises error in outline, texture position and surface direction t
 
 The numbers are in [EVALUATION.md](EVALUATION.md). In short: on a software renderer the layer is not slower than the plain finish, and no single part's cost or saving stands clear of the noise.
 **The cost on a real graphics card is unknown.** The perceptual benefit has been judged by eye from matched pictures and not by a study.
+
+## The rooftop and the horizon
+
+The [earlier rooftop study](../evidence/papa/rooftop.jpg) shows Papa and a child at sunset. The current title uses the canal illustration described above.
+
+The sunset setting in `environment.ts` warms the underside of the clouds toward the sun. The first and last bands of trees in `horizon.js` share one generated texture. They represent distant shelter belts beyond the playable fields. The flock uses one mesh, with wingbeats calculated in the vertex shader. The bonfire uses the existing flame sheets and particle pool.
+
+The cab scene has one cloud of snow points wrapped around the viewer in world space. Calmer motion hides the snow and pauses the flock. Use `&off=horizon,sparrows` in the village or `&off=snow` in the city for comparison. The timings above predate these additions.
+
+| Karwal, on the way to the first gate | New York, the first fare |
+|---|---|
+| ![Strings of bulbs over the children in the lane](../evidence/papa/first-gate.jpg) | ![The cab at night in a flurry of snow](../evidence/papa/winter-cab.jpg) |
+| Low graphics, `?papa=1.1&q=low` | High graphics, `?papa=6&q=high` |

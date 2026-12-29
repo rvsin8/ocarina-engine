@@ -20,9 +20,53 @@ function* reduce(g) {
   // reducer spends itself on those: hair and collars fall apart.
   yield; const open = g.attributes.skinIndex ? yield* uncovered(src, xyz) : null, room = open ? 1 / (1 - open.share) : 1;
   const strip = ix => { const keep = []; for (let t = 0; t < ix.length; t += 3) if (open.at(ix[t]) || open.at(ix[t + 1]) || open.at(ix[t + 2])) keep.push(ix[t], ix[t + 1], ix[t + 2]); return new src.constructor(keep); };
+  // At conversational distance, keep all the expressive strips and the
+  // supporting cheek surface. A generic reduction can put the cheek in
+  // front of the eyes. Measure this in the model's own bind coordinates,
+  // which differ between a packed GLB and an unpacked sculpt.
+  const ink=g.attributes.uv1;
+  let face=null, body=src;
+  const strips=[];
+  if (ink && g.attributes.skinIndex) {
+    let back=Infinity, bottom=Infinity, top=-Infinity;
+    for (let i=0;i<p.count;i++) if(ink.getY(i)>.01) {
+      back=Math.min(back,p.getZ(i));
+      bottom=Math.min(bottom,p.getY(i));
+      top=Math.max(top,p.getY(i));
+    }
+    if(top>bottom) {
+      const pad=(top-bottom)*.29;
+      face=new Uint8Array(p.count);
+      for (let i=0;i<p.count;i++) {
+        const cheek=Math.round(ink.getX(i)*16)===1 && p.getZ(i)>back-pad
+          && p.getY(i)>bottom-pad && p.getY(i)<top+pad;
+        if (cheek) face[i]=1;
+      }
+      // Coincident points on the closed ends of eye strips have different
+      // UVs. A position lock alone can still weld those points. Retain the
+      // strips as authored and reduce the rest into the remaining budget.
+      const rest=[];
+      for(let i=0;i<n;i+=3) {
+        const target=ink.getY(src[i])>.01 ? strips : rest;
+        target.push(src[i],src[i+1],src[i+2]);
+      }
+      body=new src.constructor(rest);
+    }
+  }
   const parts = [src], levels = [{ start: 0, count: n }]; let start = n;
   for (const r of RATIOS) {
-    yield; const far = open && r < .2; let [ix] = Simplifier.simplifyWithAttributes(src, xyz, 3, more, w, W, null, Math.max(60, Math.floor(n * r * (far ? room : 1) / 3)) * 3, .1, ['Permissive']); if (far) ix = strip(ix);
+    yield;
+    const far=open && r<.2, portrait=r===.5 && face;
+    const goal=Math.floor(n*r*(far ? room : 1)/3)*3-(portrait ? strips.length : 0);
+    let [ix]=Simplifier.simplifyWithAttributes(portrait ? body : src,xyz,3,more,w,W,
+      portrait ? face : null,Math.max(180,goal),.1,['Permissive']);
+    if (portrait) {
+      const joined=new src.constructor(ix.length+strips.length);
+      joined.set(ix);
+      joined.set(strips,ix.length);
+      ix=joined;
+    }
+    if(far) ix=strip(ix);
     if (!ix.length || ix.length > levels[levels.length - 1].count * .85) continue;
     parts.push(ix); levels.push({ start, count: ix.length }); start += ix.length;
   }
@@ -39,7 +83,7 @@ export function simplify(g) { const work = reduce(g); for (;;) { const r = work.
  *  budget would leave a dastar 85 triangles. They stay whole. */
 export const coarsens = mesh => { const g = mesh.geometry; return !!g.index && !g.groups.length && g.index.count > (mesh.isSkinnedMesh || mesh.isInstancedMesh ? 1500 : 9000); };
 
-export function detail(world, { high, frames, sun, dress = null }) {
+export function detail(world, { high, frames, sun, dress = null, campaign = false }) {
   const bodies = new Map(), props = [], queue = [], waiting = new Set(), inUse = new Map(), hooked = [];
   const NONE = { start: 0, count: -1 }, pick = (l, want) => { let i = l.length - 1; while (i > 0 && l[i].count < want * 3) i--; return l[i]; };
 
@@ -47,7 +91,9 @@ export function detail(world, { high, frames, sun, dress = null }) {
   function hook(mesh, entry) {
     const g = mesh.geometry, set = r => { g.drawRange.start = r.start; g.drawRange.count = r.count; }, reset = () => { g.drawRange.start = 0; g.drawRange.count = Infinity; };
     const own = ['onBeforeRender', 'onAfterRender', 'onBeforeShadow', 'onAfterShadow'].map(k => [k, Object.hasOwn(mesh, k) ? mesh[k] : null]), was = Object.fromEntries(own);
-    const range = shadow => { const kit = inUse.get(g), whole = kit ? kit.levels[0] : { start: 0, count: Infinity }, want = shadow ? entry.cast : entry.seen; if (want < 0) return NONE; return kit ? pick(kit.levels, want * entry.share(g)) : whole; };
+    const range = shadow => { const kit = inUse.get(g), whole = kit ? kit.levels[0] : { start: 0, count: Infinity }, want = shadow ? entry.cast : entry.seen; if (want < 0) return NONE;
+      if (!shadow && entry.half && kit && g.attributes.uv1) return kit.levels[1] ?? whole;
+      return kit ? pick(kit.levels, want * entry.share(g)) : whole; };
     mesh.onBeforeRender = function (...a) { was.onBeforeRender?.apply(this, a); set(range(false)); };
     mesh.onAfterRender = function (...a) { reset(); was.onAfterRender?.apply(this, a); };
     mesh.onBeforeShadow = function (...a) { was.onBeforeShadow?.apply(this, a); set(range(true)); };
@@ -114,9 +160,27 @@ export function detail(world, { high, frames, sun, dress = null }) {
     const k = size.y / (2 * Math.tan(camera.fov * Math.PI / 360)), box = sun?.shadow.camera; if (box) { ray.copy(sun.position).sub(sun.target.position).normalize(); side.crossVectors(T.Object3D.DEFAULT_UP, ray).normalize(); up.crossVectors(ray, side); }
     const texel = box ? sun.shadow.mapSize.y / (box.top - box.bottom) : 0, shaded = (c, r) => { if (!box) return true; P.copy(c).sub(sun.target.position); return Math.abs(P.dot(side)) < box.right + r && Math.abs(P.dot(up)) < box.top + r; };
     for (const b of bodies.values()) {
-      const s = b.root.scale.y || 1; ball.center.copy(b.root.position); ball.center.y += 34 * s; ball.radius = 78 * s;
-      const px = 68 * s * k / Math.max(20, ball.center.distanceTo(camera.position)), seen = frustum.intersectsSphere(ball), q = 68 * s * texel;
-      b.seen = !seen ? -1 : b.hero ? (high ? 1e9 : 9000) : Math.max(520, px * px * PER_PIXEL); b.cast = shaded(ball.center, 80) ? Math.max(500, q * q * .11) : -1;
+      const s=b.root.scale.y||1;
+      // A child of 1.02 m and an adult at the same mark project to
+      // different heights. Keep the detail of the nearest face, but
+      // reduce the cost of people waiting outside a conversation.
+      const metres=b.root.userData?.modelHeight;
+      const h=campaign && metres ? 36*metres*s : 68*s;
+      ball.center.copy(b.root.position);
+      ball.center.y+=h*.5;
+      ball.radius=campaign && metres ? h*.73+6 : 78*s;
+      const px=h*k/Math.max(20,ball.center.distanceTo(camera.position));
+      const seen=frustum.intersectsSphere(ball),q=h*texel;
+      // The fine layer between a moving eyelid and cheek must survive
+      // a close shot, including on a short screen with the low DPR.
+      const family=campaign && b.root.userData?.family;
+      const close=family && (px>212 || px>size.y*.49);
+      // The half mesh now retains every eyelid vertex. Reserve the full
+      // sculpt on low for actual close-ups and hand inserts.
+      b.half=close && !high && px<Math.max(442,size.y*1.03);
+      const floor=family && px>108 ? 3950 : 520;
+      b.seen=!seen?-1:close?1e9:b.hero?(high?1e9:9000):Math.max(floor,px*px*PER_PIXEL);
+      b.cast=shaded(ball.center,80)?Math.max(500,q*q*.11):-1;
     }
     for (const p of props) {
       let best = 0, any = false; for (const [c, r] of p.at) { const px = 2 * r * k / Math.max(r, c.distanceTo(camera.position)); if (px > best) best = px; any ||= shaded(c, r); }

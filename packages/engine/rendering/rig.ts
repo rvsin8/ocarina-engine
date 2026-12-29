@@ -29,6 +29,29 @@ export class Rig {
   socket(n: string): THREE.Group {
     let g = this.sockets.get(n); if (g) return g; g = new THREE.Group(); const i = this.def.index[n], f = i === undefined ? null : this.fix[i]; if (f) g.quaternion.set(f.inv[0], f.inv[1], f.inv[2], f.inv[3]); (this.bone(n) ?? this.root).add(g); this.sockets.set(n, g); return g;
   }
+  /** Layer an authored turn, in the parent space. */
+  add(name: string, pitch: number, yaw: number, roll: number) {
+    this.bone(name)?.quaternion.premultiply(E(pitch,yaw,roll));
+  }
+  /** Angles in the animation library's unbound arm convention (degrees). */
+  arm(side: 'L' | 'R', mix: number, pitch: number, elbow: number, spread: number, twist: number, fingers: number) {
+    const g = side === 'L' ? 1 : -1;
+    const fix = this.fix[this.def.index['arm'+side]];
+    if (!fix) return;
+    bind.fromArray(fix.q);
+    unbind.fromArray(fix.inv);
+    this.bone('arm'+side)?.quaternion.slerp(E(pitch*D,twist*g*D,spread*g*D).multiply(bind),mix);
+    this.bone('fore'+side)?.quaternion.slerp(E(elbow*D,0,0).premultiply(unbind).multiply(bind),mix);
+    this.bone('hand'+side)?.quaternion.slerp(E(0,0,0),mix);
+    this.curl(side,-fingers,mix);
+  }
+  /** Fingers curl across the palm, about an axis running from the
+   * little knuckle to the index knuckle. Scale the grip with the hand. */
+  curl(side: 'L' | 'R', degrees:number, mix=1) {
+    const knuckle=this.bone('fing'+side);
+    knuckle?.quaternion.slerp(E(0,0,(side==='L'?-1:1)*D*degrees),mix);
+    return knuckle?.position.length() ?? .085;
+  }
   /** Write the blend of two simulated poses, then layer presentation-only motion on top. */
   apply(a: Pose, b: Pose, t: number, o: { lookYaw?: number; lookPitch?: number; leanPitch?: number; leanRoll?: number; blink?: number; sway?: number } = {}) {
     const hips = this.bones[0]!, k = this.legScale;
@@ -56,5 +79,6 @@ export class Rig {
     this.extra.skirtF.rotation.x = -f * 0.72; this.extra.skirtB.rotation.x = -bk * 0.72 + sway * 0.25; this.extra.skirtL.rotation.set(-(f + bk) * 0.3, 0, l * 0.8 + 0.02); this.extra.skirtR.rotation.set(-(f + bk) * 0.3, 0, r * 0.8 - 0.02);
   }
 }
+const bind = new THREE.Quaternion(), unbind = new THREE.Quaternion();
 const e = new THREE.Euler(), qq = new THREE.Quaternion();
 const E = (x: number, y: number, z: number) => qq.setFromEuler(e.set(x, y, z, 'YXZ'));

@@ -14,11 +14,16 @@ export function TitleMark() {
   </h1>;
 }
 
+export function FictionNotice() {
+  return <p className="fiction">The family is invented. The village of Karwal is real.</p>;
+}
+
 export function Opening() {
   return <div className="front" data-screen="title">
     <Karwal />
     <header><TitleMark /></header>
     <div className="kindling" role="status">Lighting the lanterns…</div>
+    <FictionNotice />
   </div>;
 }
 

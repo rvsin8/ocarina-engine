@@ -1,11 +1,17 @@
 # Where everything came from
 
-Nothing was bought, and no model, texture, sound, tune, line or picture was taken from another game, film or library. Updated 29 December 2026.
+Nothing was bought, and no model, texture, sound, tune, line or picture was taken from another game, film or library. The entries below cover the original build and the Last Light visual pass.
 
 | Asset | Made by | Rights |
 |---|---|---|
+| Earlier rooftop study, `public/karwal.webp` | Generated for Papa with OpenAI image generation and encoded as WebP. See the [rooftop study](../evidence/papa/rooftop.jpg). | Generated for this project |
 | 41 villagers and Papa already in the game | `tools/sculpt/` (signed-distance sculpting in Python), before this branch | This project |
 | 19 new people: Papa as a boy, a young man and a cab driver; Deepo as a girl, a woman and an elder; Bebe, Bapu, his son, Master ji and the rest | `tools/sculpt/karwal_cast.py`, same method | This project. **Sculpted from written descriptions of invented characters, not from any photograph** |
+| 27 models for the family, children, neighbours, wrestlers and five fares | `tools/sculpt/family.py` builds on the original `cast.py` and `karwal_cast.py` recipes. The new head shapes, eyelids, lips, knit patterns and winter clothes use the original skeletons. | This project |
+| Cab upholstery, condensation, knitted bundle, note, iron bridge and water | Original meshes and shaders in `upholstery.ts`, `cabin.ts`, `waterfront.ts` and `river.js`. The waterfront is fictional. | This project |
+| Studio print beside the canal gate | `tools/preview/children.ts` poses the childhood models and tones the print. The grain and crease are generated. No personal photograph is used. | This project |
+| Lantern, brass lid, blue ticket, scratched bird, sweet dishes, courtyard fittings, fair stalls and New York lodging | Procedural meshes in `karwal-views.ts`, `threshold.ts`, `frontage.ts`, `pandal.ts` and `lodging.ts` | This project |
+| Fields, ground haze, spectators and rooftop photographs | Procedural stem drawings, noise, cast poses and silver prints in `harvest.js`, `mist.js`, `spectators.js` and `tools/preview/prints.ts` | This project |
 | Turbans | Pleated cloth built wrap by wrap in `packages/papa-art/dastar.js` | This project |
 | Trees, crops, bicycle, taxi, bonfire, sparrows, bat, dhol, everything in the fair and the city, parked cars, fire escapes and snow included | Geometry in code (`groves.js`, `fields.js`, `karwal-views.ts`, `props.ts`, `fair.ts`, `city.ts`, `street.ts`) | This project |
 | Surface textures | Generated in code | This project |
@@ -24,6 +30,8 @@ Nothing was bought, and no model, texture, sound, tune, line or picture was take
 | Dialogue, Punjabi and English | Written for this game. **Not yet read by a native speaker from Majha.** That review should happen before release | This project |
 | Village lanes and canal | OpenStreetMap | ODbL 1.0. Credit shown in the game's settings and in `KARWAL_GEODATA.md` |
 | Village footprints and heights | Google Open Buildings 2.5D Temporal | CC BY 4.0. Credited in the same places |
+
+The detailed fittings, clothes, crops and interiors are artistic interpretations. The geography credits apply to the original surveyed data. See [Rebuilding the family](LAST_LIGHT.md#rebuilding-the-family) for the model, portrait and reduced mesh steps.
 
 ## Illustration notes
 

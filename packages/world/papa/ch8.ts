@@ -4,13 +4,13 @@ import type { Line, Mood } from '@gameplay/interactions/dialogue';
 import { Close } from '@gameplay/papa/modes';
 import { Stage, chapter, opt, say, tell } from '@gameplay/papa/stage';
 import { Thing } from '@gameplay/papa/things';
-import { HOME, type Karwal } from '../karwal/village';
+import { FIELD_COT, HOME, LEDGE, SCRATCHED_BRICK, type Karwal } from '../karwal/village';
 import { SPARROW } from '../karwal/geo';
 import { charpai } from '../karwal/props';
 import { at, from, SCRATCH, scratched, village } from './common';
 import { W } from './people';
 
-const H = HOME, step = at(...H.step), COT = at(-211.2, -100.2), SEAT: Vec3 = { x: COT.x + 6, y: COT.y, z: COT.z }, BITTU = { name: 'Bittu', face: 'blue-polo-elder' };
+const H = HOME, step = at(...H.step), COT = at(...FIELD_COT), SEAT: Vec3 = { x: COT.x + 6, y: COT.y, z: COT.z }, BITTU = { name: 'Bittu', face: 'blue-polo-elder' };
 const WATER = at(-210, -96.4), EAST = at(...SPARROW[5]), WEST = at(...SPARROW[0]);
 const son = (pa: string, en: string, mood: Mood = 'calm', more: Partial<Line> = {}) => say(W.son, pa, en, mood, more), papa = (pa: string, en: string, mood: Mood = 'calm', more: Partial<Line> = {}) => say(W.papa, pa, en, mood, more);
 /** What he knows of the way, in the order it was taught to him. */
@@ -53,7 +53,12 @@ export const ch8 = chapter({
       on: (s) => { s.dress({ model: 'orange-turban-elder', pace: 48 }); s.folk['orange-turban-elder'].view!.hidden = true; s.folk['sis-elder'].view!.hidden = true; s.memo.w = 0; s.spot(SEAT, 'Sit down', () => { s.memo.w = 1; }, 92, () => !s.memo.w); },
       tick: (s) => {
         // One unbroken move: he sits, the view lifts over the roofs, and comes down behind his son.
-        const t = s.memo.w ? s.memo.w++ : 0; if (!t) return; const p = s.p, pl = p.player, K0 = 40, K1 = 170; if (t === 1) { pl.pos = { ...SEAT }; pl.script('sitCot', Math.PI * 0.6, 'scripted'); p.sfx('sit', SEAT); }
+        const t = s.memo.w ? s.memo.w++ : 0; if (!t) return; const p = s.p, pl = p.player, K0 = 40, K1 = 170; if (t === 1) {
+          // Keep the pre-interaction mark for the last steps into the seat.
+          // The save, the controls and the crane still share one fixed mark.
+          Object.assign(pl.view!.ch,{cotX:pl.pos.x,cotY:pl.pos.y,cotZ:pl.pos.z,cotYaw:pl.yaw,cotTick:p.tick});
+          pl.pos = { ...SEAT }; pl.script('sitCot', Math.PI * 0.6, 'scripted'); p.sfx('sit', SEAT);
+        }
         if (t <= K0) p.camera.setShot({ x: SEAT.x + 120, y: SEAT.y + 60, z: SEAT.z + 170 }, { ...SEAT, y: SEAT.y + 30 }, 44, 0.08); else if (t < K1) { const u = (t - K0) / (K1 - K0), e = u * u * (3 - 2 * u), a = SEAT, b = step, lift = Math.sin(Math.PI * e) * 620 + 90, x = a.x + (b.x - a.x) * e, z = a.z + (b.z - a.z) * e; p.camera.setShot({ x: x + 130, y: lift, z: z + 190 }, { x: x + 40, y: lift * 0.35, z: z - 60 }, 50, 0.16); }
         if (t === 100) { const f = s.folk['orange-turban-elder']; f.put(SEAT, Math.PI * 0.6).act('sitCot'); f.face = Math.PI * 0.6; f.view!.hidden = false; s.dress({ model: 'son', pace: 60 }); pl.teleport({ ...step, x: step.x + 40 }, -1.57); pl.release(); } if (t > K1) { p.camera.clearShot(); s.next(); }
       }, done: () => false },
@@ -84,11 +89,11 @@ export const ch8 = chapter({
         const loop = () => {
           if (pending) { s.mark('ask:' + pending); pending = null; s.p.saveQuiet?.(); }
           if (s.memo.done) { s.say(asked(s) ? [papa('ਉੱਠਣ ਚ ਹੱਥ ਦੇ। ਗੋਡੇ ਪਹਿਲਾਂ ਤੇਜ਼ ਹੁੰਦੇ ਸਨ।', 'Give me your hand. These knees used to be quicker.', 'glad')] : [tell('ਦੋਵੇਂ ਪਾਣੀ ਸੁਣਦੇ ਨੇ।', 'The two of you listen to the water for a while.'), papa('ਮੈਨੂੰ ਪਤਾ ਸੀ ਤੂੰ ਲੱਭ ਲਵੇਂਗਾ।', 'I knew that you would find it.', 'glad')], f, () => { s.p.camera.clearShot(); s.next(); }); return; } s.p.camera.setShot(c, { ...SEAT, y: SEAT.y + 34 }, 40, 0.1); s.say([menu()], f, loop); };
-        f.talk = () => [papa('…ਕੌਣ ਏ?', '…Who is it?', 'awe'), son('ਮੈਂ ਆਂ, ਪਾਪਾ।', 'It is me, Papa.', 'glad'), papa('ਕਿਵੇਂ ਲੱਭਿਆ?', 'How did you find me?', 'awe'), son('ਪਹਿਲਾਂ ਪਾਣੀ ਸੁਣਿਆ।', 'First I listened for water.', 'glad'), papa('…ਬਹਿ ਜਾ। ਜੋ ਪੁੱਛਣਾ ਏ, ਪੁੱਛ।', '…Sit down. Ask me what you came to ask.', 'sad')]; f.after = () => { f.after = null; f.talk = null; s.remember('charpai'); s.p.camera.setShot(c, { ...SEAT, y: SEAT.y + 34 }, 40, 0.1); loop(); };
+        f.talk = () => [papa('…ਕੌਣ ਏ?', '…Who is it?', 'awe'), son('ਮੈਂ ਆਂ, ਪਾਪਾ।', 'It is me, Papa.', 'glad'), papa('ਕਿਵੇਂ ਲੱਭਿਆ?', 'How did you find me?', 'awe', { focus:'together' }), son('ਪਹਿਲਾਂ ਪਾਣੀ ਸੁਣਿਆ।', 'First I listened for water.', 'glad', { focus:'together' }), papa('…ਬਹਿ ਜਾ। ਜੋ ਪੁੱਛਣਾ ਏ, ਪੁੱਛ।', '…Sit down. Ask me what you came to ask.', 'sad')]; f.after = () => { f.after = null; f.talk = null; s.remember('charpai'); s.p.camera.setShot(c, { ...SEAT, y: SEAT.y + 34 }, 40, 0.1); loop(); };
       }, done: () => false },
     { id: 'home', scene: 'k-last', from: from(-207.6, -98.6, [-160, -88]), goal: 'Walk him home. There is a light on the ledge.', at: () => step,
       on: (s) => { s.p.music?.('home');
-        s.dress({ model: 'son', pace: 46, hold: 'gateLamp' }); const f = s.folk['orange-turban-elder'], d = s.folk['sis-elder']; f.view!.hidden = false; if (s.cold) f.put(SEAT, 1); f.solid = false; f.act('handsPockets'); f.face = null; d.view!.hidden = false; d.put({ ...step, x: step.x - 8, z: step.z + 26 }, 1.57).act('handsPockets'); s.props.lamp.view!.hidden = false; s.folk['kid-shawl'].put({ ...step, x: step.x + 60, z: step.z + 70 }, 2.6).act('clap');
+        s.dress({ model: 'son', pace: 46, hold: 'gateLamp' }); const f = s.folk['orange-turban-elder'], d = s.folk['sis-elder']; f.view!.hidden = false; if (s.cold) f.put(SEAT, 1); f.solid = false; f.act('handsPockets'); f.face = null; d.view!.hidden = false; d.put({ ...step, x: step.x - 8, z: step.z + 26 }, 1.57).act('handsPockets'); s.props.lamp.view!.hidden = true; s.folk['kid-shawl'].put({ ...step, x: step.x + 60, z: step.z + 70 }, 2.6).act('clap');
         const more: [string, Vec3, number, string][] = [['blue-polo-elder', { ...step, x: step.x + 74, z: step.z - 50 }, -2, s.chose('mela') === 'helped' ? 'wave' : 'handsPockets'], ['aunty', { ...step, x: step.x + 98, z: step.z + 14 }, -1.5, 'clap'], ['kid-red', { ...step, x: step.x + 86, z: step.z + 52 }, -2, 'cheer']]; for (const [id, q, yaw, clip] of more) { s.folk[id].put(q, yaw).act(clip); s.folk[id].view!.hidden = false; s.folk[id].face = yaw; }
         s.memo.go = 0; s.memo.wait = 0;
       },
@@ -96,13 +101,28 @@ export const ch8 = chapter({
         const f = s.folk['orange-turban-elder'], me = s.p.player.pos, d = distXZ(f.pos, me); if (s.t % 16 === 4 && d > 74) f.go({ ...me }, Math.min(3.4, 1.6 + d / 160)); else if (d < 58 && f.busy) f.halt();
         const talk: [number, string, string][] = [[0.3, 'ਬਾਪੂ ਜੀ ਕਹਿੰਦੇ ਸਨ, ਪਾਣੀ ਨੂੰ ਰਾਹ ਵਿਖਾ, ਧੱਕਾ ਨਾ ਦੇ।', '“Show water the way, my father used to say. Never push it.”'], [0.62, 'ਤੂੰ ਵੀ ਚਿੜੀ ਖੁਰਚੀਂ ਕਿਤੇ। ਕਿਸੇ ਲਈ।', '“You should scratch a sparrow somewhere, too. For somebody.”']]; const u = 1 - distXZ(me, step) / 7000, i = s.memo.go; if (i < talk.length && u > talk[i][0] && d < 200) { s.memo.go++; s.note(talk[i][2]); }
         if (!s.memo.end && s.near(step, 130) && (d < 150 || s.memo.wait++ > 60)) { s.memo.end = 1; f.halt(); f.put({ ...step, x: step.x + 34, z: step.z - 34 }, -1.2); s.p.player.teleport({ ...step, x: step.x + 62, z: step.z + 4 }, -1.57); s.p.camera.setShot({ x: step.x + 210, y: 86, z: step.z + 150 }, { ...step, y: 34 }, 42, 0.12); s.say([
-          say(W.deepo, 'ਆ ਗਏ ਦੋਵੇਂ।', 'There you are. Both of you.', 'glad'), tell('ਪਾਪਾ ਜੇਬ ਚੋਂ ਪਿੱਤਲ ਦਾ ਢੱਕਣ ਕੱਢਦੇ ਨੇ। ਘਸਿਆ ਹੋਇਆ, ਨਿੱਘਾ।', 'Papa takes a small brass cap out of his pocket. It is worn smooth, and warm.'), papa('ਅੱਧਾ ਮੇਰੇ ਕੋਲ ਸੀ।', 'I have had half of it all this time.', 'shy'), say(W.deepo, 'ਮੈਨੂੰ ਪਤਾ ਏ। ਮੈਂ ਆਪ ਦਿੱਤਾ ਸੀ।', 'I know. I gave it to you.', 'glad'),
-          tell('ਢੱਕਣ ਚੂੜੀ ਤੇ ਬਹਿ ਜਾਂਦਾ ਏ, ਜਿਵੇਂ ਕੱਲ੍ਹ ਖੋਲ੍ਹਿਆ ਹੋਵੇ। ਲਾਟ ਸਿੱਧੀ ਹੋ ਜਾਂਦੀ ਏ।', 'It screws on as if it had been taken off yesterday. The flame stops shaking and stands up straight.', { do: () => { s.p.sfx('secret'); s.p.fx('sparkle', { ...step, y: 30 }, { scale: 2 }); } }),
+          say(W.deepo, 'ਆ ਗਏ ਦੋਵੇਂ।', 'There you are. Both of you.', 'glad'), tell('ਪਾਪਾ ਜੇਬ ਚੋਂ ਪਿੱਤਲ ਦਾ ਢੱਕਣ ਕੱਢਦੇ ਨੇ। ਘਸਿਆ ਹੋਇਆ, ਨਿੱਘਾ।', 'Papa takes a small brass cap out of his pocket. It is worn smooth, and warm.', { focus: 'cap', do: () => { f.view!.ch.cap=1; } }), papa('ਅੱਧਾ ਮੇਰੇ ਕੋਲ ਸੀ।', 'I have had half of it all this time.', 'shy', { focus:'together' }), say(W.deepo, 'ਮੈਨੂੰ ਪਤਾ ਏ। ਮੈਂ ਆਪ ਦਿੱਤਾ ਸੀ।', 'I know. I gave it to you.', 'glad', { focus:'together' }),
+          tell('ਢੱਕਣ ਚੂੜੀ ਤੇ ਬਹਿ ਜਾਂਦਾ ਏ, ਜਿਵੇਂ ਕੱਲ੍ਹ ਖੋਲ੍ਹਿਆ ਹੋਵੇ। ਲਾਟ ਸਿੱਧੀ ਹੋ ਜਾਂਦੀ ਏ।', 'It screws on as if it had been taken off yesterday. The flame stops shaking and stands up straight.', { insert: LEDGE, do: () => { // Match cut. The son sets down the only lantern, and
+            // the cap that was in Papa's palm now fits the neck.
+            f.view!.ch.cap=0;
+            const tag=s.p.player.view!.tag;
+            if(tag) delete tag.handR;
+            const lamp=s.props.lamp.view!;
+            lamp.hidden=false;
+            lamp.ch.steady=1;
+            s.p.sfx('secret'); s.p.fx('sparkle', { ...LEDGE, y: LEDGE.y+14 }, { scale: .65 }); } }),
           ...(s.chose('mela') === 'helped' ? [say(BITTU, 'ਹੁਣ ਕੋਈ ਰੋਵੇ ਨਾ। ਮੈਂ ਪਹਿਲਾਂ ਈ ਰੋ ਚੁੱਕਾ ਹਾਂ।', 'Nobody cry now. I have done it for everyone.', 'glad')] : [say(W.banto, 'ਅੰਦਰ ਚੱਲੋ, ਸਾਗ ਠੰਢਾ ਹੁੰਦਾ ਪਿਆ ਏ।', 'Come inside. The saag is getting cold.', 'glad')]), papa('ਪੁੱਤ। …ਇਹ ਦੀਪੋ ਏ। ਬੂਹਾ ਇਹਨੇ ਫੜਿਆ ਸੀ।', 'Son. …This is Deepo. She held the gate.', 'glad')], undefined, () => { s.remember('lamp'); s.mode = new Close(epilogue(s), () => { s.mark('told'); s.p.camera.clearShot(); s.next(); }); }); }
       }, done: () => false },
   ],
 });
-export const last8: Record<string, SceneBuild> = { 'k-last': village('k-last', 'Karwal, night', 'now', 'last', (q) => (q.papa?.beat ? { model: 'son', pace: 60 } : { model: 'orange-turban-elder', pace: 48 }), (k: Karwal) => { const b = k.b; charpai(b, COT.x, COT.z, 0.2, COT.y, false); b.light(step.x + 14, 40, step.z + 8, '#ffb562', 1.7, 420, 0.1); for (const [x, z] of [[-60, -44], [60, -44], [60, 44], [-60, 44]]) b.box(COT.x + x, COT.y - 2, COT.z + z, 9, 7, 18, { mat: 'brick', tint: '#a8674b', bevel: 0.6, solid: false }); for (const q of [EAST, WEST]) b.light(q.x, 50, q.z, '#ffcf92', 0.8, 240); }, (s, { k, person }) => {
+export const last8: Record<string, SceneBuild> = { 'k-last': village('k-last', 'Karwal, night', 'now', 'last', (q) => (q.papa?.beat ? { model: 'son', pace: 60 } : { model: 'orange-turban-elder', pace: 48 }), (k: Karwal) => { const b = k.b; charpai(b,COT.x,COT.z,Math.PI*.6,COT.y,false);
+  b.at(COT.x,COT.y,COT.z,Math.PI*.6,()=>{
+    for (const s of [-1,1]) for(let k=-8;k<=8;k++)
+      b.box(k*3.3,13.4,s*15,1.7,3.6,4.8,{mat:'cloth',tint:k%4?'#d2b992':'#aa5540',solid:false,bevel:.25});
+    // Cool spill picks out the twisted jute. The field has no beacon.
+    b.light(10,72,26,'#acbff8',.53,145);
+  }); b.light(step.x + 33, 51, step.z - 11, '#ffb562', .66, 365, .045); for (const [x, z] of [[-60, -44], [60, -44], [60, 44], [-60, 44]]) b.box(COT.x + x, COT.y - 2, COT.z + z, 9, 7, 18, { mat: 'brick', tint: '#a8674b', bevel: 0.6, solid: false }); for (const q of [EAST, WEST]) b.light(q.x, 50, q.z, '#ffcf92', 0.8, 240); }, (s, { k, person }) => {
   person(W.papa, SEAT).view!.hidden = true; person(W.deepo, step, 1.57); person(W.mithi, at(-101, 27.4)); for (const w of [BITTU, W.banto, W.preet]) person(w, step).view!.hidden = true;
-  s.prop('fire', new Thing('bonfire', at(-36, -127))); s.prop('lamp', new Thing('ledge-lamp', { ...step, x: step.x - 34, y: 16, z: step.z + 54 })).view!.hidden = true; s.prop('mark', scratched(k.plots, ...SCRATCH, s.chose('mark') === 'low' ? 44 : 62)); s.prop('mark2', scratched(k.plots, ...SCRATCH, 20, { scale: 0.7, tag: { lamp: '1' } })); s.prop('mark3', scratched(k.plots, -105.7, 24.4, 40, { tag: { lit: '1' } }));
+  s.prop('brick',new Thing('sparrow-mark',SCRATCHED_BRICK,Math.PI/2,{scale:.715}));
+  s.prop('fire', new Thing('bonfire', at(-36, -127))); s.prop('lamp', new Thing('ledge-lamp', LEDGE)).view!.hidden = true; s.prop('mark', scratched(k.plots, ...SCRATCH, s.chose('mark') === 'low' ? 44 : 62)); s.prop('mark2', scratched(k.plots, ...SCRATCH, 20, { scale: 0.7, tag: { lamp: '1' } })); s.prop('mark3', scratched(k.plots, -105.7, 24.4, 40, { tag: { lit: '1' } }));
 }, ['son', 'orange-turban-elder']) };

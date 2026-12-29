@@ -8,23 +8,46 @@ import { streamGeometry, streamMaterial } from './stream';
 
 interface MatDef { tex?: string; color?: string; metal?: number; rough?: number; glow?: string; glowK?: number; normal?: number; env?: number; opacity?: number; side?: THREE.Side; relief?: string; lit?: string }
 const MATS: Record<Mat, MatDef> = {
+  // Warm diffuse return under the last direct highlight. The scale of
+  // the hammered metal in the village gates would swallow the fine ribs.
+  siblings: { tex:'siblings', relief:'', lit:'siblings', glowK:.36, rough:.72 },
+  chimney: { color:'#ffe6ac',rough:.15,metal:.19,env:1.4,opacity:.22 },
+  pewter: { metal:.33, rough:.32, env:1.21 },
+  brass: { metal:.37, rough:.34, env:1.16, glow:'#f6ab42', glowK:.22 },
   front: { tex: 'front', relief: '', lit: 'front-l', rough: 0.72, glowK: 1.15 }, brickpale: { tex: 'brick-pale', relief: 'brick-n' }, plaster: { tex: 'plaster' }, timber: { tex: 'timber' }, planks: { tex: 'planks' }, stone: { tex: 'stone', color: '#efe8dc' }, brick: { tex: 'brick' }, cobble: { tex: 'cobble', color: '#f3e9d8' }, roof: { tex: 'roof' }, thatch: { tex: 'thatch' }, metal: { tex: 'metal', metal: 0.8, rough: 0.55 }, gold: { tex: 'gold', metal: 0.9, rough: 0.6, env: 1.5 }, cloth: { tex: 'cloth', side: THREE.DoubleSide }, glass: { color: '#bcd6de', rough: 0.12, metal: 0.1, opacity: 0.34, env: 2 }, glow: { color: '#ffdf9e', glow: '#ffc46b', glowK: 1.5 }, paint: { tex: 'paint', rough: 0.6 }, crystal: { color: '#8fe4ff', glow: '#39b6ff', glowK: 0.8, rough: 0.15 }, moss: { tex: 'moss' }, dark: { color: '#0d0c0e', rough: 1, env: 0 }, leaf: { tex: 'moss' }, bark: { tex: 'bark' }, tile: { tex: 'tile', color: '#f6efe2' }, ember: { tex: 'ember', glow: '#ff8a2a', glowK: 2.2 }, photo: { tex: 'photo', rough: 0.4 }, rock: { tex: 'rock' }, dirt: { tex: 'dirt' },
 };
 /** One material per slot, shared by scenes and by puzzle pieces. */
 export class MaterialLib {
   private m = new Map<string, THREE.MeshStandardMaterial>(); constructor(private a: Assets) {}
   get(k: Mat): THREE.MeshStandardMaterial {
-    let m = this.m.get(k); if (m) return m; const d = MATS[k]; m = new THREE.MeshStandardMaterial({ color: d.color ?? '#ffffff', metalness: d.metal ?? 0, roughness: d.rough ?? 0.88, vertexColors: true, envMapIntensity: d.env ?? 0.8, side: d.side ?? THREE.FrontSide }); if (d.tex) {
+    let m = this.m.get(k); if (m) return m; const d = MATS[k]; m = new THREE.MeshStandardMaterial({ color: d.color ?? '#ffffff', metalness: d.metal ?? 0, roughness: d.rough ?? 0.88, vertexColors: true, envMapIntensity: d.env ?? 0.8, side: d.side ?? THREE.FrontSide });
+    m.userData.surface = d.tex ?? k;
+    if (d.tex) {
       // The paint and cutaway passes must recognize this surface even before its WebP arrives.
-      m.userData.surface = d.tex;
       m.map = this.a.texture(d.tex); if (k !== 'photo' && d.relief !== '') m.normalMap = this.a.texture(d.relief ?? d.tex + '-n', { srgb: false }); } if (d.lit) { m.emissive = new THREE.Color('#ffffff'); m.emissiveMap = this.a.texture(d.lit); m.emissiveIntensity = d.glowK!; } if (d.glow) { m.emissive = new THREE.Color(d.glow); m.emissiveIntensity = d.glowK!; if (k === 'ember') m.emissiveMap = m.map; } if (d.opacity) { m.transparent = true; m.opacity = d.opacity; m.depthWrite = false; }
-    patch(m, { key: k === 'glow' ? 'glow' : 'std' + !!d.tex, rim: 0.05, emissive: k === 'glow' ? 'totalEmissiveRadiance *= vColor.rgb;' : k === 'ember' ? 'totalEmissiveRadiance *= vColor.rgb * (.75 + .45 * vn3(vec3(vWPos.xz * .06, vWPos.y * .05 - uTime * 1.6)));' : undefined }); this.m.set(k, m); return m;
+    if(k==='brass') {
+      patch(m,{key:k,rim:.17,emissive:`
+        vec3 Vbr=normalize(vViewPosition);
+        vec3 reflected=reflect(-Vbr,normal);
+        float equator=dot(reflected,mat3(viewMatrix)*vec3(0.,1.,0.));
+        float horizon=1.-smoothstep(.04,.28,abs(equator-.13));
+        float speck=vn3(vWPos*3.7);
+        totalEmissiveRadiance=vColor.rgb*(totalEmissiveRadiance+vec3(.52,.32,.19)*
+          (.24+.64*horizon+.16*smoothstep(.25,.79,equator)+.065*speck));
+      `});
+    } else if(k==='chimney') {
+      patch(m,{key:k,rim:.08,emissive:`
+        float lip=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);
+        totalEmissiveRadiance+=vColor.rgb*vec3(1.35,.64,.18)*(.37+1.8*lip);
+        diffuseColor.a+=lip*.35;
+      `});
+    } else patch(m, { key: k === 'glow' ? k : 'std' + !!d.tex, rim: .05, emissive: k === 'glow' ? 'totalEmissiveRadiance *= vColor.rgb;' : k === 'ember' ? 'totalEmissiveRadiance *= vColor.rgb * (.75 + .45 * vn3(vec3(vWPos.xz * .06, vWPos.y * .05 - uTime * 1.6)));' : undefined }); this.m.set(k, m); return m;
   }
 }
 /** The builder's plain lists are packed once and handed back to the scene packed, so a scene is never held twice, and a change of quality reuses them. */
 export function batchGeometry(b: Batch): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry(), pack = (k: 'pos' | 'nrm' | 'uv' | 'col', n: number) => { const a = (Array.isArray(b[k]) ? (b[k] = new Float32Array(b[k]) as never) : b[k]) as unknown as Float32Array; return new THREE.BufferAttribute(a, n); }; g.setAttribute('position', pack('pos', 3)); g.setAttribute('normal', pack('nrm', 3)); g.setAttribute('uv', pack('uv', 2)); g.setAttribute('color', pack('col', 3)); if (Array.isArray(b.idx)) b.idx = (b.pos.length / 3 > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx)) as never; g.setIndex(new THREE.BufferAttribute(b.idx as unknown as Uint16Array, 1)); g.computeBoundingSphere(); return g; }
-export function batchMeshes(list: Batch[], lib: MaterialLib): THREE.Mesh[] { return list.map((b) => { const m = new THREE.Mesh(batchGeometry(b), lib.get(b.mat)); const lit = b.mat !== 'glow' && b.mat !== 'glass' && b.mat !== 'ember'; m.castShadow = lit; m.receiveShadow = lit; if (b.mat === 'glass') m.renderOrder = 5; return m; }); }
+export function batchMeshes(list: Batch[], lib: MaterialLib): THREE.Mesh[] { return list.map((b) => { const m = new THREE.Mesh(batchGeometry(b), lib.get(b.mat)); const lit = b.mat !== 'glow' && b.mat !== 'glass' && b.mat !== 'chimney' && b.mat !== 'ember'; m.castShadow = lit; m.receiveShadow = lit; if (b.mat === 'glass' || b.mat === 'chimney') m.renderOrder = 5; return m; }); }
 
 function terrainMaterial(a: Assets) {
   const t = (n: string, s = true) => ({ value: a.texture(n, { srgb: s }) }), m = new THREE.MeshStandardMaterial({ roughness: 0.95, envMapIntensity: 0.5, normalMap: a.texture('grass-n', { srgb: false }) });
@@ -69,11 +92,27 @@ const FLOWERS = ['#fff4e2', '#ffd45e', '#ff9db4', '#b9a5ff', '#ff8f5e', '#a7d8ff
 /** Static world for one scene. */
 export class WorldMesh {
   readonly group = new THREE.Group(); private own: THREE.BufferGeometry[] = []; private mats: THREE.Material[] = []; private disposed = false; readonly ready: Promise<void>; triangles = 0;
+  private neighbourhoods: {mesh:THREE.Mesh; bounds:THREE.Box3; radius:number}[] = [];
+  private photo = false;
+  private campaign = false;
   constructor(s: SceneData, a: Assets, lib: MaterialLib, kit: FoliageKit, q: { far: number; trees: number }) {
-    for (const m of batchMeshes(s.batches, lib)) { this.group.add(m); this.own.push(m.geometry); } if (s.terrain) { const mt = terrainMaterial(a), g = terrainMesh(s.terrain, mt); this.mats.push(mt); this.group.add(g); g.children.forEach((c) => this.own.push((c as THREE.Mesh).geometry)); }
+    this.campaign = s.id.startsWith('k-');
+    for (const m of batchMeshes(s.batches, lib)) {
+      this.group.add(m);
+      this.own.push(m.geometry);
+      // A city block can have twenty materials, even when it is miles out
+      // of view. Keep its skyline through the haze and drop distant trim.
+      if (this.campaign && !s.indoor) {
+        m.geometry.computeBoundingBox();
+        const bounds=m.geometry.boundingBox!;
+        const detail=bounds.max.y<225 && s.id==='k-cab';
+        const radius=detail ? 3250 : Math.max(3050,s.env.fog.far*1.19);
+        this.neighbourhoods.push({mesh:m,bounds,radius});
+      }
+    } if (s.terrain) { const mt = terrainMaterial(a), g = terrainMesh(s.terrain, mt); this.mats.push(mt); this.group.add(g); g.children.forEach((c) => this.own.push((c as THREE.Mesh).geometry)); }
     const dusk = s.env.sky === 'dusk', gold = s.env.sky === 'gold'; for (const w of s.water) { const m = waterMesh(s, w, dusk ? { hor: '#c98a8f', deep: '#1c2a58', shallow: '#4a6a94' } : gold ? { hor: '#dfe3d2', deep: '#1f5f77', shallow: '#5fae9f' } : { hor: '#cfe6ef', deep: '#1c6a94', shallow: '#59c3bd' }); this.group.add(m); this.own.push(m.geometry); this.mats.push(m.material as THREE.Material); } for (const w of s.streams ?? []) { const g = streamGeometry(w.pts, w.half), k = streamMaterial({ ...(dusk ? { shallow: '#5d5a76', deep: '#2b2f4e', sky: '#8f8bb4' } : gold ? { shallow: '#9a8c68', deep: '#5d6650', sky: '#efe3c6' } : { shallow: '#8f9478', deep: '#4f6a62', sky: '#dfe8e4' }), speed: w.speed ?? 30, half: w.half }), m = new THREE.Mesh(g, k); m.renderOrder = 2; this.group.add(m); this.own.push(g); this.mats.push(k); } if (s.far?.kind === 'mountains') { const m = farMountains(s); this.group.add(m); this.own.push(m.geometry); this.mats.push(m.material as THREE.Material); }
     const jobs: Promise<unknown>[] = []; for (const [id, list] of s.instances) { if (FOLIAGE.has(id)) for (const part of kit.get(id)) this.spread(part.g, part.m, list, { shadow: part.shadow, depth: part.depth, tint: part.tint, flower: id === 'flower', far: id.startsWith('tree') ? q.trees : q.far }); else jobs.push(a.model('prop/' + id).then((m) => { if (this.disposed) return; m.scene.updateMatrixWorld(true); m.scene.traverse((o) => { const x = o as THREE.Mesh; if (!x.isMesh) return; const mat = patch((x.material as THREE.MeshStandardMaterial).clone(), { key: 'prop' }); if (id === 'lantern') { mat.emissive = new THREE.Color('#ffb861'); mat.emissiveMap = mat.map; mat.emissiveIntensity = 1.4; } this.mats.push(mat); this.spread(x.geometry, mat, list, { shadow: true, base: x.matrixWorld, unit: 36, far: 1e9 }); }); })); }
-    for (const { make, list, far, shadow, near } of s.repeats?.values() ?? []) { const b = new SceneBuilder(1); make(b); for (const p of batchMeshes(b.build('repeat', '', null as never, false).batches, lib)) { this.own.push(p.geometry); if (near) this.scatter(p.geometry, p.material as THREE.Material, list, far, shadow); else this.spread(p.geometry, p.material as THREE.Material, list, { shadow, far, cell: 2600 }); } }
+    for (const [key, { make, list, far, shadow, near }] of s.repeats ?? []) { const b = new SceneBuilder(1); make(b); for (const p of batchMeshes(b.build('repeat', '', null as never, false).batches, lib)) { this.own.push(p.geometry); if (near) this.scatter(p.geometry, p.material as THREE.Material, list, far, shadow, key); else this.spread(p.geometry, p.material as THREE.Material, list, { shadow, far, cell: 2600 }); } }
     this.ready = Promise.all(jobs).then(() => {});
   }
   private cull: { m: THREE.InstancedMesh; far: number }[] = [];
@@ -82,13 +121,41 @@ export class WorldMesh {
     const cells = new Map<string, Instance[]>(), C = o.cell ?? 1000; for (const i of list) { const k = `${Math.floor(i.x / C)},${Math.floor(i.z / C)}`; let l = cells.get(k); if (!l) cells.set(k, (l = [])); l.push(i); } const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), c = new THREE.Color(), u = o.unit ?? 1;
     for (const l of cells.values()) { const x = new THREE.InstancedMesh(g, m, l.length); l.forEach((i, k) => { M.compose(P.set(i.x, i.y, i.z), Q.setFromEuler(E.set(i.tilt ?? 0, i.yaw, 0, 'YXZ')), S.set(i.s * u, (i.sy ?? i.s) * u, i.s * u)); if (o.base) M.multiply(o.base); x.setMatrixAt(k, M); if (o.flower) x.setColorAt(k, FLOWERS[Math.floor((i.tint ?? 0) * 11) % 6]); else if (o.tint) x.setColorAt(k, c.copy(o.tint[0]).lerp(o.tint[1], i.tint ?? 0.5)); }); x.castShadow = o.shadow; x.receiveShadow = true; if (o.depth) x.customDepthMaterial = o.depth; x.computeBoundingSphere(); this.group.add(x); if (o.far < 1e8) this.cull.push({ m: x, far: o.far }); }
   }
-  private loose: { m: THREE.InstancedMesh; at: THREE.Matrix4[]; far: number }[] = []; private stood = new THREE.Vector3(1e9, 0, 0);
+  private loose: { m: THREE.InstancedMesh; at: THREE.Matrix4[]; far: number; key:string; radius:number }[] = []; private stood = new THREE.Vector3(1e9, 0, 0);
   /** One draw for each kind however widely its copies lie, holding only those near enough to matter. */
-  private scatter(g: THREE.BufferGeometry, m: THREE.Material, list: Instance[], far: number, shadow: boolean) {
-    const x = new THREE.InstancedMesh(g, m, list.length), Y = new THREE.Vector3(0, 1, 0), at = list.map((i) => new THREE.Matrix4().compose(new THREE.Vector3(i.x, i.y, i.z), new THREE.Quaternion().setFromAxisAngle(Y, i.yaw), new THREE.Vector3(i.s, i.s, i.s))); at.forEach((q, k) => x.setMatrixAt(k, q)); x.castShadow = shadow; x.receiveShadow = true; x.frustumCulled = false; this.group.add(x); this.loose.push({ m: x, at, far });
+  private scatter(g: THREE.BufferGeometry, m: THREE.Material, list: Instance[], far: number, shadow: boolean, key:string) {
+    const x = new THREE.InstancedMesh(g, m, list.length), Y = new THREE.Vector3(0, 1, 0), at = list.map((i) => new THREE.Matrix4().compose(new THREE.Vector3(i.x, i.y, i.z), new THREE.Quaternion().setFromAxisAngle(Y, i.yaw), new THREE.Vector3(i.s, i.s, i.s))); at.forEach((q, k) => x.setMatrixAt(k, q)); x.castShadow = shadow; x.receiveShadow = true; x.frustumCulled = false; this.group.add(x); g.computeBoundingSphere(); this.loose.push({ m: x, at, far, key, radius:g.boundingSphere!.radius+g.boundingSphere!.center.length() });
   }
-  update(eye: THREE.Vector3) {
-    if (this.loose.length && eye.distanceToSquared(this.stood) > 3600) { this.stood.copy(eye); for (const { m, at, far } of this.loose) { let n = 0; for (const q of at) { const e = q.elements, dx = e[12]! - eye.x, dz = e[14]! - eye.z; if (dx * dx + dz * dz < far * far) m.setMatrixAt(n++, q); } m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; } }
+  private forward = new THREE.Vector3();
+  private ball = new THREE.Sphere();
+  update(eye: THREE.Vector3, frustum?:THREE.Frustum, facing?:THREE.Vector3, photo=false) {
+    for(const {mesh,bounds,radius} of this.neighbourhoods) {
+      mesh.visible=bounds.distanceToPoint(eye)<radius && (!frustum || bounds.distanceToPoint(eye)<1150 || frustum.intersectsBox(bounds));
+    }
+    const moved=eye.distanceToSquared(this.stood)>3600;
+    const turned=this.campaign && facing && this.forward.dot(facing)<.996;
+    if (this.loose.length && (moved || turned || photo!==this.photo)) {
+      this.photo=photo;
+      this.stood.copy(eye);
+      if(facing)this.forward.copy(facing);
+      for(const {m,at,far,key,radius} of this.loose) {
+        let n=0;
+        for(const q of at) {
+          const e=q.elements,dx=e[12]!-eye.x,dz=e[14]!-eye.z,d=dx*dx+dz*dz;
+          if(d>=far*far) continue;
+          // An ox at the photograph's edge can conceal the entire roof.
+          // Only mask the foreground animal while the print is held up.
+          if(photo && key.startsWith('buffalo') && d < 250*250) continue;
+          if(this.campaign && frustum && (!m.castShadow || d>1100*1100)) {
+            this.ball.center.setFromMatrixPosition(q);
+            this.ball.radius=radius*q.getMaxScaleOnAxis()+90+Math.sqrt(d)*.13;
+            if(!frustum.intersectsSphere(this.ball))continue;
+          }
+          m.setMatrixAt(n++,q);
+        }
+        m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;
+      }
+    }
     for (const { m, far } of this.cull) { const s = m.boundingSphere!; m.visible = s.center.distanceTo(eye) - s.radius < far; } }
   dispose() { this.disposed = true; for (const g of this.own) g.dispose(); for (const m of this.mats) m.dispose(); this.group.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose(); }); }
 }

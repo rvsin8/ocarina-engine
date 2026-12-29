@@ -98,8 +98,8 @@
     --reach: clamp(44px, 5.5dvh, 64px);
     --start: clamp(52px, 7.4dvh, 86px);
     --edge: max(.75rem, 4vw);
-    grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(8rem,1fr) auto;
-    padding-block: max(3.8dvh, env(safe-area-inset-top)) max(2.5dvh, env(safe-area-inset-bottom));
+    grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(6rem,1fr) auto auto;
+    padding-block: max(3.8dvh, env(safe-area-inset-top)) max(1.6dvh, env(safe-area-inset-bottom));
     --gap: clamp(1rem, 2.8dvh, 3rem);
   }
   .front > header { grid-area: 1 / 1; }
@@ -107,7 +107,7 @@
   .front nav { --nav-text: clamp(1.05rem, 2.15dvh, 1.52rem); }
   .front nav .journey-start { width: min(62vw, 30dvh); }
   .front:not([data-screen=title]) .karwal { inset: 0; opacity: .24; }
-  .front .fiction { display: none; }
+  .front .fiction { font-size: clamp(.75rem, 1.5dvh, 1rem); margin-top: .9dvh; }
 }
 @media (orientation: landscape) and (max-height: 590px) {
   .front[data-screen=title] {
@@ -122,11 +122,22 @@
   .kindling { height: calc(var(--start) + 3 * var(--reach) + .26rem); }
 }
 @media (orientation: landscape) and (max-height: 495px) {
-  .front .fiction { display: none; }
+  /* A small caption beneath the plate leaves the menu its full height. */
+  .front[data-screen=title] .karwal { margin-bottom: 1.6rem; }
+  .front .fiction { grid-area: 1 / 2 / -1 / 3; font-size: .75rem; line-height: 1.25; }
+}
+@media (orientation: landscape) and (max-width: 550px) {
+  .front[data-screen=title] .karwal { margin-bottom: 2.35rem; }
 }
 @media (orientation: landscape) and (max-height: 356px) {
   .front[data-screen=title] { --gap: .75rem; --type: 14.7dvh; --start: 46px; }
 }
 @media (orientation: portrait) and (max-height: 680px) {
-  .front[data-screen=title] { --gap: 1rem; --start: 50px; --type: 9.5dvh; padding-block: max(.8rem, env(safe-area-inset-top)) max(.8rem, env(safe-area-inset-bottom)); }
+  .front[data-screen=title] { --gap: 1rem; --start: 50px; --type: 9.5dvh; padding-block: max(.8rem, env(safe-area-inset-top)) max(.5rem, env(safe-area-inset-bottom)); }
+}
+
+@media (orientation: portrait) and (max-height: 540px) {
+  .front[data-screen=title] { --gap: .625rem; --start: 46px; }
+  .front nav .journey-start { margin-bottom: .25rem; }
+  .kindling { height: calc(var(--start) + 3 * var(--reach) + .25rem); }
 }
