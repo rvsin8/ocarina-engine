@@ -81,7 +81,7 @@
 .touch:has(~ .none) { display: none; }
 
 @media (max-width: 760px) { .aerogramme { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: 96vh; } .aerogramme aside { max-height: 46vh; padding: 1rem; } .aerogramme .numeral { display: none; } .aerogramme nav { grid-template-columns: 1fr 1fr; } .album { grid-template-columns: 1fr 1fr; gap: .8rem; } .spoken img { width: 74px; height: 74px; border-width: 3px; border-bottom-width: 10px; } .spoken { gap: .9rem; padding: 5rem 1rem max(1.4rem, env(safe-area-inset-bottom)); } .spoken .pa { font-size: 1.36em; } .chapter { flex-direction: column; justify-content: center; align-items: flex-start; } .day { width: 170px; font-size: .92em; } .day svg { width: 170px; height: 63px; } .purpose { max-width: 19ch; font-size: .96em; } .front nav .line { margin-left: -8px; } .story[data-touch=true] .meter { top: 6.4rem; width: 164px; } .story[data-touch=true] .bearing { top: 14.6rem; left: 1.4rem; translate: 0 0; } .story:not([data-touch=true]) .purpose { max-width: 40vw; } .story:not([data-touch=true]) .bearing { left: auto; right: 1.2rem; translate: 0 0; } .finder { inset: 14vh 6vw 30vh; } }
-.story[data-touch=true] .spoken { z-index: 6; } .story[data-touch=true] .day { top: 4.4rem; } .story[data-touch=true] .pulse, .story[data-touch=true] .carry { bottom: calc(clamp(116px, 25vmin, 160px) + 34px); } .story[data-touch=true] .bout, .story[data-touch=true] .score { bottom: calc(clamp(116px, 25vmin, 160px) + 22px); }
+.story[data-touch=true] .day { top: 4.4rem; } .story[data-touch=true] .pulse, .story[data-touch=true] .carry { bottom: calc(clamp(116px, 25vmin, 160px) + 34px); } .story[data-touch=true] .bout, .story[data-touch=true] .score { bottom: calc(clamp(116px, 25vmin, 160px) + 22px); }
 @media (max-height: 480px) { .story { font-size: .92rem; } .front h1 [lang=pa] { font-size: 5rem; } .front nav { margin: .4rem 0; grid-auto-flow: column; gap: 1.2rem; } .front .fiction { display: none; } .hold svg { width: 96px; height: 96px; } .bout .call { min-height: 2em; margin-top: 1.2rem; } .aerogramme { height: 98vh; } .aerogramme .numeral { display: none; } .aerogramme aside { padding: .9rem 1rem; } .aerogramme h2 { font-size: 1.25rem; } .aerogramme aside > p:not(.numeral) { display: none; } .aerogramme nav .line { font-size: 1.02rem; min-height: 40px; } }
 @media (prefers-reduced-motion: reduce) { .kept, .notes p, .closing { animation: none; } .line .scratch, .chapter { transition: none; } }
 html[data-calm=true] .kept, html[data-calm=true] .notes p, html[data-calm=true] .closing { animation: none; }
@@ -89,3 +89,42 @@ html[data-calm=true] .kept, html[data-calm=true] .notes p, html[data-calm=true] 
 .rights { font-size: .82rem; line-height: 1.5; opacity: .82; max-width: 34rem; margin: 1rem 0 0; } .rights a { color: inherit; text-underline-offset: .18em; }
 
 .teach { position: absolute; left: 50%; bottom: 21vh; translate: -50% 0; margin: 0; width: max-content; max-width: 84vw; display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; align-items: center; font-size: 1.12em; font-weight: 560; animation: settle .5s both; } .story[data-touch=true] .teach { bottom: auto; top: 27vh; }
+
+/* The transparent look pad must sit below the dialogue, including the whole
+   story stacking context. Keep the top strip clear for the Menu button. */
+.touch[data-dialogue=true] { z-index: 3; }
+.touch[data-dialogue=true] .stick { visibility: hidden; }
+.story[data-touch=true] .talk-line,
+.app:has(.touch) .talk {
+  max-height: calc(100% - max(10px, env(safe-area-inset-top)) - 54px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+}
+.story[data-touch=true] .talk-line:has(ul) {
+  padding-top: 1.2em;
+  padding-bottom: max(1em, env(safe-area-inset-bottom));
+  background: linear-gradient(#101220dd, #101220f5);
+}
+.story[data-touch=true] .talk-line li button, .talk li button, .front .tear { min-height: 44px; }
+.talk li button { display: block; width: 100%; background: none; text-align: left; border: 0; padding: .2em; }
+.app:has(.touch) .talk { bottom: 0; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+.front { overflow-y: auto; padding-inline: max(clamp(1.3rem, 7vw, 7rem), env(safe-area-inset-left)) max(clamp(1.3rem, 7vw, 7rem), env(safe-area-inset-right)); }
+.front header [role=alert] { max-width: 38ch; margin-top: .5rem; color: #ffe6a3; }
+@media (max-height: 480px) and (orientation: landscape) {
+  .front:not([data-screen=title]) { display: flex; align-items: center; gap: 1.5rem; padding-block: .6rem; }
+  .front:not([data-screen=title]) header { flex: 0 0 30%; align-self: center; }
+  .front .letter-sheet { min-width: 0; max-height: calc(100% - 1rem); margin: 0; padding: .8rem; }
+  .front nav { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
+  .front nav .line { margin-left: 0; }
+  .front nav .line .scratch { display: none; }
+  .aerogramme { width: calc(100% - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right))); height: calc(100% - env(safe-area-inset-bottom) - 12px); }
+  .aerogramme nav .line { min-height: 44px; }
+}
+@media (max-width: 480px) {
+  .letter-sheet { padding: 1rem .75rem; }
+  .journeys .line .scratch { display: none; }
+  .journeys .line, .aerogramme nav .line { min-width: 0; font-size: 1.05rem; }
+  .story[data-touch=true] .talk-line:has(ul) img { display: none; }
+}

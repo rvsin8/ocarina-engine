@@ -64,7 +64,7 @@ export class Game implements Play {
   flag(n: string) { return this.temp.has(n) || (this.save.flags[this.sceneId]?.includes(n) ?? false); }
   setFlag(n: string, on = true) { const l = (this.save.flags[this.sceneId] ??= []); const i = l.indexOf(n); if (on && i < 0) l.push(n); if (!on && i >= 0) l.splice(i, 1); }
   /** Record progress now; position is stored as the last scene entrance, as in the reference. */
-  saveQuiet() { this.save.health = this.player.health; this.store?.write(this.slot, this.save); }
+  saveQuiet() { this.save.health = this.player.health; return this.store?.write(this.slot, this.save) ?? false; }
   saveGame(): boolean { this.save.health = this.player.health; const ok = this.store?.write(this.slot, this.save) ?? false; if (ok) this.events.push({ t: 'saved' }); return ok; }
 
   // ---------------------------------------------------------------- output

@@ -13,15 +13,24 @@ const where = (s: SaveData) => { const p = s.papa; if (!p) return ['The tale of 
 export const Scratch = () => <svg className="scratch" viewBox="0 0 34 24" width="34" height="24" aria-hidden="true"><path d="M3 14C9 20 19 20 24 13C26 9 24 6 21 7C18 8 16 12 9 13C6 13.500 4 12 1 11M24.500 9.500L29 10M11 15C15 18 18 16 20 14.500M14 19L13.500 23M18 18.500L18.500 22.500" fill="none" stroke="currentColor" strokeWidth="1.700" strokeLinecap="round" /></svg>;
 
 export function Front({ session }: { session: Session }) {
-  const screen = useUI((s) => s.screen), set = useUI((s) => s.set), slots = useMemo(() => session.slots(), [session, screen]), [prefs, setPrefs] = useState(false), used = slots.map((s, i) => ({ s, i })).filter((x) => x.s), last = [...used].sort((a, b) => b.s!.ticks - a.s!.ticks)[0];
+  const screen = useUI((s) => s.screen), set = useUI((s) => s.set), [prefs, setPrefs] = useState(false);
+  const [revision, refresh] = useState(0), [error, setError] = useState('');
+  const slots = useMemo(() => session.slots(), [session, screen, revision]);
+  const last = session.store.latest(slots);
+  const erase = (i: number) => {
+    setError(session.store.erase(i) ? '' : 'Could not erase this journey. Check browser storage.');
+    refresh((r) => r + 1);
+  };
   const go = (s: SaveData, i: number) => { session.audio.play('page'); session.start(s, i); session.capture(); }, load = (i: number) => { const s = slots[i]; if (s && (s.papa || s.scene in SCENES)) go(s, i); };
   const open = slots.findIndex((s) => !s);
   return <div className="front" data-screen={prefs ? 'prefs' : screen}>
-    <header><h1><span lang="pa">ਪਾਪਾ</span><span className="latin">Papa, the last light of Karwal</span></h1></header>
+    <header><h1><span lang="pa">ਪਾਪਾ</span><span className="latin">Papa, the last light of Karwal</span></h1>
+      {session.store.sessionOnly && <p role="alert">Storage unavailable. Journeys last only until you reload or close this tab.</p>}
+    </header>
     {prefs ? <div className="letter-sheet"><h2>Settings</h2><SettingsPanel session={session} /><button className="line" onClick={() => setPrefs(false)}><Scratch />Done</button></div>
-      : screen === 'slots' ? <div className="letter-sheet"><h2>Journeys</h2><ul className="journeys">{slots.map((s, i) => <li key={i}>{s ? <><button className="line" onClick={() => load(i)}><Scratch /><span><b>{where(s)[0]}</b><small>{where(s)[1]}, {time(s.ticks)}</small></span></button><Tear onYes={() => { session.store.erase(i); set({ screen: 'title' }); set({ screen: 'slots' }); }} /></> : <button className="line" data-testid={`slot-${i}`} onClick={() => go(newCampaign(), i)}><Scratch /><span><b>New journey</b></span></button>}</li>)}</ul>
+      : screen === 'slots' ? <div className="letter-sheet"><h2>Journeys</h2>{error && <p role="alert">{error}</p>}<ul className="journeys">{slots.map((s, i) => <li key={i}>{s ? <><button className="line" onClick={() => load(i)}><Scratch /><span><b>{where(s)[0]}</b><small>{where(s)[1]}, {time(s.ticks)}</small></span></button><Tear onYes={() => erase(i)} /></> : <button className="line" data-testid={`slot-${i}`} onClick={() => go(newCampaign(), i)}><Scratch /><span><b>New journey</b></span></button>}</li>)}</ul>
         {open >= 0 && <button className="line quiet" data-testid="tale" onClick={() => go(newSave(), open)}><Scratch /><span><b>Only the tale of the Hollow</b><small>The winter story he told his son, by itself</small></span></button>}<button className="line" onClick={() => set({ screen: 'title' })}><Scratch />Back</button></div>
-      : <nav>{last ? <button className="line go" onClick={() => load(last.i)} data-testid="continue"><Scratch /><span><b>Continue</b><small>{where(last.s!)[0]}</small></span></button> : <button className="line go" onClick={() => go(newCampaign(), 0)} data-testid="begin"><Scratch />Begin</button>}<button className="line" onClick={() => { session.pose(); set({ screen: 'slots' }); }} data-testid="new"><Scratch />{last ? 'Journeys' : 'Choose a journey'}</button><button className="line" onClick={() => setPrefs(true)}><Scratch />Settings</button></nav>}
+      : <nav>{last >= 0 ? <button className="line go" onClick={() => load(last)} data-testid="continue"><Scratch /><span><b>Continue</b><small>{where(slots[last]!)[0]}</small></span></button> : <button className="line go" onClick={() => go(newCampaign(), 0)} data-testid="begin"><Scratch />Begin</button>}<button className="line" onClick={() => { session.pose(); set({ screen: 'slots' }); }} data-testid="new"><Scratch />{last >= 0 ? 'Journeys' : 'Choose a journey'}</button><button className="line" onClick={() => setPrefs(true)}><Scratch />Settings</button></nav>}
     <p className="fiction">The family in this story is invented. The village is a real one, laid out from open survey data.</p>
   </div>;
 }

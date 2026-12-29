@@ -1,5 +1,7 @@
 # PAPA: The Last Light of Karwal
 
+[Play all eight chapters](https://ocarina-engine.vercel.app/). On iPhone, open this address in Safari, turn the phone sideways and tap **Begin**. If a save exists, choose **Continue** or **Journeys** and an empty slot. Use the left circle to walk, drag on the right to look and tap the large button to interact. Tap a dialogue answer directly. **Menu → Save and close** keeps the checkpoint in that browser. Keep using the same browser and address. The separate `/papa-preview` page shows an earlier art study.
+
 A third-person 3D adventure in eight chapters that runs in the browser. An old man comes home to a village in Punjab for Lohri. His sister, his son and
 the children on the lane each hold a different piece of what he left out of his stories.
 

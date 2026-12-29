@@ -29,21 +29,52 @@ export class MemoryStore implements KV { m = new Map<string, string>(); getItem(
 export function checksum(s: string): string { let a = 0x811c9dc5; for (let i = 0; i < s.length; i++) { a ^= s.charCodeAt(i); a = Math.imul(a, 0x01000193); } return (a >>> 0).toString(16).padStart(8, '0'); }
 const KEY = (slot: number, copy: 'a' | 'b') => `ocarina-engine/save/${slot}/${copy}`;
 
+const RECENT = 'ocarina-engine/save/recent';
 export class SaveStore {
-  constructor(private kv: KV) {}
+  constructor(private kv: KV, readonly sessionOnly = false) {}
+
+  // Keep menu order outside the v3 payload. Old saves still open without this key.
+  private recent(): number[] {
+    try {
+      const list: unknown = JSON.parse(this.kv.getItem(RECENT) ?? '[]');
+      return Array.isArray(list) ? list.filter((i) => Number.isSafeInteger(i) && i >= 0) : [];
+    } catch { return []; }
+  }
+  latest(slots: (SaveData | null)[]): number {
+    const recent = this.recent().find((i) => slots[i]);
+    if (recent !== undefined) return recent;
+    // Legacy saves have no write times. Preserve their former default until the first write.
+    return slots.reduce((best, s, i) => s && (best < 0 || s.ticks > slots[best]!.ticks) ? i : best, -1);
+  }
   write(slot: number, d: SaveData): boolean {
     const body = JSON.stringify(d), rec = checksum(body) + body;
-    try { this.kv.setItem(KEY(slot, 'a'), rec); this.kv.setItem(KEY(slot, 'b'), rec); return true; } catch { return false; }
+    try { this.kv.setItem(KEY(slot, 'a'), rec); this.kv.setItem(KEY(slot, 'b'), rec); }
+    catch { return false; }
+    try {
+      const list = this.recent();
+      if (list[0] !== slot) this.kv.setItem(RECENT, JSON.stringify([slot, ...list.filter((i) => i !== slot)]));
+    } catch { /* The checkpoint is durable even if there is no room for menu metadata. */ }
+    return true;
   }
   read(slot: number): SaveData | null {
     for (const c of ['a', 'b'] as const) {
       let rec: string | null = null; try { rec = this.kv.getItem(KEY(slot, c)); } catch { return null; }
       if (!rec || rec.length < 10 || checksum(rec.slice(8)) !== rec.slice(0, 8)) continue;
-      try { const d = JSON.parse(rec.slice(8)) as SaveData; if (d.v !== 3) continue; if (c === 'b') this.write(slot, d); const papa = repairPapa(d.papa), out: SaveData = { ...newSave(), ...d, hero: HERO }; if (papa) out.papa = papa; else delete out.papa; return out; } catch { /* try the backup */ }
+      try { const d = JSON.parse(rec.slice(8)) as SaveData; if (d.v !== 3) continue; if (c === 'b') {
+        // Reading every slot at the title must never promote an older backup to Continue.
+        try { this.kv.setItem(KEY(slot, 'a'), rec); } catch { /* still playable */ }
+      }
+      const papa = repairPapa(d.papa), out: SaveData = { ...newSave(), ...d, hero: HERO }; if (papa) out.papa = papa; else delete out.papa; return out; } catch { /* try the backup */ }
     }
     return null;
   }
-  erase(slot: number) { for (const c of ['a', 'b'] as const) try { this.kv.removeItem(KEY(slot, c)); } catch { /* storage unavailable */ } }
+  erase(slot: number): boolean {
+    try {
+      this.kv.removeItem(KEY(slot, 'b'));
+      this.kv.removeItem(KEY(slot, 'a'));
+      return true;
+    } catch { return false; }
+  }
 }
 
 /** Inventory rules, kept free of UI. */
