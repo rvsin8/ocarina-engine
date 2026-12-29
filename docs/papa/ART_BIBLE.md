@@ -59,7 +59,7 @@ It is made from what is in the family's tin trunk.
 
 | Piece | Made from | Colours |
 |---|---|---|
-| Cover | Two compositions of Papa, a small light in the fields and an empty patch of sky for the title | Indigo, ivory, saffron |
+| Cover | A boy at the canal, a red bridge and the sun behind a tree. The title sits outside the illustration. | Indigo, mustard yellow, canal green |
 | Speech | A painted portrait in the margin of the subtitles | Warm paper and gold |
 | Eight photographs | Illustrated prints on a cloth cover | Blue linen and cream |
 | Pause menu | An inland letter, unfolded | `#cfdce4`, airmail edge |

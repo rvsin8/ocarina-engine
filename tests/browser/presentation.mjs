@@ -1,4 +1,4 @@
-// Use the painted scene for the front door, then open the same address with WebGL disabled.
+// The entire canal scene stays in view on rotation. The reader also works without WebGL.
 export const view = { w: 1024, h: 640, touch: true };
 export default async (h) => {
   const { page, open, ready, ok } = h;
@@ -6,21 +6,30 @@ export default async (h) => {
   await ready(180000);
   await page.waitForFunction(() => window.game.art && window.game.veil < .02, null, { timeout: 90000 });
   await page.evaluate(() => document.fonts.ready.then(() => true));
-  const cover = page.locator('.karwal-sunset img');
-  await cover.evaluate((img) => img.decode());
-  ok('the title painting loads behind the menu', await cover.isVisible());
+  const art = page.locator('.front .karwal img');
+  await art.evaluate(img => img.decode());
+  ok('the canal illustration loads with the menu', await art.isVisible());
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  ok('the title embers stop with reduced motion', !await page.locator('.karwal-sunset i').first().isVisible());
+  ok('the illustration stays still with reduced motion', await page.locator('.front .karwal').evaluate(
+    el => !el.getAnimations({ subtree: true }).length));
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  for (const [width, height] of [[1440, 900], [1024, 640], [960, 540], [390, 844], [320, 568], [568, 320], [667, 375]]) {
+  const layouts = [[1440, 900], [1024, 640], [960, 540], [390, 844], [844, 390], [320, 568], [568, 320], [667, 375]];
+  for (const [width, height] of layouts) {
     await page.setViewportSize({ width, height });
     await h.frames(3);
-    const cover = await page.locator('.front picture img').evaluate(async img => {
+    const cover = await art.evaluate(async img => {
       await img.decode();
-      return { tall: img.naturalHeight > img.naturalWidth, pixels: Math.max(img.naturalHeight, img.naturalWidth) };
+      const r = img.getBoundingClientRect();
+      const clear = [...document.querySelectorAll('.front header, .front nav, .front .fiction')].every(el => {
+        const b = el.getBoundingClientRect();
+        return b.right <= r.left + 1 || b.bottom <= r.top + 1 || b.top >= r.bottom - 1;
+      });
+      return img.currentSrc.endsWith('/paintings/canal.webp') && img.naturalWidth >= 1280 &&
+        img.naturalWidth * 3 === img.naturalHeight * 4 && getComputedStyle(img).objectFit === 'contain' &&
+        r.width >= 200 && r.height >= 128 && r.left >= -1 && r.right <= innerWidth + 1 &&
+        r.top >= -1 && r.bottom <= innerHeight + 1 && clear;
     });
-    ok('the title uses a complete painting for this orientation at ' + width,
-      cover.tall === (width / height <= .8) && cover.pixels >= 1280);
+    ok('the whole canal is clear of the title and controls at ' + width, cover);
     const clipped = await page.evaluate(() => {
       const check = [...document.querySelectorAll('.front h1, .front nav button')];
       return check.filter((el) => {
@@ -30,7 +39,8 @@ export default async (h) => {
       }).map((el) => el.innerText);
     });
     ok('title and four reachable actions at ' + width, !clipped.length && await page.locator('.front nav button').count() === 4, clipped.join(', '));
-    ok('the fiction notice remains visible at ' + width, await page.locator('.front .fiction').isVisible());
+    const notice = await page.locator('.front .fiction').boundingBox();
+    ok('the fiction notice remains visible at ' + width, notice && notice.y >= 0 && notice.y + notice.height <= height + 1);
     await h.shot('front-' + width);
   }
   await page.getByRole('button', { name: 'Eight photographs' }).tap();
