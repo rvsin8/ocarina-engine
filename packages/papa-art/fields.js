@@ -53,10 +53,34 @@ export function silt(material, tone = '#c9a274') {
 // Every street lamp in the grid lights the road under it here, by its distance to the nearest crossing, so sixty pools of light cost none of the scene's real lamps.
 export function asphalt(material, { bx, bz, half }) {
   return extend(material, 'karwal-asphalt', s => {
-    s.fragmentShader = after(s.fragmentShader, 'map_fragment', `float w1 = vn3(vec3(vWPos.xz * .0035, 2.)), w2 = vn3(vec3(vWPos.xz * .021, 5.)), near_ = 1. - smoothstep(260., 900., length(vWPos - cameraPosition)), stone_ = vn3(vWPos * vec3(1.7, 0., 1.7) + 7.);
-      vec2 dug = floor(vWPos.xz / vec2(190., 150.) + .35 * w1); float again = step(.86, h13(vec3(dug, 3.))), seam = 1. - smoothstep(.006, .022, abs(vn3(vec3(vWPos.xz * .012, 9.)) - .5)), wet = smoothstep(.52, .74, w1 * .55 + w2 * .45);
-      diffuseColor.rgb = mix(${glsl('#5d5c61')}, ${glsl('#74727a')}, w1) * (.88 + .20 * w2) * (1. + near_ * .34 * (stone_ - .5)); diffuseColor.rgb *= mix(1., .80, again) * mix(1., .60, seam * (1. - again) * .8) * mix(1., .78, wet);`).replace('#include <color_fragment>', '');
-    s.fragmentShader = after(s.fragmentShader, 'roughnessmap_fragment', 'roughnessFactor = mix(.93, .50, wet);'); s.fragmentShader = after(s.fragmentShader, 'emissivemap_fragment', `vec2 en_ = vec2(vWPos.x, -vWPos.z) / ${M}., grid_ = vec2(${bx.toFixed(1)}, ${bz.toFixed(1)}), at_ = en_ - floor(en_ / grid_ + .5) * grid_, lamp_ = vec2(${(half - .69).toFixed(2)}, ${(half + .7).toFixed(2)}); vec2 a_ = at_ - lamp_, b_ = at_ + lamp_; float d2_ = min(dot(a_, a_), dot(b_, b_)); totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .66, .36) * (1.7 * exp(-d2_ / 34.) + .55 * exp(-d2_ / 210.)) * (1. + .8 * wet);`); s.fragmentShader = after(s.fragmentShader, 'normal_fragment_maps', 'normal = normalize(mix(nonPerturbedNormal, normal, .05));');
+    s.fragmentShader = after(s.fragmentShader, 'map_fragment', `
+      vec2 en_ = vec2(vWPos.x, -vWPos.z) / ${M}.;
+      vec2 grid_ = vec2(${bx.toFixed(1)}, ${bz.toFixed(1)}), at_ = en_ - floor(en_ / grid_ + .5) * grid_;
+      float w1 = vn3(vec3(vWPos.xz * .0035, 2.)), w2 = vn3(vec3(vWPos.xz * .021, 5.));
+      float near_ = 1. - smoothstep(260., 900., length(vWPos - cameraPosition));
+      float stone_ = (vn3(vWPos * vec3(1.7, 0., 1.7) + 7.) - .5) * near_;
+
+      // Leave a broken join just inside a repair. Keep the rest of the lane clear.
+      vec2 laid_ = vWPos.xz / vec2(190., 150.) + .033 * w2 + .012 * stone_;
+      float again = step(.85, h13(vec3(floor(laid_), 3.)));
+      vec2 edge_ = abs(fract(laid_) - .5);
+      float seam = again * smoothstep(.478, .498, max(edge_.x, edge_.y));
+
+      // Two polished tracks in each lane lead into the lamp pools.
+      vec2 street_ = abs(at_);
+      float across_ = min(street_.x, street_.y);
+      float groove_ = abs(abs(across_ - 3.4) - .86);
+      float worn_ = (1. - smoothstep(.05, .51, groove_ + w2 * .1)) * smoothstep(3., 8., max(street_.x, street_.y));
+      float wet = smoothstep(.47, .87, w1 * .55 + w2 * .45 + worn_ * .24 + stone_ * .10);
+      diffuseColor.rgb = mix(${glsl('#50515d')}, ${glsl('#75747b')}, w1) * (.89 + .20 * w2) * (1. + .33 * stone_);
+      diffuseColor.rgb *= (1. - .11 * again - .15 * seam) * (1. - .18 * wet - .055 * worn_);`).replace('#include <color_fragment>', '');
+    s.fragmentShader = after(s.fragmentShader, 'roughnessmap_fragment', 'roughnessFactor = mix(.93, .41, wet);');
+    s.fragmentShader = after(s.fragmentShader, 'emissivemap_fragment', `
+      vec2 lamp_ = vec2(${(half - .69).toFixed(2)}, ${(half + .7).toFixed(2)});
+      vec2 a_ = at_ - lamp_, b_ = at_ + lamp_;
+      float d2_ = min(dot(a_, a_), dot(b_, b_));
+      totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .66, .36) * (1.7 * exp(-d2_ / 34.) + .55 * exp(-d2_ / 210.)) * (1. + .8 * wet);`);
+    s.fragmentShader = after(s.fragmentShader, 'normal_fragment_maps', 'normal = normalize(mix(nonPerturbedNormal, normal, .05));');
   });
 }
 

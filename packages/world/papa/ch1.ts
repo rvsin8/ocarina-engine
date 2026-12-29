@@ -2,6 +2,7 @@ import { distXZ } from '@engine/core/math';
 import { Folk } from '@gameplay/papa/folk';
 import { Stage, chapter, facing, opt, say, tell } from '@gameplay/papa/stage';
 import { Thing } from '@gameplay/papa/things';
+import { dhurries } from '../karwal/lane-details';
 import { HOME } from '../karwal/village';
 import { M } from '../karwal/geo';
 import { around, at, door, from, village, plan, type Plan } from './common';
@@ -23,13 +24,29 @@ const GIVE = [
 ];
 const HOSTS = [W.tari, W.banto, W.gian, W.gyani];
 
+// At shoulder height, follow Papa's gaze from the setting sun to the lane.
+// A returning save, an early skip or a step away hands the lens straight back.
+function homecoming(s: Stage) {
+  const { camera, panel, input } = s.p;
+  if (s.t >= 84 || panel?.kind !== 'card' || input.mag > .1) {
+    if (s.memo.arriving) camera.clearShot();
+    s.memo.arriving = 0;
+    return;
+  }
+  if (!s.memo.arriving) return;
+  const u = camera.calm ? 0 : .5 - .5 * Math.cos(Math.PI * s.t / 84);
+  const a = at(32.9 - 1.2 * u, -98.3 - 2.4 * u);
+  const b = at(17 - 4 * u, -99.35 + 8.15 * u);
+  camera.setShot({ ...a, y: 61 - 10 * u }, { ...b, y: 49 + 12 * u }, 44);
+}
+
 export const ch1 = chapter({
   ch: 1, pa: 'ਵਾਪਸੀ', title: 'The Return', when: 'Karwal. Lohri night, this winter.',
   beats: [
     {
       id: 'arrive', scene: 'k-lohri', goal: 'Walk up the lane toward the singing.', from: from(28, -97, [6, -80]), at: (s) => kids(s)[0].pos,
-      on: (s) => { troop(s, at(4, -84), facing(at(4, -84), at(28, -97))); if (s.cold) { const a = at(40, -128), b = at(-14, -52); s.p.camera.setShot({ ...a, y: 190 }, { ...b, y: 40 }, 44); } },
-      tick: (s) => { if (s.t === 60) s.note('Fifty-one winters', 'The bus still stops at the same bend.'); if (s.t === 84) s.p.camera.clearShot(); const k = kids(s)[0]; if (!s.memo.met && s.near(k.pos, 120)) { s.memo.met = 1; s.say([say(W.preet, 'ਸੁੰਦਰ ਮੁੰਦਰੀਏ… ਹੋ! ਬਾਬਾ ਜੀ, ਲੋਹੜੀ ਦਿਓ!', 'Sundar mundriye… ho! Baba ji, give us Lohri!', 'glad'), say(W.papa, 'ਮੇਰੇ ਕੋਲ ਤਾਂ ਜਹਾਜ਼ ਦੀਆਂ ਟਾਫੀਆਂ ਈ ਨੇ।', 'All I have are sweets from the aeroplane.', 'shy'), say(W.gagan, 'ਜਹਾਜ਼ ਦੀਆਂ! ਫੇਰ ਤੁਸੀਂ ਸਾਡੇ ਨਾਲ ਚੱਲੋ। ਝੋਲੀ ਤੁਸੀਂ ਫੜੋ।', 'From an aeroplane! Then you are with us. You carry the bag.', 'glad'), say(W.mithi, 'ਹਰ ਬੂਹੇ ਜਾਣਾ ਏ। ਹਰ ਇੱਕ।', 'We go to every gate. Every single one.', 'stern')], k, () => s.next()); } },
+      on: (s) => { troop(s, at(4, -84), facing(at(4, -84), at(28, -97))); s.memo.arriving = 1; },
+      tick: (s) => { if (s.t === 60) s.note('Fifty-one winters', 'The bus still stops at the same bend.'); homecoming(s); const k = kids(s)[0]; if (!s.memo.met && s.near(k.pos, 120)) { s.memo.met = 1; s.say([say(W.preet, 'ਸੁੰਦਰ ਮੁੰਦਰੀਏ… ਹੋ! ਬਾਬਾ ਜੀ, ਲੋਹੜੀ ਦਿਓ!', 'Sundar mundriye… ho! Baba ji, give us Lohri!', 'glad'), say(W.papa, 'ਮੇਰੇ ਕੋਲ ਤਾਂ ਜਹਾਜ਼ ਦੀਆਂ ਟਾਫੀਆਂ ਈ ਨੇ।', 'All I have are sweets from the aeroplane.', 'shy'), say(W.gagan, 'ਜਹਾਜ਼ ਦੀਆਂ! ਫੇਰ ਤੁਸੀਂ ਸਾਡੇ ਨਾਲ ਚੱਲੋ। ਝੋਲੀ ਤੁਸੀਂ ਫੜੋ।', 'From an aeroplane! Then you are with us. You carry the bag.', 'glad'), say(W.mithi, 'ਹਰ ਬੂਹੇ ਜਾਣਾ ਏ। ਹਰ ਇੱਕ।', 'We go to every gate. Every single one.', 'stern')], k, () => s.next()); } },
     },
     ...GATES.map((g, i) => ({
       id: 'gate' + (i + 1), scene: 'k-lohri', goal: i ? `Keep up with the children. ${i} of 4 gates.` : 'Follow the children to the first gate.', from: from(...(i ? GATES[i - 1] : [6, -80] as [number, number]), g), at: (s: Stage) => ({ x: s.memo.x ?? 0, z: s.memo.z ?? 0 }),
@@ -110,7 +127,7 @@ const end = (s: Stage) => [
 ];
 
 const gates = (p: Plan) => GATES.map(([e, n]) => door(p, e, n));
-export const lohri = village('k-lohri', 'Karwal', 'now', 'lohri', () => ({ model: 'orange-turban-elder', pace: 56 }), (k) => { K = plan(k); around(k, FIRE, 46); k.b.light(FIRE.x, 70, FIRE.z, '#ff9a48', 2.4, 760, 0.22); }, (s, { k, person }) => {
+export const lohri = village('k-lohri', 'Karwal', 'now', 'lohri', () => ({ model: 'orange-turban-elder', pace: 56 }), (k) => { K = plan(k); around(k, FIRE, 46); dhurries(k.b, FIRE); k.b.light(FIRE.x, 70, FIRE.z, '#ff9a48', 2.4, 760, 0.22); }, (s, { k, person }) => {
   const doors = (GATE = gates(plan(k))); s.prop('fire', new Thing('bonfire', FIRE));
   TROOP.forEach((id, i) => person([W.preet, W.gagan, W.mithi][i], at(4 + i, -84)).solid = false); HOSTS.forEach((h, i) => person(h, doors[i].at, doors[i].yaw)); person(W.deepo, at(...HOME.court), 1.57).view!.hidden = true;
   s.prop('mark', new Thing('sparrow-mark', at(HOME.east + 1.02, HOME.gate[1] + 3.4), Math.PI / 2, { scale: 0.6 })).pos.y = 9;

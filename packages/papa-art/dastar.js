@@ -85,7 +85,11 @@ export function clothMaterial(key, crease, { albedo, map = null, along = 3.4, ac
       float lap = vCloth.y * 25. + .42 * sin(vCloth.x * 8.) + .22 * sin(vCloth.x * 19. + 2.), turn = fract(lap), px_ = fwidth(lap); lapped = step(.9, vFold) * (1. - smoothstep(.25, .6, px_)); hem = smoothstep(.0, .07 + px_, turn) * (1. - .55 * smoothstep(.93 - px_, 1., turn));
       diffuseColor.rgb *= mix(1., mix(.60, 1., hem) * (.93 + .10 * turn), lapped);`,
     normal: `normal = normalize(clothFrame(-vViewPosition, normal, vCloth) * vec3(vec2(0., lapped * (.30 * (1. - turn) - .10 + .9 * (1. - hem))) + (cr1.rg * 2. - 1.) * vec2(.22, 1.) * ${bump.toFixed(2)} + (cr2.rg * 2. - 1.) * vec2(.22, 1.) * ${(bump * .55).toFixed(2)}, 1.));`,
-    emissive: `float nap = 1. - saturate(abs(dot(normal, normalize(vViewPosition)))); totalEmissiveRadiance += diffuseColor.rgb * uRim * (nap * nap * .20 + ${sheer.toFixed(2)} * pow(saturate(dot(normalize(vWPos - cameraPosition), uSunDir)), 3.) * nap);`
+    emissive: `float nap = 1. - saturate(abs(dot(normal, normalize(vViewPosition))));
+      float backLight = pow(saturate(dot(normalize(vWPos - cameraPosition), uSunDir)), 4.);
+      totalEmissiveRadiance += diffuseColor.rgb * uRim * nap * nap * .20;
+      totalEmissiveRadiance += uFogSun * uFogSun * backLight * (.16 + diffuseColor.rgb) *
+        (.014 + .64 * nap * nap + ${sheer.toFixed(2)} * nap);`
   });
 }
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Game } from '@gameplay/game';
+import type { Stage } from '@gameplay/papa/stage';
 import type { GameEvent } from '@engine/core/events';
 import type { Vec3 } from '@engine/core/math';
 import { Assets } from './assets';
@@ -18,6 +19,10 @@ import { SceneWarmup } from './warmup';
 export class WorldRenderer {
   readonly views: ActorViews; readonly particles = new Particles(); private lib: MaterialLib; private kit: FoliageKit; private world: WorldMesh | null = null; private air: Atmosphere | null = null; private grass: Grass | null = null; private lights: LightPool | null = null; private post: Post | null = null; private overlay = new THREE.Group(); private version = -1; private actorsRoot = new THREE.Group(); private size = new THREE.Vector2();
   /** False while a scene's models are still arriving; the app keeps the curtain down. */ warmup = new SceneWarmup(); get ready() { return this.warmup.phase === 'ready'; } private time = 0; private focus = new THREE.Vector3(); private fwd = new THREE.Vector3(); private frustum = new THREE.Frustum(); private pm = new THREE.Matrix4(); private emberT = 0; private moteT = 0; info = { calls: 0, triangles: 0 }; private shown: Game | null = null; private menu = false;
+  // The campaign populates the stage on its first simulation tick. Give it
+  // that tick behind the curtain, before starting the three warm-up frames.
+  private openingStage: Stage | null = null;
+  get canStep() { return this.ready || (!!this.openingStage && this.warmup.phase === 'frames'); }
   /** Optional camera that replaces the simulated one (menus). */ view: ((time: number) => { eye: Vec3; at: Vec3; fov: number; roll: number }) | null = null;
   constructor(readonly gl: THREE.WebGLRenderer, readonly scene: THREE.Scene, readonly camera: THREE.PerspectiveCamera, readonly assets: Assets, public quality: Quality) {
     this.lib = new MaterialLib(assets); this.kit = new FoliageKit(assets); this.views = new ActorViews(assets, this.lib, this.kit, this.overlay); scene.add(this.views.group, this.overlay, this.particles.mesh, this.actorsRoot); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.info.autoReset = false; camera.near = 6; camera.far = 24000;
@@ -32,6 +37,8 @@ export class WorldRenderer {
     // The title is a view, not a playable scene. Draw its static world first;
     // the same actors arrive after the first frames. Real gameplay must still
     // wait for every required model, so no invisible NPCs/colliders are accepted.
+    const stage = menu ? null : g.actors.find(a => a.type === 'stage') as Stage | null;
+    this.openingStage = stage && !stage.ready ? stage : null;
     const required = [this.world.ready] as Promise<unknown>[];
     if (!menu) required.push(this.views.preload(g.actors.all() as never, g.save.hero, s.preload ?? []));
     this.warmup.begin(required, started);
@@ -39,13 +46,22 @@ export class WorldRenderer {
   handle(events: GameEvent[]) { for (const e of events) if (e.t === 'fx') this.particles.emit(e.id, e.pos, e); }
   /** Draw one frame at interpolation `alpha`. */
   render(g: Game, alpha: number, dt: number, pending: { x: number; y: number }, menu = false) {
-    if (this.shown !== g || this.version !== g.sceneVersion || this.menu !== menu) this.build(g, menu); const phase = this.warmup.poll(); if (phase === 'assets' || phase === 'failed') return; this.time += dt; look.uTime.value = this.time; const c = this.view?.(this.time) ?? g.camera.view(alpha, pending as never, this.time), cam = this.camera; cam.position.set(c.eye.x, c.eye.y, c.eye.z); cam.up.set(Math.sin(c.roll), Math.cos(c.roll), 0); cam.lookAt(c.at.x, c.at.y, c.at.z); const fov = c.fov * (cam.aspect < 1 ? 1.35 : 1); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    if (this.shown !== g || this.version !== g.sceneVersion || this.menu !== menu) this.build(g, menu);
+    const phase = this.warmup.poll();
+    if (phase === 'assets' || phase === 'failed') return;
+    if (this.openingStage) {
+      if (!this.openingStage.ready) return;
+      this.openingStage = null;
+      this.warmup.begin([this.views.preload(g.actors.all() as never, g.save.hero)]);
+      return;
+    }
+    this.time += dt; look.uTime.value = this.time; const c = this.view?.(this.time) ?? g.camera.view(alpha, pending as never, this.time), cam = this.camera; cam.position.set(c.eye.x, c.eye.y, c.eye.z); cam.up.set(Math.sin(c.roll), Math.cos(c.roll), 0); cam.lookAt(c.at.x, c.at.y, c.at.z); const fov = c.fov * (cam.aspect < 1 ? 1.35 : 1); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const p = g.player; this.focus.set(p.prevPos.x + (p.pos.x - p.prevPos.x) * alpha, p.prevPos.y + (p.pos.y - p.prevPos.y) * alpha, p.prevPos.z + (p.pos.z - p.prevPos.z) * alpha); this.fwd.set(c.at.x - c.eye.x, 0, c.at.z - c.eye.z).normalize(); const away = g.camera.inShot || !!this.view, near = away ? this.fwd.clone().multiplyScalar(260).add(cam.position) : this.focus; look.uFocus.value.copy(this.focus);
     this.air!.follow(away ? near.setY(this.focus.y) : this.focus, this.fwd); this.lights!.update(near, dt, this.time); this.world!.update(cam.position); const left = this.grass?.update(near, this.focus, this.ready ? 1 : 12) ?? 0;
     // Delay cast requests only in menus, until the first static frames have
     // actually been submitted. In play, the existing mandatory gate above
     // remains unchanged and sync starts as soon as its models are ready.
-    if (!menu || this.ready) this.views.sync(g.actors.all() as never, { alpha, dt, time: this.time, hero: g.save.hero, particles: this.particles, eye: cam.position, frustum: this.frustum }); this.emberT += dt; if (this.emberT > 0.12) { this.emberT = 0; for (const l of g.scene.lights) if (l.flicker && l.flicker > 0.15 && Math.hypot(l.x - cam.position.x, l.z - cam.position.z) < 900 && Math.random() < 0.5) this.particles.emit('ember', { x: l.x, y: l.y - 8, z: l.z }, { color: l.color }); }
+    if (!menu || this.ready) this.views.sync(g.actors.all() as never, { alpha, dt, time: this.time, paving: g.scene.paving, hero: g.save.hero, particles: this.particles, eye: cam.position, frustum: this.frustum }); this.emberT += dt; if (this.emberT > 0.12) { this.emberT = 0; for (const l of g.scene.lights) if (l.flicker && l.flicker > 0.15 && Math.hypot(l.x - cam.position.x, l.z - cam.position.z) < 900 && Math.random() < 0.5) this.particles.emit('ember', { x: l.x, y: l.y - 8, z: l.z }, { color: l.color }); }
     if (this.ready && !away && !g.scene.indoor && g.scene.grass && (this.moteT += dt) >= 0.5) {
       this.moteT %= 0.5;
       const x = this.focus.x + (Math.random() - 0.5) * 360, z = this.focus.z + (Math.random() - 0.5) * 360;
@@ -58,7 +74,7 @@ export class WorldRenderer {
   /** Screen position (0–1) of a world point, or null when behind the camera. */
   project(p: Vec3): { x: number; y: number; d: number } | null { const v = P.set(p.x, p.y, p.z).project(this.camera); if (v.z > 1) return null; return { x: v.x * 0.5 + 0.5, y: 0.5 - v.y * 0.5, d: this.camera.position.distanceTo(P.set(p.x, p.y, p.z)) }; }
   dispose() {
-    this.warmup.cancel();
+    this.warmup.cancel(); this.openingStage = null;
     this.onBuild?.(); // Take off the painted layer while its meshes and their handlers are still available.
     this.onBuild = null;
     this.views.clear();

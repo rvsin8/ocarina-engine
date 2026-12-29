@@ -4,6 +4,7 @@ import { fbm2, garland, lamp, mix, noise2, smooth } from '../scenes/kit';
 import { Nav } from '@gameplay/papa/nav';
 import { Rng } from '@engine/core/rng';
 import { CANAL, CORE, CUT, EDGE, EN, M, PLACE, PLOTS, Plot, SPARROW, WAYS, along, inside, lane, toLine, world } from './geo';
+import { rearWindows } from './lane-details';
 import { lived, type Front } from './lived';
 import { charpai, gatePanels, handpump, haystack, matka, sitLedge, upla, waterTank } from './props';
 
@@ -21,7 +22,7 @@ export const BOUNDS = { w: -430, e: 800, s: -600, n: 720 };
 
 const ENV: Record<Hour, Env> = {
   // Winter haze over the plain is the look of the place, and also keeps the far fields cheap to draw.
-  lohri: { sky: 'dusk', pal: ['#1d2650', '#575480', '#d98d72', '#ffbd86', '#c58f8c', '#474170', 1], clouds: 0.45, sun: { az: -1.35, el: 0.20, color: '#ff9f5e', power: 1.5 }, ambient: { sky: '#9aa6dc', ground: '#8a5a4a', power: 1.0 }, fog: { color: '#a3777f', sun: '#e8946a', near: 420, far: 5200 }, exposure: 1.2, music: 'lohri', ambience: 'night', wind: 0.5 },
+  lohri: { sky: 'dusk', pal: ['#132344', '#454c72', '#ed8860', '#ffac58', '#eead96', '#313458', 1], clouds: 0.75, sun: { az: -1.45, el: 0.19, color: '#ff994f', power: 1.63 }, ambient: { sky: '#93aeda', ground: '#563f59', power: .93 }, fog: { color: '#84607a', sun: '#ffab62', near: 430, far: 4950 }, exposure: 1.22, music: 'lohri', ambience: 'night', wind: 0.5 },
   morning: { sky: 'gold', pal: ['#7ba3c0', '#bfd2d3', '#eee0bd', '#fff0cc', '#fbf1de', '#d3c8b4', 0], clouds: 0.4, sun: { az: 1.25, el: 0.42, color: '#ffdca0', power: 2.9 }, ambient: { sky: '#c4d8e8', ground: '#a98a5e', power: 0.95 }, fog: { color: '#e6dabd', sun: '#ffe2a8', near: 700, far: 7600 }, exposure: 1.08, music: 'karwal', ambience: 'field', wind: 0.8 },
   day: { sky: 'day', pal: ['#5488b4', '#a9c8d4', '#e6e1cc', '#fff5dd', '#f4f1e8', '#c6ccd0', 0], clouds: 0.55, sun: { az: 0.5, el: 0.78, color: '#fff0cf', power: 3.0 }, ambient: { sky: '#cfe0ec', ground: '#a98f64', power: 1.0 }, fog: { color: '#dddccb', sun: '#f6e6c0', near: 800, far: 7600 }, exposure: 1.02, music: 'karwal', ambience: 'field', wind: 0.9 },
   evening: { sky: 'gold', pal: ['#6a87ae', '#c6b9b2', '#f3c18f', '#ffdba6', '#f7d5b0', '#b0979c', 0], clouds: 0.5, sun: { az: -1.3, el: 0.26, color: '#ffb977', power: 2.4 }, ambient: { sky: '#bfc7dd', ground: '#a4764e', power: 0.92 }, fog: { color: '#e2b98f', sun: '#ffc083', near: 560, far: 6200 }, exposure: 1.1, music: 'karwal', ambience: 'village', wind: 0.6 },
@@ -88,6 +89,7 @@ function house(k: Karwal, p: Plot, r: Rng) {
     if (two) { const uw = W * r.range(0.5, 0.8), ud = D * r.range(0.45, 0.7), ux = (W - uw) / 2 * r.pick([-1, 1]), uz = -(D - ud) / 2; b.box(ux, body, uz, uw, h - body, ud, { mat: wall, tint, bevel: 0, uv: 80, ao: 0.2, solid }); b.box(ux, h, uz, uw + 16, 6, ud + 16, { mat: 'plaster', tint: trim, ...q }); b.box(ux + uw * 0.2, body + 20, uz + ud / 2 + 1, 34, 34, 3, { mat: k.lit && r.next() < 0.6 ? 'glow' : 'dark', ...q }); b.box(ux - uw * 0.2, body, uz + ud / 2 + 1, 32, 64, 3, { mat: 'planks', tint: gate, ...q }); k.tops.push({ x: b.world(ux, 0, uz).x, z: b.world(ux, 0, uz).z, w: uw, d: ud, yaw: f.yaw, h: h + 6, id: p.id }); }
     else if (now && W > 170 && r.next() < 0.45) b.box((X - 34) * r.pick([-1, 1]), body, -Z + 34, 56, 62, 56, { mat: wall, tint, ...q, uv: 70 });
     if (now && r.next() < 0.42) waterTank(b, (X - 40) * r.pick([-1, 1]), body, r.range(-0.3, 0.3) * D, r);
+    if (now) rearWindows(b, p.id, W, D, body, f.yaw, k.lit, k.hour === 'lohri');
     if (open) { // The lane side: an iron gate or plank door under a painted arch, and barred windows.
       const gw = W > 220 && now ? 84 : 46, gx = W > 150 ? r.range(-0.25, 0.25) * W : 0, gh = gw > 60 ? 86 : 74;
       b.box(gx, 0, Z + 1, gw + 14, gh + 9, 6, { mat: 'plaster', tint: trim, ...q }); b.box(gx, 0, Z + 3.4, gw, gh, 4, { mat: now ? 'paint' : 'planks', tint: now ? gate : '#7c5a3a', ...q, uv: 50 }); b.box(gx, 0, Z + 5.6, 1.6, gh, 1.2, { mat: 'dark', ...q });
@@ -96,7 +98,7 @@ function house(k: Karwal, p: Plot, r: Rng) {
       k.fronts.push({ plot: p, x: w.x, z: w.z, yaw: f.yaw, W, D, gate: gx, wide: gw + 24, room: f.d * M - 14, body: body + 4 });
       if (gw > 60) { b.box(gx, gh + 9, Z + 1, gw + 26, 12, 12, { mat: 'plaster', tint: trim, ...q }); b.lathe(gx, gh + 21, Z, [[15, 0], [13, 6], [5, 11], [1, 15]], { mat: 'plaster', tint: trim, seg: 10, solid: false }); }
       b.box(gx, -4, Z + 15, gw + 24, 9, 26, { mat: 'brick', tint: '#9c6249', bevel: 0, uv: 40, solid: { noLedge: true } });
-      for (const s of [-1, 1]) { const wx = s * W * 0.36; if (Math.abs(wx - gx) < gw / 2 + 30) continue; const lit = k.lit && r.next() < 0.5; b.box(wx, 40, Z + 1, 36, 38, 5, { mat: 'timber', tint: now ? trim : '#8a6644', ...q }); b.box(wx, 43, Z + 2.6, 29, 31, 3.6, { mat: lit ? 'glow' : 'dark', ...q }); for (let i = -2; i <= 2; i++) b.box(wx + i * 6, 43, Z + 5, 1.3, 31, 1.3, { mat: 'metal', tint: now ? gate : '#4a4038', ...q }); b.box(wx, 80, Z + 9, 46, 4, 18, { mat: 'plaster', tint: trim, ...q }); if (lit && r.next() < 0.5) { const v = b.world(wx, 60, Z + 26); b.lights.push({ x: v.x, y: v.y, z: v.z, color: '#ffb765', power: 0.7, radius: 190, flicker: 0 }); } }
+      for (const s of [-1, 1]) { const wx = s * W * 0.36; if (Math.abs(wx - gx) < gw / 2 + 30) continue; const lit = k.lit && r.next() < 0.5; b.box(wx, 40, Z + 1, 36, 38, 5, { mat: 'timber', tint: now ? trim : '#8a6644', ...q }); b.box(wx, 43, Z + 2.6, 29, 31, 3.6, { mat: lit ? 'glow' : 'dark', ...q }); for (let i = -2; i <= 2; i++) b.box(wx + i * 6, 43, Z + 5, 1.3, 31, 1.3, { mat: 'metal', tint: now ? gate : '#4a4038', ...q }); b.box(wx, 80, Z + 9, 46, 4, 18, { mat: 'plaster', tint: trim, ...q }); if (lit) b.halo(wx, 58, Z + 8, 111, '#ffad54', .36); if (lit && r.next() < 0.5) { const v = b.world(wx, 60, Z + 26); b.lights.push({ x: v.x, y: v.y, z: v.z, color: '#ffb765', power: 0.7, radius: 190, flicker: 0 }); } }
       if (r.next() < 0.2) upla(b, gx > 0 ? -X + 30 : X - 30, Z + 13, r);
     }
   }); b.region = '';
@@ -198,7 +200,7 @@ export function karwal(era: Era, hour: Hour, seed = 11): Karwal {
   if (hour === 'lohri') festive(k); void SPARROW; void CUT; return k;
 }
 /** Strings of bulbs across the lanes for Lohri. */
-function festive(k: Karwal) { for (const name of ['inner-galli', 'south-lane', 'north-lane']) { const w = WAYS[name]; along(w.pts, 26).forEach(([e, n], i, a) => { if (i % 2 || i + 1 >= a.length) return; const d = toLine(e, n, w.pts).dir, o = w.w / 2 + 0.4, p = world(e - d[1] * o, n + d[0] * o), q = world(e + d[1] * o, n - d[0] * o); k.b.region = region(e, n); garland(k.b, [p.x, 128, p.z], [q.x, 128, q.z], 'bulbs', 14); for (const c of [p, q]) { k.b.cyl(c.x, -8, c.z, 2.2, 1.5, 142, { mat: 'timber', tint: '#c2a062', seg: 7 }); k.nav.rect(c.x, c.z, 6, 6, 0, 8); } const v = world(e, n); k.b.light(v.x, 104, v.z, '#ffbe78', 0.8, 300); }); } k.b.region = ''; void lamp; }
+function festive(k: Karwal) { for (const name of ['inner-galli', 'south-lane', 'north-lane']) { const w = WAYS[name]; along(w.pts, 26).forEach(([e, n], i, a) => { if (i % 2 || i + 1 >= a.length) return; const d = toLine(e, n, w.pts).dir, o = w.w / 2 + 0.4, p = world(e - d[1] * o, n + d[0] * o), q = world(e + d[1] * o, n - d[0] * o); k.b.region = region(e, n); garland(k.b, [p.x, 128, p.z], [q.x, 128, q.z], 'bulbs', 14, ['#ffc96b', '#f4f1de', '#ff864b', '#f4f1de']); for (const c of [p, q]) { k.b.cyl(c.x, -8, c.z, 2.2, 1.5, 142, { mat: 'timber', tint: '#c2a062', seg: 7 }); k.nav.rect(c.x, c.z, 6, 6, 0, 8); } const v = world(e, n); k.b.light(v.x, 104, v.z, '#ffbe78', 0.8, 300); }); } k.b.region = ''; void lamp; }
 export const ENVS = ENV;
 /** The distributary, running west to east at rather under a walking pace. */
 export const canalStream = () => ({ pts: along(CANAL.filter(([e]) => e < BOUNDS.e + 60), 9).map(([e, n]) => { const w = world(e, n, -21); return [w.x, w.y, w.z] as [number, number, number]; }), half: 2.35 * M, speed: 34 });

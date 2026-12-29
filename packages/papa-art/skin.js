@@ -60,6 +60,9 @@ export function papaSkin(mesh, crease) {
       if (isSkin > .1) { vec3 q = vHead * 34.; vec2 m = (texture2D(uCrease, q.xy).rg + texture2D(uCrease, q.zy + .4).rg) - 1.; normal = normalize(normal + vec3(m * .16 * isSkin, 0.)); }`);
     f = after(f, 'emissivemap_fragment', `vec3 view_ = normalize(vViewPosition); float nap = 1. - saturate(abs(dot(normal, view_)));
       totalEmissiveRadiance += diffuseColor.rgb * uRim * nap * nap * (.16 * isCloth + .10 * isHair);
+      float backLight = pow(saturate(dot(normalize(vWPos - cameraPosition), uSunDir)), 4.);
+      totalEmissiveRadiance += uFogSun * uFogSun * backLight * (.18 + diffuseColor.rgb) *
+          (.012 + nap * nap * (.38 * isCloth + .75 * isHair));
       if (wet > .5) { float k = dot(reflect(-view_, normal), normalize(vec3(-.34, .52, .78))); totalEmissiveRadiance += uRim * (smoothstep(.955, .975, k) * .85 + smoothstep(.90, 1., dot(reflect(-view_, normal), normalize(vec3(.42, -.30, .86)))) * .07); }`);
     // Light carried sideways through skin: the shadow edge goes warm, and ears glow against the sun.
     f = after(f, 'lights_fragment_end', `float nl_ = dot(normal, normalize((viewMatrix * vec4(uSunDir, 0.)).xyz));

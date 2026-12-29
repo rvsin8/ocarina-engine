@@ -154,6 +154,23 @@ describe('choices and their consequences checkpoint together', () => {
     expect(store.read(0)!.papa!.bits).toContain('harpal:left');
   });
 
+  it('keeps room behind Papa when the gate title gives way to the walk to Deepo', () => {
+    const save = newCampaign();
+    Object.assign(save.papa!, { ch: 7, beat: 0 });
+    const { g } = new PapaBot(save);
+    onTestFinished(() => g.col.dispose());
+    g.step(neutralInput());
+    expect(g.panel?.kind).toBe('card');
+    for (let i = 0; i < 110; i++) g.step(neutralInput());
+    expect(g.panel).toBeNull();
+    const start = { ...g.player.pos };
+    for (let i = 0; i < 16; i++) {
+      expect(g.camera.view(1).dist).toBeGreaterThan(120);
+      g.step(makeInput(0, 1));
+    }
+    expect(Math.hypot(g.player.pos.x - start.x, g.player.pos.z - start.z)).toBeGreaterThan(60);
+  });
+
   it('keeps Deepo’s first answer available if the conversation is interrupted', () => {
     const { bot, s, g, store } = at(7, 'settle', ['read-book']);
     expect(bot.until(() => !!g.dialogue.line?.text.includes('You found it.'), 400), bot.report).toBe(true);

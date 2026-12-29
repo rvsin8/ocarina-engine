@@ -6,10 +6,23 @@ import { Folk } from '@gameplay/papa/folk';
 import { Cook, type Step } from '@gameplay/papa/modes';
 import { Stage, chapter, entrances, opt, say, tell } from '@gameplay/papa/stage';
 import { Taxi, Thing } from '@gameplay/papa/things';
-import { C, GARAGE, RIVER, TEA, city, cross, kerb, night, room, roomEnv, roomNav } from './city';
+import { C, GARAGE, QUAY, RIVER, TEA, city, cross, kerb, night, room, roomEnv, roomNav } from './city';
 import { KEEPS } from './ch2';
 import { W } from './people';
 import { M } from '../karwal/geo';
+
+// The meter has stopped. Turn from the next intersection to the same
+// water he heard on the tape. Frame the cab wherever the player parked it.
+function atTheRiver(s: Stage) {
+  const { x, z } = s.props.cab.pos;
+  const eye = { x: Math.min(x + 155, RIVER.x + 178), y: 112, z: z + 254 };
+  s.p.camera.setShot(eye, { x: x - 86, y: 0, z: z - 12 }, 58);
+}
+
+function listenForWater(s: Stage) {
+  const { z } = s.props.cab.pos;
+  s.p.camera.setShot({ x: QUAY + 125, y: 135, z }, { x: QUAY - 875, y: 80, z: z + 260 }, 61);
+}
 
 const me = (pa: string, text: string, mood: Line['mood'] = 'calm', more: Partial<Line> = {}) => say(W.cab, pa, text, mood, more);
 const p = (name: string, face: string) => (text: string, mood: Line['mood'] = 'calm', more: Partial<Line> = {}): Line => ({ who: name, face, text, mood, ...more });
@@ -47,7 +60,7 @@ const fares = (s: Stage): Record<number, Fare[]> => ({
     { id: 'river', name: 'No one', from: kerb(3, 5, 'n', -0.5), to: RIVER, place: 'the river', pay: 0,
       board: () => [tell('ਕੋਈ ਸਵਾਰੀ ਨਹੀਂ। ਤੂੰ ਮੀਟਰ ਬੰਦ ਕਰ ਦਿੰਦਾ ਏਂ।', 'Nobody is there. You turn the meter off.'), me('ਪਾਣੀ ਕਿੱਧਰ ਏ ਏਸ ਸ਼ਹਿਰ ਚ?', 'Which way is the water, in this city?', 'sad')],
       barks: () => [{ at: 0.2, pa: 'ਕਾਗਜ਼ ਬਣਨ ਤੱਕ ਬਾਹਰ ਗਿਆ ਤਾਂ ਮੁੜ ਨਹੀਂ ਆ ਸਕਦਾ। ਵਕੀਲ ਕਹਿੰਦਾ ਅਗਲੇ ਸਾਲ।', en: 'If I leave before the papers come, I cannot come back. Next year, the lawyer says.' }, { at: 0.55, pa: 'ਵਕੀਲ ਪਿਛਲੇ ਸਾਲ ਵੀ ਇਹੀ ਕਹਿੰਦਾ ਸੀ।', en: 'The lawyer said that last year too.' }],
-      alight: () => { const k = SOUND(s); return [tell('ਤੂੰ ਦਰਿਆ ਕੋਲ ਗੱਡੀ ਰੋਕ ਕੇ ਪੁਰਾਣੀ ਟੇਪ ਲਾਉਂਦਾ ਏਂ।', `You park by the river and play an old tape. ${k.label}. You were eleven.`, { do: () => { s.p.sfx(k.source, s.p.player.pos, 1.4); s.p.sfx('tape'); } }), me('ਪਹਿਲਾਂ ਪਾਣੀ ਦੀ ਆਵਾਜ਼ ਸੁਣ।', 'First, listen for water.', 'sad'), tell('ਤੂੰ ਦਿਨ ਚੜ੍ਹਨ ਤੱਕ ਉੱਥੇ ਈ ਰਿਹਾ। ਲੌਗ ਬੁੱਕ ਚ ਸਿਰਫ਼ ਇੰਨਾ ਲਿਖਿਆ: “ਮੀਟਰ ਬੰਦ।”', 'You stayed until it was light. In the logbook you wrote only: “Meter off.”', { do: () => s.remember('river') })]; } },
+      alight: () => { const k = SOUND(s); return [tell('ਤੂੰ ਦਰਿਆ ਕੋਲ ਗੱਡੀ ਰੋਕ ਕੇ ਪੁਰਾਣੀ ਟੇਪ ਲਾਉਂਦਾ ਏਂ।', `You park by the river and play an old tape. ${k.label}. You were eleven.`, { do: () => { atTheRiver(s); s.p.sfx(k.source, s.p.player.pos, 1.4); s.p.sfx('tape'); } }), me('ਪਹਿਲਾਂ ਪਾਣੀ ਦੀ ਆਵਾਜ਼ ਸੁਣ।', 'First, listen for water.', 'sad', { do: () => listenForWater(s) }), tell('ਤੂੰ ਦਿਨ ਚੜ੍ਹਨ ਤੱਕ ਉੱਥੇ ਈ ਰਿਹਾ। ਲੌਗ ਬੁੱਕ ਚ ਸਿਰਫ਼ ਇੰਨਾ ਲਿਖਿਆ: “ਮੀਟਰ ਬੰਦ।”', 'You stayed until it was light. In the logbook you wrote only: “Meter off.”', { do: () => s.remember('river') })]; } },
   ],
 });
 const shift = (n: number, goal: string, when: string) => ({

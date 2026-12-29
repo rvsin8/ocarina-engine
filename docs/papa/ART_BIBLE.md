@@ -18,7 +18,7 @@ They meet once, on one wall: his sparrow, and below it a smaller one carrying a 
 
 | Chapter | Hour | Sky, top to horizon | What the light is saying |
 |---|---|---|---|
-| 1 Return | Lohri dusk | `#1d2650` `#575480` `#d98d72` | Home looks like a photograph of home |
+| 1 Return | Lohri dusk | `#132344` `#454c72` `#ed8860` | Home looks like a photograph of home |
 | 2 Before he was Papa | Morning, then low sun | `#7ba3c0` `#bfd2d3` `#eee0bd` | The warmest daylight in the game. It is remembered, not seen |
 | 3 The canal | Red dusk | The original memory, kept as it was | Told to impress a child |
 | 4 The mela | Noon, then sundown | `#5488b4` to `#6a87ae` | The one place with every colour at once |
@@ -45,16 +45,27 @@ They meet once, on one wall: his sparrow, and below it a smaller one carrying a 
 - Faces carry seven moods: calm, glad, sad, stern, shy, tired, awe. The brow leads and the mouth follows.
 - Papa is not handsome in a heroic way. He is slow, he sits down with a hand on his knee, and children run ahead of him.
 
+## What the camera remembers
+
+At Lohri, the sun is low over the roof. The opening shot follows Papa’s gaze down the lane until the children enter his line of sight. At the fire, the shadows point back out to the village.
+
+The courtyard repeats. First a boy wakes to the sound of Bebe working. Years later he faces the way out while his father tells him what it will cost to leave. When he returns, Deepo waits in the gateway where Bebe stood with the bicycle.
+
+At the mela, keep the little wooden wheel and the families beneath it in the same frame. Across the ocean, let the cab come to rest before cutting to the river. On “First, listen for water,” the lights of the opposite bank break up on the surface.
+
 ## The interface
 
 It is made from what is in the family's tin trunk.
 
 | Piece | Made from | Colours |
 |---|---|---|
+| Cover | Two compositions of Papa, a small light in the fields and an empty patch of sky for the title | Indigo, ivory, saffron |
+| Speech | A painted portrait in the margin of the subtitles | Warm paper and gold |
+| Eight photographs | Illustrated prints on a cloth cover | Blue linen and cream |
 | Pause menu | An inland letter, unfolded | `#cfdce4`, airmail edge |
 | Album and endings | Prints with white borders | Painted by `tools/papa/paint.c` from staged scenes |
-| Cab meter | The red cloth of an account book | `#9c2a26` |
-| Chapter titles | A Gurmukhi numeral, hand sized | `#e9b92f` |
+| Cab meter | Dark enamel and a warm brass edge | Midnight and gold |
+| Chapter titles | A Gurmukhi numeral with a fine rule | `#ffd18a` |
 | Night behind it all | Lamp soot | `#171a2b` |
 
 Punjabi leads and English follows beneath, in Tiro Gurmukhi and Anek Gurmukhi. No cards, no dashboards, no icons that need learning.

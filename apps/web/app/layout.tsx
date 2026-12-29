@@ -6,8 +6,21 @@ import '@fontsource/tiro-gurmukhi';
 import '@fontsource-variable/anek-gurmukhi';
 import './globals.css';
 import './papa.css';
+import './cover.css';
+import './film.css';
+import './paper.css';
+
+const title = 'Papa · The Last Light of Karwal';
+const description = 'Papa remembers carrying a lantern through five gates. His son asks who held them. A playable family story in Punjabi and English, from Karwal to New York.';
+const image = {
+  url: '/paintings/papa.jpg', width: 1200, height: 630,
+  alt: 'Papa in an orange turban looks out across Karwal as a lantern shines in the fields at dusk.',
+};
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://' + (process.env.VERCEL_PROJECT_PRODUCTION_URL || 'ocarina-engine.vercel.app')),
+  openGraph: { type: 'website', title, description, images: [image] },
+  twitter: { card: 'summary_large_image', title, description, images: [image] },
   title: 'Papa, the last light of Karwal',
   description: 'A third-person adventure about a Punjabi father, his sister and his son. It runs in your browser, on a computer or a phone.',
   other: { 'apple-mobile-web-app-capable': 'yes' },
