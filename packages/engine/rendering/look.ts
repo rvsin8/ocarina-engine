@@ -55,9 +55,10 @@ const BLEND = 'if (uHdr > .5) { if (fA > .002) gl_FragColor.rgb = mix(gl_FragCol
 const FOG_LIT = FOG.replace('FOG_BLEND', BLEND);
 // Karwal's shelter belts meet a sky already softened by the horizon
 // painting. Keep a little of the foliage colour at full mist, using the
-// same curve for a close mesh and its distant silhouette.
+// same curve for a close mesh and its distant silhouette. The direct
+// path needs less contrast than the HDR grade, especially at night.
 const TREE_FOG = FOG.replace('FOG_BLEND',
-  'fA *= 1. - .32 * smoothstep(.38, .92, fA); ' + BLEND);
+  'fA *= 1. - mix(.11, .32, uHdr) * smoothstep(.38, .92, fA); ' + BLEND);
 /** Unlit shaders write display colours directly. */
 export const FOG_FLAT = FOG.replace('#ifdef USE_FOG', '').replace('#endif', '').replace('FOG_BLEND', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, fC, fA);');
 /** Depth pass that sways with the same wind, so leaf shadows move too. */

@@ -49,7 +49,13 @@ describe('a clear path through the lanes',()=>{
     const shot={eye:{x:-3839,y:55,z:-743.1},at:{x:-3850.7,y:50,z:-720.2},fov:58,roll:0};
     const original=structuredClone(shot), yaw=g.camera.inputYaw, player={...g.player.pos};
     const framed=camera.frame(g,shot,1.78,.05);
-    expect(framed.eye.y).toBeGreaterThan(95);
+    expect(framed.eye.y).toBeGreaterThan(shot.eye.y+12);
+    const view=(v:typeof shot)=>Math.atan2(v.at.x-v.eye.x,v.at.z-v.eye.z);
+    expect(view(framed)).toBeCloseTo(view(shot),4);
+    const drop=framed.eye.y-framed.at.y;
+    const range=Math.hypot(framed.eye.x-framed.at.x,framed.eye.z-framed.at.z);
+    // Leave at least ten degrees above the horizon for the row of roofs.
+    expect(Math.atan2(drop,range)).toBeLessThan((framed.fov/2-10)*Math.PI/180);
     expect(framed.fov).toBeGreaterThan(shot.fov);
     expect(g.col.ray(framed.at,framed.eye,undefined,true)).toBeNull();
     expect(g.player.pos).toEqual(player);

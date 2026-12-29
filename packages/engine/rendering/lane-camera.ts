@@ -34,15 +34,20 @@ export class LaneCamera {
     const t = clamp((110 - range) / 80, 0, 1);
     const near = t*t*(3 - 2*t);
     if (near === 0 && Math.abs(shift) < .1) return c;
-    // A child's head is below the usual aim point. Keep the far wall
-    // in view until the lens is right up against an obstruction.
-    const clearance = clamp(80 - range, 28, 50);
-    const up = near * clamp(at.y + clearance - eye.y, 0, 56) + Math.abs(shift) * .55;
-    const eye2 = { x: eye.x + dx*shift, y: eye.y + up, z: eye.z + dz*shift };
-    const at2 = { ...at, y: at.y + near*4 };
+    // Leave a sliver of skyline above a short arm. Move eye and aim
+    // together to look just beside Papa without changing the stick yaw.
+    const clearance = Math.min(28, 6 + range * .57);
+    const up = near * clamp(at.y + clearance - eye.y, 0, 40) + Math.abs(shift) * .55;
+    const shoulder = g.camera.calm ? 0 : -near * Math.min(10, range * .28) * clamp(2*(aspect-1), 0, 1);
+    const eye2 = { x: eye.x + dx*(shift+shoulder), y: eye.y + up, z: eye.z + dz*(shift+shoulder) };
+    const at2 = { x: at.x + dx*shoulder, y: at.y + near*13, z: at.z + dz*shoulder };
     const fov = c.fov + near * (aspect < 1 ? 5 : 10);
-    if (g.col.ray(eye, eye2, undefined, true) || g.col.ray(at2, eye2, undefined, true)) {
-      return { ...c, fov };
+    const blocked = () => g.col.ray(eye, eye2, undefined, true) || g.col.ray(at2, eye2, undefined, true);
+    if (blocked()) {
+      if (!shoulder) return { ...c, fov };
+      // A doorway may leave room to rise but no room to move sideways.
+      eye2.x = eye.x; eye2.z = eye.z; at2.x = at.x; at2.z = at.z;
+      if (blocked()) return { ...c, fov };
     }
     return { ...c, eye: eye2, at: at2, fov };
   }
