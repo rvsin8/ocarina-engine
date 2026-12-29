@@ -7,7 +7,7 @@ import { useUI } from '@web/lib/store';
 const pc = (v: number) => `${(Math.max(0, Math.min(1, v)) * 100).toFixed(1)}%`;
 const hour = (h: number) => { const m = Math.floor((h % 24) * 60 + 0.01), q = Math.floor(m / 60); return `${((q + 11) % 12) + 1}:${String(m % 60).padStart(2, '0')}`; };
 /** A page of the album: a print with a white edge, held by its corners. */
-export function Print({ id, slot, small }: { id: string; slot: number; small?: boolean }) { const m = MEMORIES[id] ?? ['', id], own = id.startsWith('p-') ? photo.get(slot, id) : null; return <figure className={small ? 'print small' : 'print'}><img src={own ?? `memories/${id}.webp`} alt="" width={600} height={400} loading="lazy" onError={(e) => { const image = e.currentTarget;
+export function Print({ id, slot, small }: { id: string; slot: number; small?: boolean }) { const m = MEMORIES[id] ?? ['', id], own = id.startsWith('p-') ? photo.get(slot, id) : null; return <figure className={small ? 'print small' : 'print'}><img src={own ?? `memories/${id}.webp`} alt="" width={1200} height={800} loading="lazy" onError={(e) => { const image = e.currentTarget;
     if (image.src.startsWith('data:')) image.src = `memories/${id}.webp`;
     else image.style.visibility = 'hidden'; }} /><figcaption><b lang="pa">{m[0]}</b><span>{m[1]}</span></figcaption></figure>; }
 const smudge = (t: string) => t.split(/(■+)/).map((x, i) => (x.startsWith('■') ? <i key={i} className="smudge" aria-label="unreadable" /> : x));

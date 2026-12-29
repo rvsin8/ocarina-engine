@@ -20,7 +20,7 @@ His boyhood name is **Chirra** (ਚਿੜਾ, cock sparrow). He scratched a spar
 | # | Scene | Challenge | Carries forward |
 |---|---|---|---|
 | 1 | `k-lohri` | Follow the children, notice the gate they skip | knock / leave sweets / call out |
-| 2 | `k-then` | Errands into painted memories; ride to Talibpur keeping sounds and pictures; cricket; the way through | what he scratched, the ball |
+| 2 | `k-then` | Run errands, collect photographs and sounds on the ride to Talibpur, play cricket and find the way through | what he scratched, the ball |
 | 3 | `gate-*` | Record the crossing, then be his sister while it replays | who he says held the gate |
 | 4 | `k-mela` | Kushti: read, counter, pin | win the final, or carry Bittu out |
 | 5 | `k-leave` | Villagers keep schedules and pass on what you tell them; then dusk: secrets against time at home | how the fare was paid, the promise |

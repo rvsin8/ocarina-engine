@@ -9,18 +9,42 @@ async function checkDaylight(h, quality, scene) {
     await page.getByTestId('dialogue').click();
     await page.waitForFunction(() => window.game.game.dialogue.line?.text === 'Five rupees. A whole fair.' && document.querySelector('.go-on'), null, { timeout: 90000 });
   }
-  const lit = await page.evaluate(async () => {
+  const checkBloom = quality === 'high' && scene === 'k-mela';
+  const [lit, injected] = await page.evaluate(async (checkBloom) => {
     const sample = document.createElement('canvas');
     sample.width = 16;
     sample.height = 9;
     const ctx = sample.getContext('2d');
-    await new Promise(requestAnimationFrame);
+    // A non-finite highlight used to propagate through every level of
+    // the blur. Seed one in the actual HDR target for a single frame.
+    const { scene, gl } = window.game.world;
+    const after = scene.onAfterRender;
+    let injected = false;
+    if (checkBloom) scene.onAfterRender = function (...args) {
+      after.apply(this, args);
+      const target = gl.getRenderTarget();
+      if (!target || injected) return;
+      const c = gl.getContext(), box = c.getParameter(c.SCISSOR_BOX);
+      const enabled = c.isEnabled(c.SCISSOR_TEST);
+      c.enable(c.SCISSOR_TEST);
+      c.scissor(target.width >> 1, target.height >> 1, 2, 2);
+      c.clearBufferfv(c.COLOR, 0, new Float32Array([NaN, Infinity, 0, 1]));
+      c.scissor(...box);
+      if (!enabled) c.disable(c.SCISSOR_TEST);
+      injected = true;
+    };
+    try {
+      await new Promise(requestAnimationFrame);
+    } finally {
+      scene.onAfterRender = after;
+    }
     ctx.drawImage(window.game.world.gl.domElement, 0, 0, 16, 9);
     const { data } = ctx.getImageData(0, 0, 16, 9);
     let count = 0;
     for (let i = 0; i < data.length; i += 4) if (data[i] + data[i + 1] + data[i + 2] > 150) count++;
-    return count;
-  });
+    return [count, injected];
+  }, checkBloom);
+  if (checkBloom) h.ok('exercised the HDR bloom filter', injected);
   h.ok('daylight in ' + scene + ' on ' + quality, lit > 36, lit + '/144 samples lit');
 }
 const PLACES = [['1.1', 'k-lohri'], ['2.1', 'k-then'], ['2.2', 'k-then-eve'], ['3.0','gate-court'], ['4.1', 'k-mela'], ['4.3', 'k-mela-eve'], ['5.1', 'k-leave'], ['5.2', 'k-leave-eve'], ['5.3', 'k-leave-dawn'], ['6.0', 'k-cab'], ['6.5', 'k-room'], ['7.1', 'k-return'], ['8.1', 'k-last']];

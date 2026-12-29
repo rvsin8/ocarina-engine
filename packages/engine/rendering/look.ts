@@ -15,7 +15,7 @@ wP = instanceMatrix * wP;
 #endif
 wP = modelMatrix * wP;`;
 let warned = false;
-export interface PatchOpt { rim?: number; wrap?: number; wind?: 'leaf' | 'grass' | 'none'; fx?: boolean; key?: string; pars?: string; vpars?: string; vertex?: string; albedo?: string; normal?: string; extra?: Record<string, THREE.IUniform>; emissive?: string }
+export interface PatchOpt { rim?: number; wrap?: number; wind?: 'leaf' | 'grass' | 'none'; fx?: boolean; treeLine?: boolean; key?: string; pars?: string; vpars?: string; vertex?: string; albedo?: string; normal?: string; extra?: Record<string, THREE.IUniform>; emissive?: string }
 export interface FxUniforms { uFlash: { value: number }; uFade: { value: number }; uFlashColor: { value: THREE.Color } }
 
 export function patch<T extends THREE.MeshStandardMaterial>(m: T, o: PatchOpt = {}): T & { userData: { fx: FxUniforms } } {
@@ -33,9 +33,9 @@ export function patch<T extends THREE.MeshStandardMaterial>(m: T, o: PatchOpt = 
     if (o.albedo) f = f.replace('#include <map_fragment>', o.albedo); if (o.normal) f = f.replace('#include <normal_fragment_maps>', o.normal);
     if (o.emissive) f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${o.emissive}`);
     f = f.replace('#include <opaque_fragment>', `float rimK = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.2) * saturate(normal.y * .5 + .65); outgoingLight += uRim * rimK * ${rim.toFixed(3)};\n${o.fx ? 'outgoingLight += diffuseColor.rgb * uFill * (.35 + .65 * saturate(dot(normal, normalize(vViewPosition)))); outgoingLight = mix(outgoingLight, uFlashColor * 1.7, uFlash * .72); outgoingLight += vec3(1., .5, .12) * fadeEdge * 3.;' : ''}\n#include <opaque_fragment>`);
-    f = f.replace('#include <fog_fragment>', FOG_LIT); s.fragmentShader = f;
+    f = f.replace('#include <fog_fragment>', o.treeLine ? TREE_FOG : FOG_LIT); s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => `look:${o.key ?? ''}:${wrap}:${rim}:${o.wind ?? ''}:${!!o.fx}:${(o.vertex ?? '').length}:${(o.albedo ?? '').length}`;
+  m.customProgramCacheKey = () => `look:${o.key ?? ''}:${wrap}:${rim}:${o.wind ?? ''}:${!!o.fx}:${(o.vertex ?? '').length}:${(o.albedo ?? '').length}${o.treeLine ? ':trees' : ''}`;
   return m as T & { userData: { fx: FxUniforms } };
 }
 /**
@@ -51,7 +51,14 @@ const FOG = `#ifdef USE_FOG
  fA = clamp(fA + .10 * exp(-max(vWPos.y + 20., 0.) * .012) * smoothstep(fogNear * .3, fogNear * 1.6, fD), 0., .985); vec3 fC = mix(fogColor, uFogSun, pow(max(dot(fRay, uSunDir), 0.), 5.) * .8); FOG_BLEND
 #endif`;
 /** Lit surfaces: blend in display space even when the target is HDR. */
-const FOG_LIT = FOG.replace('FOG_BLEND', 'if (uHdr > .5) { if (fA > .002) gl_FragColor.rgb = mix(gl_FragColor.rgb, dIn(mix(dOut(gl_FragColor.rgb), fC, fA)), smoothstep(0., .06, fA)); } else gl_FragColor.rgb = mix(gl_FragColor.rgb, fC, fA);');
+const BLEND = 'if (uHdr > .5) { if (fA > .002) gl_FragColor.rgb = mix(gl_FragColor.rgb, dIn(mix(dOut(gl_FragColor.rgb), fC, fA)), smoothstep(0., .06, fA)); } else gl_FragColor.rgb = mix(gl_FragColor.rgb, fC, fA);';
+const FOG_LIT = FOG.replace('FOG_BLEND', BLEND);
+// Karwal's shelter belts meet a sky already softened by the horizon
+// painting. Keep a little of the foliage colour at full mist, using the
+// same curve for a close mesh and its distant silhouette. The direct
+// path needs less contrast than the HDR grade, especially at night.
+const TREE_FOG = FOG.replace('FOG_BLEND',
+  'fA *= 1. - mix(.11, .32, uHdr) * smoothstep(.38, .92, fA); ' + BLEND);
 /** Unlit shaders write display colours directly. */
 export const FOG_FLAT = FOG.replace('#ifdef USE_FOG', '').replace('#endif', '').replace('FOG_BLEND', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, fC, fA);');
 /** Depth pass that sways with the same wind, so leaf shadows move too. */

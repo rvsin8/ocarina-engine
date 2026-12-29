@@ -48,6 +48,59 @@ function awning(k: Fair, e: number, n: number, yaw: number, w: number, d: number
 }
 const counter = (b: SceneBuilder, w: number, z: number, cloth: string) => { b.box(0, 0, z, w, 32, 24, { mat: 'planks', tint: '#a98050', bevel: 0 }); b.box(0, 32, z, w + 4, 2, 28, { mat: 'cloth', tint: cloth, bevel: 0, solid: false }); b.box(0, 14, z + 13.6, w + 4, 18, 1.4, { mat: 'cloth', tint: cloth, bevel: 0, solid: false }); };
 
+/** The photographer's painted cloth. Keep the centre quiet for the two
+ * sitters and repeat the canal from the cover just over their shoulders.
+ * All the flat shapes share one cloth batch and the weave of the backing. */
+function photoCloth(b: SceneBuilder) {
+  b.box(0, 0, -40, 140, 104, 3, { mat: 'cloth', tint: '#c1dbd6', bevel: 0, uv: 32 });
+  type Point = [number, number];
+  function paint(depth: number, tint: string, xy: Point[]) {
+    const v = xy.map(([x,y]) => ({ x, y, z: -38.5 + depth * .065 }));
+    const triangles = [];
+    for (let i = 1; i + 1 < xy.length; i++) triangles.push([0, i, i+1]);
+    b.poly('cloth', v, triangles, { tint, solid: false, uv: 32 });
+  }
+  function oval(depth: number, tint: string, x: number, y: number, w: number, h: number, n = 16) {
+    paint(depth, tint, Array.from({ length:n }, (_,i) => {
+      const a = i * Math.PI * 2 / n;
+      return [x + w*Math.cos(a), y + h*Math.sin(a)];
+    }));
+  }
+  const gold = '#f8c543', ink = '#31415b', water = '#318986';
+  oval(1, gold, -35, 59, 6.2, 6.2, 32);
+  for (const [x,y,w] of [[-55,36,31],[-22,35,26],[20,34,31],[49,35,26]]) {
+    oval(2,'#8fa6ac',x,y,Math.min(w,70-Math.abs(x)),13);
+  }
+  // Fine stands of poplar above the mustard.
+  for (const [x,h] of [[-56,18],[-51,12],[-43,14],[-40,11],[-27,9],[20,13],[24,16],[29,12],[56,17]]) {
+    paint(3,'#53687a',[[x-.24,35],[x+.24,35],[x+.1,38+h],[x-.1,38+h]]);
+    oval(4,'#53687a',x,39+.62*h,1.5,.5*h,9);
+  }
+  paint(5,gold,[[-70,0],[70,0],[70,38],[-70,38]]);
+  for (let row = 0; row < 4; row++) {
+    const y = 35-row*(2.5+row*.55);
+    paint(6,'#bc812f',[[-70,y],[70,y],[70,y+.28],[-70,y+.28]]);
+  }
+  paint(7,water,[[11,0],[55,0],[31,38],[25,38]]);
+  for (const [x,y,w] of [[25,33,4],[26,32,6],[24,26,4],[25,25,9],[30,15,12]]) {
+    paint(8,'#adcfc2',[[x,y],[x+w,y+.46],[x+w,y+.68],[x,y+.25]]);
+  }
+  oval(9,'#ab4939',28,37.5,10.7,4.7,24);
+  paint(10,gold,[[17,32],[39,32],[39,36],[17,36]]);
+  for (const x of [25.6,30.4]) oval(11,water,x,35,2.3,3.4,18);
+  paint(12,water,[[22.8,30],[33,30],[32,34.5],[23.5,34.5]]);
+  // The spreading tree makes a frame along the right edge of the print.
+  paint(13,ink,[[38,13],[42,13],[41,54],[39.6,52]]);
+  for (const [x,y,w] of [[34,54,7],[39,58,6],[45,60,7],[49,54,6],[55,58,6],[43,52,5]]) {
+    paint(14,ink,[[39.7,45],[41,45],[x+.6,y],[x-.5,y]]);
+    oval(15,ink,x,y,w,4.8,11);
+  }
+  for (const [x,y] of [[-44,68],[-40,69.7],[-32,67]]) {
+    paint(16,ink,[[x-2.2,y+.9],[x,y],[x,y+.42]]);
+    paint(16,ink,[[x,y],[x+2.2,y+1.25],[x,y+.42]]);
+  }
+}
+
 export function fair(hour: 'day' | 'evening', seed = 5): Fair {
   const b = new SceneBuilder(seed), nav = new Nav(-58 * M, -58 * M, 58 * M, 58 * M, 24), k: Fair = { b, nav }, r = b.rng, evening = hour === 'evening';
   const inFair = (e: number, n: number) => Math.hypot(e / 1.15, n) < 47;
@@ -67,7 +120,12 @@ export function fair(hour: 'day' | 'evening', seed = 5): Fair {
   for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832, q = { x: PIT.x + Math.sin(a) * 300, z: PIT.z + Math.cos(a) * 300 }; if (i % 3 === 0) { b.cyl(q.x, 0, q.z, 4, 3, 172, { mat: 'timber', tint: '#c9a366', seg: 8 }); nav.rect(q.x, q.z, 10, 10, 0, 8); } const c = ((i + 3) / 12) * 6.2832; if (i % 3 === 0) garland(b, [q.x, 168, q.z], [PIT.x + Math.sin(c) * 300, 168, PIT.z + Math.cos(c) * 300], evening ? 'bulbs' : 'flags', 24); }
   awning(k, -15.4, -20, Math.PI / 2, 150, 84, '#b8322c', '#efe3c4', () => { counter(b, 130, 20, '#7a2f2f'); for (let i = 0; i < 5; i++) { b.cyl(-52 + i * 26, 36 - 18 / 2, 20, 1.4, 1.4, 18, { mat: 'timber', roll: Math.PI / 2, seg: 6, solid: false }); for (let j = 0; j < 7; j++) b.cyl(-60 + i * 26 + j * 2.6, 36 - 1.6 / 2, 20, 5, 5, 1.6, { mat: 'glass', tint: CLOTHS[(i + j) % 6], roll: Math.PI / 2, seg: 14, open: true, solid: false }); } });
   awning(k, -15.4, -11, Math.PI / 2, 130, 84, '#e0a030', '#efe3c4', () => { counter(b, 110, 20, '#d8a24a'); b.lathe(-26, 34, 18, [[4, 0], [18, 3], [21, 8]], { mat: 'metal', tint: '#4a4038', seg: 18, solid: false }); for (let i = 0; i < 9; i++) b.cyl(16 + (i % 3) * 9, 34 + Math.floor(i / 3) * 2.4, 14 + ((i * 5) % 9), 4.6, 4.6, 2.2, { mat: 'gold', tint: '#e8902a', seg: 10, solid: false }); b.light(-26, 46, 18, '#ff9a48', 1.0, 160, 0.3); });
-  awning(k, 10.8, -21, -Math.PI / 2, 150, 90, '#2f4f86', '#efe3c4', () => { b.box(0, 0, -40, 140, 104, 3, { mat: 'cloth', tint: '#7fa3b8', bevel: 0 }); b.lathe(38, 40, -37, [[14, 0], [22, 12], [16, 26], [4, 34]], { mat: 'cloth', tint: '#e9c3a0', seg: 16, solid: false }); b.box(-30, 0, -37, 60, 44, 1.4, { mat: 'cloth', tint: '#4f7a4a', bevel: 0, solid: false }); b.box(0, 0, 34, 20, 30, 20, { mat: 'timber', bevel: 0 }); b.box(0, 30, 34, 15, 13, 18, { mat: 'dark', bevel: 1, solid: false }); b.cyl(0, 36 - 8 / 2, 22, 4, 4, 8, { mat: 'metal', pitch: Math.PI / 2, seg: 12, solid: false }); });
+  awning(k, 10.8, -21, -Math.PI / 2, 150, 90, '#2f4f86', '#efe3c4', () => {
+    photoCloth(b);
+    b.box(0, 0, 34, 20, 30, 20, { mat: 'timber', bevel: 0 });
+    b.box(0, 30, 34, 15, 13, 18, { mat: 'dark', bevel: 1, solid: false });
+    b.cyl(0, 36 - 8 / 2, 22, 4, 4, 8, { mat: 'metal', pitch: Math.PI / 2, seg: 12, solid: false });
+  });
   // More stalls nobody needs but everybody walks past, on both sides of the way in.
   ([[-15.4, -29], [-15.4, -38], [10.8, -31], [10.8, -39], [24, -14], [24, -2], [-26, 6], [-24, 17], [20, 22], [33, 12]] as const).forEach(([e, n], i) => awning(k, e, n, e < 0 ? Math.PI / 2 : -Math.PI / 2, 120 + (i % 3) * 16, 80, CLOTHS[i % 6], CLOTHS[(i + 2) % 6], () => { counter(b, 100, 18, CLOTHS[(i + 1) % 6]); for (let j = 0; j < 6; j++) b.lathe(-42 + j * 16, 34, 18, [[3, 0], [6 + (j % 2) * 2, 4], [5, 8], [1.5, 11]], { mat: j % 2 ? 'dirt' : 'paint', tint: CLOTHS[(i + j) % 6], seg: 10, solid: false }); }));
   // The vaid's tent stands at the far corner, by the road.

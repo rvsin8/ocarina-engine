@@ -62,11 +62,11 @@ function courtyard(g: Game, father: Mark, boy: Mark, aspect: number): Framing | 
 }
 
 /** Test the whole sightline, not just whether another person is at the lens. */
-export function obstructs(head: Vec3, eye: Vec3, other: Vec3) {
+export function obstructs(head: Vec3, eye: Vec3, other: Vec3, margin = 0) {
   const dx = eye.x-head.x, dz = eye.z-head.z;
   const u = clamp(((other.x-head.x)*dx + (other.z-head.z)*dz) / (dx*dx+dz*dz || 1),0,1);
   return u > .05 && other.y + 7 > head.y + u*(eye.y-head.y)
-    && Math.hypot(head.x+u*dx-other.x,head.z+u*dz-other.z) < 10+u*3;
+    && Math.hypot(head.x+u*dx-other.x,head.z+u*dz-other.z) < 10+u*3+margin;
 }
 
 // A host can be perfectly centred while a child is split by the edge of
@@ -238,7 +238,10 @@ export class Conversation {
     if(both && beside && !change && this.key==='together' && this.held) return this.held;
     const wide=both && beside ? together(g,both,beside,cast,aspect) : null;
     const key = wide ? 'together' : palm ? 'palm-'+line.focus : lamp ? 'his-hand' : atDoor ? 'ledge' : pair ? 'friends' : actor ? actor.id+'-'+(line.focus ?? '') : '';
-    if (!change && this.held && (this.key === key || now-this.cut < (g.camera.calm ? 18 : 11))) return this.held;
+    // A shot of Deepo's palms cannot carry Bebe's next spoken line.
+    // Return to the speaker even when the player advances the insert quickly.
+    const leavingHands = !hands && (this.key === 'his-hand' || this.key.endsWith('-palms'));
+    if (!change && this.held && !leavingHands && (this.key === key || now-this.cut < (g.camera.calm ? 18 : 11))) return this.held;
     this.width = aspect;
     let frame: Framing | null = question && owner ? courtyard(g,hero,owner,aspect) : wide;
     if (g.sceneId==='k-room' && actor?.model==='cast/fare-harpal') {
@@ -293,7 +296,9 @@ export class Conversation {
         const at = offset(target.eyes,from,0,shift,offsetY);
         if (g.col.ray(target.eyes,eye,undefined,true) || g.col.ray(at,eye,undefined,true)) continue;
         if (phone && obstructs(target.eyes,eye,{x:84,y:62,z:29})) continue;
-        if (cast.some(m => m !== target && obstructs(target.eyes,eye,m.eyes))) continue;
+        // The eyes of a leaning actor can move several units away from
+        // their standing mark. Reserve that room on both sides of the line.
+        if (cast.some(m => m !== target && obstructs(target.eyes,eye,m.eyes,5))) continue;
         const shot = { eye, at, fov, roll:0 };
         if(offering && cast.some(m=>child(m) && cutsFace(shot,m.eyes,aspect))) {
           frame ??= shot;

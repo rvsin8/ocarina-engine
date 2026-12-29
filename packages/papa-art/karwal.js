@@ -20,6 +20,7 @@ import { BX, BZ, HALF } from '@world/papa/city';
 import { cutaway, asphalt, blades, cropMap, fields, silt } from './fields.js';
 import { detail } from './detail.js';
 import { people } from './skin.js';
+import { paranda } from './paranda.js';
 import { dressPapa } from './hero.js';
 import { CLOTH, dastarGeometry, colouredWrap } from './dastar.js';
 
@@ -104,6 +105,10 @@ export function mountKarwal(world, game, quality = 'high', shared = null, off = 
     if (!head || !lids) return;
     if (id === ELDER) {
       dressed.set(root, isElder(root) ? { update() {}, dispose() {} } : dressPapa(root, { quality, campaign:true, crease: kit.ripple }));
+      return;
+    }
+    if (id === 'sis-girl' && head.parent?.parent?.name === 'chest') {
+      dressed.set(root, paranda(head.parent.parent,head,high));
       return;
     }
     const c = off.has('dastar') ? null : CLOTH[id];

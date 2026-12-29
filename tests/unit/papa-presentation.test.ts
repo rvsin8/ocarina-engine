@@ -5,6 +5,7 @@ import { CollisionWorld } from '@engine/physics/collision-world';
 import { Assets } from '@engine/rendering/assets';
 import { cabWindow } from '@engine/rendering/cabin';
 import { Conversation, costume, cutsFace, enterPit, obstructs } from '@engine/rendering/conversation';
+import { LaneCamera } from '@engine/rendering/lane-camera';
 import { inAlbum, crossing } from '@engine/rendering/crossing';
 import { solarTime } from '@engine/rendering/winter';
 import { mouth } from '@engine/rendering/performance';
@@ -39,6 +40,54 @@ const advance = (d:DialogueRunner)=>{
   expect(d.complete).toBe(true);
   d.tick(tap(),()=>{});
 };
+
+describe('a clear path through the lanes',()=>{
+  it('lifts the view past a close wall without moving the player or changing the input heading',()=>{
+    const {g}=start(5,'dusk'), camera=new LaneCamera();
+    g.dialogue.close();
+    g.camera.clearShot();
+    const shot={eye:{x:-3839,y:55,z:-743.1},at:{x:-3850.7,y:50,z:-720.2},fov:58,roll:0};
+    const original=structuredClone(shot), yaw=g.camera.inputYaw, player={...g.player.pos};
+    const framed=camera.frame(g,shot,1.78,.05);
+    expect(framed.eye.y).toBeGreaterThan(shot.eye.y+12);
+    const view=(v:typeof shot)=>Math.atan2(v.at.x-v.eye.x,v.at.z-v.eye.z);
+    expect(view(framed)).toBeCloseTo(view(shot),4);
+    const drop=framed.eye.y-framed.at.y;
+    const range=Math.hypot(framed.eye.x-framed.at.x,framed.eye.z-framed.at.z);
+    // Leave at least ten degrees above the horizon for the row of roofs.
+    expect(Math.atan2(drop,range)).toBeLessThan((framed.fov/2-10)*Math.PI/180);
+    expect(framed.fov).toBeGreaterThan(shot.fov);
+    expect(g.col.ray(framed.at,framed.eye,undefined,true)).toBeNull();
+    expect(g.player.pos).toEqual(player);
+    expect(g.camera.inputYaw).toBe(yaw);
+    expect(shot).toEqual(original);
+    g.camera.setShot(shot.eye,shot.at);
+    expect(camera.frame(g,shot,1.78,.05)).toBe(shot);
+  });
+  it('keeps the horizon in the frame a few steps out from the wall',()=>{
+    const {g}=start(2,'errands'), camera=new LaneCamera();
+    g.dialogue.close();
+    g.camera.clearShot();
+    const shot={eye:{x:-2290,y:59,z:-1468},at:{x:-2248,y:50,z:-1487},fov:58,roll:0};
+    const {eye,at,fov}=camera.frame(g,shot,1.78,.05);
+    const tilt=Math.atan2(eye.y-at.y,Math.hypot(eye.x-at.x,eye.z-at.z));
+    expect(tilt).toBeLessThan(fov*Math.PI/360);
+    expect(eye.y).toBeGreaterThan(shot.eye.y);
+  });
+  it('eases away from the courtyard wall and keeps the boy in view',()=>{
+    const {g}=start(2,'errands'), camera=new LaneCamera();
+    g.dialogue.close();
+    g.camera.clearShot();
+    const shot={eye:{x:-2230.6,y:100,z:-1723.4},at:{x:-2264.1,y:50,z:-1468.2},fov:58,roll:0};
+    const first=camera.frame(g,shot,1.78,.05), settled=camera.frame(g,shot,1.78,.65);
+    expect(first.eye.x).toBeGreaterThan(shot.eye.x);
+    expect(settled.eye.x).toBeGreaterThan(first.eye.x);
+    expect(settled.at).toEqual(shot.at);
+    expect(g.col.ray(settled.at,settled.eye,undefined,true)).toBeNull();
+    g.camera.calm=true;
+    expect(camera.frame(g,shot,1.78,.1)).toBe(shot);
+  });
+});
 
 describe('direction follows the line',()=>{
   it('keeps the foot of the village walls after the collision meshes have been released',()=>{
@@ -205,6 +254,11 @@ describe('the canal, the gate and the lamp',()=>{
     expect(cam.frame(g,1.75,1)).toEqual(palms);
     advance(g.dialogue);
     expect(g.dialogue.line?.choices?.length).toBeGreaterThan(1);
+    // Even a fast advance should leave the insert for the person speaking.
+    expect(g.dialogue.line?.face).toBe('bebe');
+    const reply=cam.frame(g,1.75,1);
+    expect(reply).toBeTruthy();
+    expect(reply).not.toEqual(palms);
   });
   it.each([
     ['paid','ticket'], ['promise','parting'],

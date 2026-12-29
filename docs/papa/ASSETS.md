@@ -12,10 +12,12 @@ Nothing was bought, and no model, texture, sound, tune, line or picture was take
 | Lantern, brass lid, blue ticket, scratched bird, sweet dishes, courtyard fittings, fair stalls and New York lodging | Procedural meshes in `karwal-views.ts`, `threshold.ts`, `frontage.ts`, `pandal.ts` and `lodging.ts` | This project |
 | Hand pump, copper pot, wooden spade and irrigation channel | Built in `pump.ts`, `pumping.ts`, `digging.ts` and `irrigation.ts`. The wrists and ankles are posed by `contact.ts`. | This project |
 | Fields, ground haze, spectators and rooftop photographs | Procedural stem drawings, noise, cast poses and silver prints in `harvest.js`, `mist.js`, `spectators.js` and `tools/preview/prints.ts` | This project |
+| Deepo’s braid | Three woven strands and two tassels bound to her neck and upper body in `packages/papa-art/paranda.js` | This project |
+| Photographer’s backdrop | Shapes drawn on cloth in `packages/world/papa/fair.ts` echo the supplied canal illustration | Project geometry based on the supplied artwork |
 | Turbans | Pleated cloth built wrap by wrap in `packages/papa-art/dastar.js` | This project |
 | Trees, crops, bicycle, taxi, bonfire, sparrows, bat, dhol, everything in the fair and the city, parked cars, fire escapes and snow included | Geometry in code (`groves.js`, `fields.js`, `karwal-views.ts`, `props.ts`, `fair.ts`, `city.ts`, `street.ts`) | This project |
 | Surface textures | Generated in code | This project |
-| 27 album pictures, `public/memories/` | Staged in the game by `tools/papa/memories.mjs`, painted by `tools/papa/paint.c` | This project |
+| 27 album pictures, `public/memories/` | Captured from the game at 1200 × 800 by `tools/papa/memories.mjs` and encoded with Sharp | This project |
 | Canal cover, Home Screen icon and link preview | Vector paths based on the upper-left scene of the supplied four-panel illustration. The icon uses the same boy and the link preview uses the whole panel. | Adaptation of supplied artwork |
 | Eight photographs | Eight of the album pictures, in chapter order, with their own captions | This project |
 | Title lettering, ink stroke, paper fibre, sparrow, lantern, controls and postmark | Typeset text, SVG and CSS in the web app | Project artwork and the fonts below |

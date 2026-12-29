@@ -7,6 +7,7 @@ import type { Game } from '@gameplay/game';
 import type { Stage } from '@gameplay/papa/stage';
 import type { GameEvent } from '@engine/core/events';
 import type { Vec3 } from '@engine/core/math';
+import { LaneCamera } from './lane-camera';
 import { Conversation, enterPit, passingDoor } from './conversation';
 import { Assets } from './assets';
 import { Atmosphere, LightPool } from './environment';
@@ -23,6 +24,7 @@ import { SceneWarmup } from './warmup';
 /** Presentation root. Reads the simulation, never writes to it. */
 export class WorldRenderer {
   readonly direction: Conversation;
+  private lane = new LaneCamera();
   private cabin?: Cabin;
   readonly views: ActorViews; readonly particles = new Particles(); private lib: MaterialLib; private kit: FoliageKit; private world: WorldMesh | null = null; private air: Atmosphere | null = null; private grass: Grass | null = null; private lights: LightPool | null = null; private post: Post | null = null; private overlay = new THREE.Group(); private version = -1; private actorsRoot = new THREE.Group(); private size = new THREE.Vector2();
   /** False while a scene's models are still arriving; the app keeps the curtain down. */ warmup = new SceneWarmup(); get ready() { return this.warmup.phase === 'ready'; } private time = 0; private focus = new THREE.Vector3(); private fwd = new THREE.Vector3(); private frustum = new THREE.Frustum(); private pm = new THREE.Matrix4(); private emberT = 0; private moteT = 0; info = { calls: 0, triangles: 0 }; private shown: Game | null = null; private menu = false;
@@ -38,7 +40,7 @@ export class WorldRenderer {
   setQuality(q: Quality, g: Game) { this.quality = q; this.build(g, this.menu); }
   /** Called before a scene's meshes are replaced, so anything mounted on them can let go. */ onBuild: (() => void) | null = null;
   private build(g: Game, menu: boolean) {
-    this.direction.clear(); this.onBuild?.();
+    this.direction.clear(); this.lane.reset(); this.onBuild?.();
     this.cabin?.dispose();
     this.cabin = !menu && inAlbum(g) && g.sceneId==='k-cab'
       ? new Cabin(this.scene, this.assets, this.views) : undefined;
@@ -75,8 +77,10 @@ export class WorldRenderer {
     const base = directed ?? this.view?.(this.time) ?? g.camera.view(alpha, pending as never, this.time);
     const bout=campaign && g.panel?.kind==='bout'
       ? {player:g.player.id, foe:g.panel.foe, fair:g.sceneId.startsWith('k-mela')} : undefined;
+    const following = campaign && !directed && !bout && 'dist' in base;
+    if (!following) this.lane.reset();
     const c = !campaign || directed ? base : bout?.fair
-      ? enterPit(base,cam.aspect) : passingDoor(g,base,alpha,cam.aspect);
+      ? enterPit(base,cam.aspect) : passingDoor(g,following ? this.lane.frame(g,base,cam.aspect,dt) : base,alpha,cam.aspect);
     cam.position.set(c.eye.x, c.eye.y, c.eye.z); cam.up.set(Math.sin(c.roll), Math.cos(c.roll), 0); cam.lookAt(c.at.x, c.at.y, c.at.z); const fov = c.fov * (!directed && cam.aspect < 1 ? 1.35 : 1); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const p = g.player; this.focus.set(p.prevPos.x + (p.pos.x - p.prevPos.x) * alpha, p.prevPos.y + (p.pos.y - p.prevPos.y) * alpha, p.prevPos.z + (p.pos.z - p.prevPos.z) * alpha); this.fwd.set(c.at.x - c.eye.x, 0, c.at.z - c.eye.z).normalize(); const away = !directed && (g.camera.inShot || !!this.view), near = away ? this.fwd.clone().multiplyScalar(260).add(cam.position) : this.focus; look.uFocus.value.copy(this.focus);
     if (campaign && (g.sceneId==='k-leave' || g.sceneId==='k-leave-eve')) {
@@ -109,7 +113,7 @@ export class WorldRenderer {
   project(p: Vec3): { x: number; y: number; d: number } | null { const v = P.set(p.x, p.y, p.z).project(this.camera); if (v.z > 1) return null; return { x: v.x * 0.5 + 0.5, y: 0.5 - v.y * 0.5, d: this.camera.position.distanceTo(P.set(p.x, p.y, p.z)) }; }
   dispose() {
     this.warmup.cancel(); this.openingStage = null;
-    this.direction.clear(); this.onBuild?.(); // Take off the painted layer while its meshes and their handlers are still available.
+    this.direction.clear(); this.lane.reset(); this.onBuild?.(); // Take off the painted layer while its meshes and their handlers are still available.
     this.onBuild = null;
     this.cabin?.dispose(); this.cabin = undefined;
     this.views.clear();

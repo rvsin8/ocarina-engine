@@ -75,7 +75,7 @@ ALBUM_RAW=/tmp/karwal-negatives node tools/papa/memories.mjs
 npm run build
 ```
 
-The middle step poses the characters in the game, lights each scene and sends the frames through the album's brush renderer. It needs GCC and Pillow. Pass individual memory names after the command to replace selected prints. Use `ALBUM_OUT` for a proof directory. The existing player's optional photographs are stored separately. These staged pictures are never used as evidence of real-time play.
+The middle step poses the characters in the game and captures each scene at 1200 × 800. Sharp encodes those frames as WebP without painting over the faces or the lighting. A blank frame fails the export and leaves the previous print in place. Pass individual memory names after the command to replace selected prints. Use `ALBUM_OUT` for a proof directory. The existing player's optional photographs are stored separately. These staged pictures are never used as evidence of real-time play.
 
 ## Replaying a shot
 
