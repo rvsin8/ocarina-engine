@@ -115,6 +115,14 @@ The fair costs more than on 28 December, 18% at low and 7% at high, because its 
 9. In Chapter 2 one near wall fills half the frame, and the yard beyond is bare.
 10. Text sits over people in Chapters 2, 4 and 5.
 
+### Since the screening
+
+Not scored again, so the numbers above stand.
+
+- Faults 1 and 5 are corrected. The dye on the crowd reaches cloth only, and Bebe is in clear view.
+- `tools/papa/faces.mjs` plays a recorded run and counts, in pixels, how much of each speaker's face is in the picture. Of 167 lines with a speaker to show, the face was missing or turned away on 7 in landscape and 4 on an upright phone. Both are now 0, leaving out three close-ups that are meant to show the gate and the book. Men thrown in a bout had been filmed as if they were standing.
+- Five lines in landscape, four of them Bhabi's by the fire, still have standing neighbours cropped at the shoulders.
+
 ### What is needed to pass
 
 Footage of these same moments from a real phone and a real graphics card, scored by at least three people who did not work on the game and are not told the target.
