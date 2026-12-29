@@ -27,7 +27,7 @@ The optional painted layer can be removed for comparisons with `?plain`. Individ
 
 ## Opening a scene
 
-The title serves a different painting for tall screens. Typesetting stays live in both orientations. The cover is opaque, so after the title view is ready the production menu can rest the renderer. The introduction uses two image sheets and can open without allocating a WebGL canvas.
+The entire 4∶3 canal illustration sits beside the title and menu in landscape, and between them in portrait. The lettering stays live in both orientations. The cover is opaque, so after the title view is ready the production menu can rest the renderer. The introduction uses two image sheets and can open without allocating a WebGL canvas.
 
 The campaign creates its cast on its first simulation tick. During a scene change the renderer lets the stage run that tick behind the curtain, collects its model requests, then waits for the required assets and three drawn frames. This keeps the bicycle handoff and the entrance to the fair populated from the moment the player sees them. The title and save slots retain the lighter menu loading path.
 
@@ -90,7 +90,7 @@ The numbers are in [EVALUATION.md](EVALUATION.md). In short: on a software rende
 
 ## The rooftop and the horizon
 
-The opening illustration lives in `public/karwal.webp`. The title, bilingual typography, menu and floating sparks are separate HTML elements. The browser stops drawing the covered 3D scene after warmup and returns to it for Journeys. The illustration is an interpretation of the story. The chapter opening uses the playable village.
+The [earlier rooftop study](../evidence/papa/rooftop.jpg) shows Papa and a child at sunset. The current title uses the canal illustration described above.
 
 The sunset setting in `environment.ts` warms the underside of the clouds toward the sun. The first and last bands of trees in `horizon.js` share one generated texture. They represent distant shelter belts beyond the playable fields. The flock uses one mesh, with wingbeats calculated in the vertex shader. The bonfire uses the existing flame sheets and particle pool.
 

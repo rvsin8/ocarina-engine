@@ -2,7 +2,7 @@
 
 [Play all eight chapters](https://ocarina-engine.vercel.app/) · [Read Eight photographs](https://ocarina-engine.vercel.app/?photos) · [Release checks](docs/papa/RELEASE.md)
 
-![Papa and a child beside a lantern, looking across Karwal at sunset](docs/evidence/papa/rooftop.jpg)
+![A boy in an orange turban looks across the canal toward a red bridge in Karwal](apps/web/public/paintings/papa.jpg)
 
 Papa comes home to Karwal for Lohri. He remembers carrying a lantern through five gates at the canal. His son has one question. **Who held the gates?**
 
@@ -15,8 +15,6 @@ Walk the lanes of a village in Punjab, ride a bicycle to the fair and drive a ye
 **To come back later** choose **Menu → Save and close** and check that it worked. Return in the same browser at the same address and select **Continue**. **Journeys** lets you keep separate stories. Saves stay on your device. If browser storage is unavailable, keep that tab open.
 
 The 3D game needs WebGL 2. **Eight photographs** is a short illustrated introduction you can read without it. During the game, pause to enlarge the photographs you collect. The separate `/papa-preview` page shows an earlier art study.
-
-![Papa at dusk over the fields of Karwal](apps/web/public/paintings/papa.jpg)
 
 Karwal is a real village, laid out from open survey data ([what is surveyed and what is not](docs/KARWAL_GEODATA.md)). The family and everything they say are fiction.
 Punjabi dialogue appears in Gurmukhi with English subtitles.

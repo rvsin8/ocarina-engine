@@ -4,7 +4,7 @@ Nothing was bought, and no model, texture, sound, tune, line or picture was take
 
 | Asset | Made by | Rights |
 |---|---|---|
-| Rooftop title illustration, `public/karwal.webp` | Generated for Papa with OpenAI image generation and encoded as WebP. The lettering and sparrow are rendered separately. | Generated for this project |
+| Earlier rooftop study, `public/karwal.webp` | Generated for Papa with OpenAI image generation and encoded as WebP. See the [rooftop study](../evidence/papa/rooftop.jpg). | Generated for this project |
 | 41 villagers and Papa already in the game | `tools/sculpt/` (signed-distance sculpting in Python), before this branch | This project |
 | 19 new people: Papa as a boy, a young man and a cab driver; Deepo as a girl, a woman and an elder; Bebe, Bapu, his son, Master ji and the rest | `tools/sculpt/karwal_cast.py`, same method | This project. **Sculpted from written descriptions of invented characters, not from any photograph** |
 | 27 models for the family, children, neighbours, wrestlers and five fares | `tools/sculpt/family.py` builds on the original `cast.py` and `karwal_cast.py` recipes. The new head shapes, eyelids, lips, knit patterns and winter clothes use the original skeletons. | This project |
@@ -16,7 +16,8 @@ Nothing was bought, and no model, texture, sound, tune, line or picture was take
 | Trees, crops, bicycle, taxi, bonfire, sparrows, bat, dhol, everything in the fair and the city, parked cars, fire escapes and snow included | Geometry in code (`groves.js`, `fields.js`, `karwal-views.ts`, `props.ts`, `fair.ts`, `city.ts`, `street.ts`) | This project |
 | Surface textures | Generated in code | This project |
 | 27 album pictures, `public/memories/` | Staged in the game by `tools/papa/memories.mjs`, painted by `tools/papa/paint.c` | This project |
-| Title in two orientations, square Home Screen icon, 20 dialogue portraits, eight introductory illustrations | OpenAI image generation for this release. The reference material came from this project’s character designs and staged game images. See the illustration notes below. | AI-generated for this project |
+| Canal cover and link preview | Adapted from the upper-left panel of the four village scenes supplied for the cover. See the illustration notes below. | Supplied artwork adapted with OpenAI image generation |
+| Square Home Screen icon, 20 dialogue portraits, eight introductory illustrations | References came from this project’s character designs and staged game images. | AI-generated for this project |
 | Title lettering, ink stroke, paper fibre, sparrow, lantern, controls and postmark | Typeset text, SVG and CSS in the web app | Project artwork and the fonts below |
 | Clouds, lights, birds, snow, river reflections, woven mats, wheel and hanging cradles | Original geometry, materials and shaders in the renderer and world builders | This project |
 | Coarser versions of people and creatures, `public/models/far/` | Made from the models by `tools/papa/coarse.ts`. The models themselves are unchanged | This project |
@@ -34,9 +35,9 @@ The detailed fittings, clothes, crops and interiors are artistic interpretations
 
 ## Illustration notes
 
-The two compositions of the cover were generated separately to keep both the elder and the lantern bearer in view. The cover files in `apps/web/public/paintings/` are `karwal.webp` and `karwal-tall.webp`. The link preview, `papa.jpg`, uses the landscape composition with the game's live title lettering. The square icon uses a separate close-up generated from the portrait cover. Three opaque PNGs carry the same composition at 180, 192 and 512 pixels.
+The supplied panel shows a boy facing a red bridge where the canal winds through mustard fields. OpenAI image generation redrew that panel as a standalone illustration. The game uses `apps/web/public/paintings/canal.webp` in both orientations. The link preview, `papa.jpg`, pairs the same illustration with the game's Punjabi and English title. The square Home Screen icon keeps the earlier close-up of Papa at 180, 192 and 512 pixels.
 
-The twenty miniatures in `portraits.webp` are matched to characters by `Portrait.tsx`. The reader draws the eight illustrated plates from two sheets, `summer.webp` and `winter.webp`. The five WebP images and the icon were created with OpenAI image generation and encoded for web delivery. No private family photographs were supplied to the image generator for these illustrations.
+The twenty miniatures in `portraits.webp` are matched to characters by `Portrait.tsx`. The reader draws the eight illustrated plates from two sheets, `summer.webp` and `winter.webp`. These miniatures, plates and the icon were created with OpenAI image generation and encoded for web delivery. No private family photographs were supplied to the image generator for these illustrations.
 
 The 27 collectible prints still use the original staged game captures. Opening the illustrated reader leaves every saved journey untouched.
 

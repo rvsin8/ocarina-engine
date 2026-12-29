@@ -3,7 +3,7 @@ import { newCampaign, newSave, type SaveData } from '@gameplay/inventory/save';
 import type { Session } from '@web/lib/session';
 import { useUI } from '@web/lib/store';
 import { CHAPTER_NAMES, photo } from '@web/lib/memories';
-import { Etching, Karwal, TitleMark } from './Cover';
+import { Etching, FictionNotice, Karwal, TitleMark } from './Cover';
 import { Photographs } from './Photographs';
 import { SettingsPanel } from '../Settings';
 
@@ -92,7 +92,7 @@ export function Front({ session }: { session: Session }) {
       <button className="front-link" onClick={() => read(true)}><Etching mark="prints" />Eight photographs</button>
       <button className="front-link" onClick={() => setPrefs(true)}><Etching mark="settings" />Settings</button>
     </nav>
-    <p className="fiction">The family is invented. The village of Karwal is real.</p>
+    <FictionNotice />
   </div>;
 }
 function Tear({ onYes }: { onYes: () => void }) { const [ask, setAsk] = useState(false); return ask ? <button className="tear sure" onClick={onYes} onBlur={() => setAsk(false)}>Erase for good</button> : <button className="tear" onClick={() => setAsk(true)}>Erase</button>; }
