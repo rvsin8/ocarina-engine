@@ -20,6 +20,24 @@ const dyes=[
   [1.74,.41,.28],[1.93,1.04,.19],[.22,.8,1.14],[.6,.36,1.24],
   [.16,.77,.48],[1.36,.5,.68],[1.18,1.04,.86],[.58,.73,1.65]
 ];
+// The GLBs store vertex coordinates in a quantized box. Rest height in
+// that box isn't the standing height in metres, especially for children.
+// Select the cloth region authored by family.py before fading at the hem.
+export function coatWeights(geometry) {
+  const { position, uv1 } = geometry.attributes;
+  const weights = new T.BufferAttribute(new Uint8Array(position.count), 1, true);
+  if (!uv1) return weights;
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  const { min, max } = geometry.boundingBox;
+  const height = max.y - min.y || 1;
+  for (let i = 0; i < position.count; i++) {
+    if (uv1.getY(i) >= .01 || Math.round(16 * uv1.getX(i)) !== 5) continue;
+    const h = (position.getY(i) - min.y) / height;
+    weights.setX(i, T.MathUtils.smoothstep(h, .39, .47));
+  }
+  return weights;
+}
+
 function locations() {
   const groups = cast.map(()=>[]);
   function add(i,a,r,h,standing=false) {
@@ -106,18 +124,20 @@ export function spectators(world,game,frames) {
       const fields=new T.InstancedInterleavedBuffer(new Float32Array(places[i].flat()),8);
       fields.setUsage(T.DynamicDrawUsage);
       batches.push({g,fields,people:places[i]});
+      g.setAttribute('aCoat',coatWeights(src));
       g.setAttribute('aSeat',new T.InterleavedBufferAttribute(fields,4,0));
       g.setAttribute('aClothes',new T.InterleavedBufferAttribute(fields,4,4));
       m.geometry=g; m.frustumCulled=false; m.castShadow=false;
       // Quantized GLBs need their authored bind-to-model transform here.
       const matrix=m.matrixWorld.clone(), inverse=matrix.clone().invert();
       extend(m.material,'mela-seats',shader=>{
-        Object.assign(shader.uniforms,{uBowl:time,uHeight:{value:model.height},uToModel:{value:matrix},uToBind:{value:inverse}});
+        Object.assign(shader.uniforms,{uBowl:time,uToModel:{value:matrix},uToBind:{value:inverse}});
         shader.vertexShader=after(shader.vertexShader,'common',`
+          attribute float aCoat;
           attribute vec4 aSeat;
           attribute vec4 aClothes;
           uniform mat4 uToModel, uToBind;
-          uniform float uBowl,uHeight;
+          uniform float uBowl;
           varying float vCloth;
           varying vec3 vCoat;
           mat3 turnSeat(float a) {
@@ -134,9 +154,7 @@ export function spectators(world,game,frames) {
           seated.z+=tilt*(.024*sin(uBowl*2.17+phase)+.067*sin(phase));
           vec3 q=aSeat.xyz+turnSeat(aSeat.w)*seated*aClothes.x;
           transformed=(uToBind*vec4(q,1.)).xyz;
-          vec3 bindPoint=(uToModel*vec4(position,1.)).xyz/uHeight;
-          vCloth=smoothstep(.39,.47,bindPoint.y)*(1.-smoothstep(.718,.793,bindPoint.y))
-            *(1.-smoothstep(.153,.225,abs(bindPoint.x)));
+          vCloth=aCoat;
           vCoat=aClothes.yzw;
         `);
         shader.fragmentShader=after(after(shader.fragmentShader,'common','varying vec3 vCoat; varying float vCloth;'),

@@ -14,12 +14,29 @@ import { BRIDGE, bridgeLocal, canalAgrees, onBridge } from '../../packages/papa-
 import { growTree, type TreeSpecies } from '../../packages/papa-art/trees.js';
 import { bridge } from '../../packages/papa-art/bridge.js';
 import { litterRelief } from '../../packages/papa-art/ground.js';
+import { coatWeights } from '../../packages/papa-art/spectators.js';
 import { lantern } from '../../packages/papa-art/light.js';
 import { contactShade } from '../../packages/papa-art/fields.js';
 
 beforeAll(init);
 const species: TreeSpecies[] = ['tahli','neem','kikar','safeda','bohr','kachnar','khajoor','plane'];
 describe('opt-in Karwal authored art', () => {
+  it('dyes a ringside sweater without colouring skin, hair, turbans, eyes or hems', () => {
+    const mesh = new THREE.BufferGeometry();
+    // Several regions at the same height, plus two vertices at the bounds.
+    const tags = [6, 5, 1, 2, 3, 4, 5, 5, 3];
+    for (const [offset, scale] of [[0, 1], [.59, .59]]) {
+      const points = [-1, -.5, .3, .3, .3, .3, .3, .3, 1].flatMap(y => [0, offset + y * scale, 0]);
+      mesh.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+      mesh.setAttribute('uv1', new THREE.Float32BufferAttribute(tags.flatMap((n,i) => [n/16, i === 7 ? .19 : 0]), 2));
+      mesh.computeBoundingBox();
+      const mask = coatWeights(mesh);
+      expect(tags.map((_, i) => mask.getX(i))).toEqual([0,0,0,0,0,0,1,0,0]);
+    }
+    mesh.deleteAttribute('uv1');
+    expect(coatWeights(mesh).array.every((w: number) => w === 0)).toBe(true);
+    mesh.dispose();
+  });
   it('starts the shaft of light at the moving flame without changing where the child aims', () => {
     const original = new THREE.Vector3(0,40,0), target = new THREE.Vector3(188,55,-67);
     const ray = target.clone().sub(original);
@@ -103,6 +120,15 @@ describe('opt-in Karwal authored art', () => {
       for (const geometry of [near, far]) {
         for (const attribute of Object.values(geometry.attributes)) expect(Array.from(attribute.array).every(Number.isFinite)).toBe(true);
         expect(Math.max(...Array.from(geometry.index!.array))).toBeLessThan(geometry.attributes.position.count);
+        const uv = geometry.attributes.uv, ids = geometry.index!.array;
+        let minArea = Infinity;
+        for (let i = 0; i < ids.length; i += 3) {
+          const a = ids[i], b = ids[i+1], c = ids[i+2];
+          const u = uv.getX(a), v = uv.getY(a);
+          const twiceArea = (uv.getX(b)-u)*(uv.getY(c)-v) - (uv.getY(b)-v)*(uv.getX(c)-u);
+          minArea = Math.min(minArea, Math.abs(twiceArea));
+        }
+        expect(minArea, 'every triangle covers a patch of the atlas').toBeGreaterThan(0);
       }
     } finally { near.dispose(); same.dispose(); far.dispose(); }
   });

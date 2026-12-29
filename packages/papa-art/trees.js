@@ -32,8 +32,11 @@ const cellUV = (id, u, v) => {
   const n = CELLS[id], x = n % COLS, y = Math.floor(n / COLS);
   return [(x + PAD + u * (1 - 2 * PAD)) / COLS, 1 - (y + 1 - PAD - v * (1 - 2 * PAD)) / ROWS];
 };
-// One solid texel block for wood. Its UV never varies, so it always reads the top mip.
-const WOOD_UV = [.0035, .0035];
+// The lower corner of the leaf atlas is solid white. Give every side of a
+// limb a small patch there. Sampling a single point across the whole limb
+// can produce non-finite values with anisotropic filtering and HDR bloom.
+// Keep u + v below the wood threshold in treeMaterial.
+const woodUV = (u, v) => [.0018 + .0018 * u, .0018 + .0018 * v];
 
 /** A single leaf: two halves of slightly different green and a pale midrib. */
 function leaf(g, x, y, angle, length, width, tones, tip = .34) {
@@ -258,7 +261,7 @@ class Shape {
         const a = j / sides * TAU, n = x.clone().multiplyScalar(cos(a)).addScaledVector(y, sin(a));
         const q = p.clone().addScaledVector(n, radii[k] * (1 + .09 * sin(a * 3 + k * 1.7)));
         const shade = .62 + .38 * clamp(q.y / 60);
-        this.vertex(q, n, WOOD_UV, colour.map(v => v * shade), clamp(q.y / height), 0);
+        this.vertex(q, n, woodUV(j / sides, k / (points.length - 1)), colour.map(v => v * shade), clamp(q.y / height), 0);
       }
     });
     for (let k = 0; k + 1 < points.length; k++) for (let j = 0; j < sides; j++) {
