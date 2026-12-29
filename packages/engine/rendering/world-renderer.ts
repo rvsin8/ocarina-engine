@@ -1,3 +1,5 @@
+import { PUMP_ACTION, PUMP_PERIOD } from '@world/karwal/pump';
+import { CUT_BANK, DIG_PERIOD } from '@world/papa/irrigation';
 import { Cabin } from './cabin';
 import { crossing, inAlbum } from './crossing';
 import * as THREE from 'three';
@@ -88,8 +90,10 @@ export class WorldRenderer {
     // remains unchanged and sync starts as soon as its models are ready.
     if (!menu || this.ready) this.views.sync(g.actors.all() as never, { campaign, paving:g.scene.paving, cabin: !!inside, bout,
       yard:campaign && g.sceneId==='k-then',
-      pumpMark:campaign && g.sceneId==='k-then' && g.panel?.kind==='beat' && g.panel.label==='Pump'
-        ? g.panel.mark+(alpha-1)/26 : undefined,
+      pumpMark:campaign && g.sceneId==='k-then' && g.panel?.kind==='beat' && g.panel.label===PUMP_ACTION
+        ? g.panel.mark+(alpha-1)/PUMP_PERIOD : undefined,
+      digMark:campaign && g.sceneId==='k-then' && g.panel?.kind==='beat' && g.panel.label===CUT_BANK
+        ? g.panel.mark+(alpha-1)/DIG_PERIOD : undefined,
       mala:campaign && g.sceneId==='k-mela-eve' && g.save.papa?.bits.includes('mela:won'),
       pain:g.panel?.kind==='carry' ? g.panel.pain : undefined, lohri: campaign && g.sceneId==='k-lohri', room: g.sceneId==='k-room' && campaign, cook: g.panel?.kind==='cook' ? g.panel : undefined, parts: campaign ? this.direction.parts : undefined, tick: g.tick, alpha, dt, time: this.time, hero: g.save.hero, particles: this.particles, eye: cam.position, frustum: this.frustum }); this.emberT += dt; if (this.emberT > 0.12) { this.emberT = 0; for (const l of g.scene.lights) if (l.flicker && l.flicker > 0.15 && Math.hypot(l.x - cam.position.x, l.z - cam.position.z) < 900 && Math.random() < 0.5) this.particles.emit('ember', { x: l.x, y: l.y - 8, z: l.z }, { color: l.color }); }
     if (this.ready && !away && !g.scene.indoor && g.scene.grass && (this.moteT += dt) >= 0.5) {

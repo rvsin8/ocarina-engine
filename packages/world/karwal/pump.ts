@@ -9,7 +9,7 @@ export const PUMP={
   ...world(p.e+4.9,p.n-p.w/2+2), yaw:Math.atan2(26,22),
   yoke:43, pin:-4.65, handle:29.2, lip:17, water:16.5,
 };
-const hardware={mat:'paint' as const, tint:'#416d65', solid:false as const, seg:14};
+const hardware={mat:'tool' as const, tint:'#416d65', solid:false as const, seg:14};
 const trim={...hardware,tint:'#9e9474'};
 const nut={...hardware,tint:'#705f4e',seg:6};
 
@@ -26,7 +26,7 @@ export function pumpLever(b:SceneBuilder,angle=0) {
 export function handpump(b:SceneBuilder,morning:boolean) {
   const {x,z,yaw,yoke,pin,lip}=PUMP;
   b.at(x,0,z,Math.PI*.75,()=>{
-    b.cyl(0,0,0,34,34,3,{mat:'plaster',tint:'#ae9980',seg:20,solid:false});
+    b.cyl(0,0,0,34,34,3,{mat:'stone',tint:'#ae9980',seg:20,solid:false});
     b.lathe(0,3,0,[[5,0],[4,4],[4,34],[6,36],[6,44],[3,48]],
       {...hardware,seg:10,solid:{mat:'metal'}});
   });
@@ -51,7 +51,7 @@ export function handpump(b:SceneBuilder,morning:boolean) {
       return;
     }
     // Old copper ghara. A turned-in rim leaves the water visible.
-    b.cyl(0,3.06,lip,7.8,7.9,.09,{mat:'plaster',tint:'#5b4538',seg:20,solid:false});
+    b.cyl(0,3.06,lip,7.8,7.9,.09,{mat:'stone',tint:'#5b4538',seg:20,solid:false});
     b.lathe(0,3.16,lip,[[4.75,0],[7.65,1.87],[8.62,5.55],[8.06,8.61],[6.6,10.4],[4.22,11.71],[4.27,13.4],
       [5.51,13.94],[5.59,14.47],[4.55,14.53],[3.91,13.64],[3.79,12.93]],{...hardware,tint:'#c47d42',seg:20});
     b.cyl(0,16.29,lip,4.69,5.63,.98,{...trim,tint:'#f6c17b',seg:20,open:true});

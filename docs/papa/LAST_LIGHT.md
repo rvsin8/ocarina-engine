@@ -1,6 +1,6 @@
 # The Last Light visual pass
 
-PAPA runs at `/`. The title illustration, the eight-page reader and the album lead into the same journey. The pictures below the dialogue come from the cast used by the WebGL game.
+PAPA runs at `/`. The title illustration, the eight-page reader and the album lead into the same journey. Dialogue uses the illustrated portraits with portraits from the 3D cast as a fallback. The 27 collectible prints are staged with the playable sets and characters.
 
 ## The recurring shot
 
@@ -13,7 +13,7 @@ The family home has a mended gate, a worn place to sit and a small sparrow cut w
 | Chapter | Check during play | Where to adjust it |
 | --- | --- | --- |
 | 1 | Follow Preet's raised hands, Papa's reply, the turn past the unlit step and the return on foot. Turn back to look at the clothes and gates from the other side. | `ch1.ts`, `frontage.ts`, `threshold.ts`, `conversation.ts` |
-| 2 | Steering turns the boy's wrists with the fork. The crank moves both shoes. Follow the opening through the mustard, past the windbreak and pump. | `things.ts`, `contact.ts`, `bunds.ts`, `harvest.js` |
+| 2 | At the pump his hands share the crossbar. In the field he braces the shaft of the spade between both hands. On the ride he turns the fork and the crank moves his shoes. | `pumping.ts`, `digging.ts`, `irrigation.ts`, `things.ts`, `contact.ts` |
 | 3 | At the canal, watch the shaft of light start at the flame and fall across the planking. After the crossing, Deepo shows her hands and hides them. The boy has the lantern. | `crossing.ts`, `crossing.js`, `ch3.ts`, `performance.ts` |
 | 4 | Walk through the occupied shelters. During practice, look at the rival's torso and leading knee. At the fair both wrestlers stand on the capped pit and share a grip. | `pandal.ts`, `spectators.js`, `contact.ts` |
 | 5 | Linger in front of the house as the clock advances. Resting speeds the passage of the shadow. Look again at the same plaster in the mist on the morning of the bus. Watch for Bapu's folded blue ticket, the four on the charpai and the lid in the young man's hand. Compare it with the lid on the last night. | `winter.ts`, `environment.ts`, `masonry.js`, `verandah.ts` |
@@ -30,6 +30,8 @@ The rig uses world-space targets and the lengths of its two limb segments for th
 The family meshes include a second UV channel. Off the face it tags surfaces. On three fitted strips it identifies the local coordinates of the eyes, lips and brows. Expression and eye direction are per actor. Colour, normals and skinning still live in the single packed body mesh. The orange dastar, silver beard and embroidered shoulder cloth are fitted separately. Older casts continue to load without the second UV channel.
 
 When the children call at each of the four houses, the serving dish carries the treats in that household's dialogue. A row of fanlights above the doors and a stripe of light below repeat at each visit.
+
+In Chapter 2 the beat panels drive the lever, blade, elbows and fingers. `PUMP_PERIOD` and `DIG_PERIOD` keep the rendered stroke aligned with the input window. Both angles use view-only marks. They never move the player in the simulation. The handle material stays opaque when a wall fades between the player and the camera. The irrigation channel and the moving water share the same subdivisions so the bed stays below the surface through the bend.
 
 The Chapter 3 finish is selected only for the campaign crossing. The frame holds a print of the same two children who cross the canal, and three lines at the entrance have Gurmukhi captions. Replaying the gate from the original adventure keeps its own environment. Geometry for spectators, clothes, door repairs and vegetation never adds gameplay actors or alters the survey. The roof overlay projects the pitch of the puzzle lens. It leaves the input, tolerance and hold duration to the existing mode.
 
@@ -63,7 +65,7 @@ Use the packed models before computing detail ranges. Packing changes vertex ord
 
 ## Contact sheets and the family album
 
-Use the same Node and Chromium as for the web checks. The studies include four angles per face, a common camera height for the costume and silhouette rows, and seven expressions. Read the expressions from left to right as calm, glad, sad, stern, shy, tired and awed.
+Use the same Node and Chromium as for the web checks. The studies include four angles per face, a common camera height for the costume and silhouette rows, and seven expressions. The portrait camera checks the crown of the posed model so the top of a dastar or a patka knot stays in frame. Read the expressions from left to right as calm, glad, sad, stern, shy, tired and awed.
 
 ```bash
 export CHROMIUM_PATH=/usr/bin/chromium
@@ -82,12 +84,12 @@ Run the [release checks](RELEASE.md) and serve the static export. The review com
 ```bash
 export CHROMIUM_PATH=/usr/bin/chromium
 npx tsx tools/papa/record.ts /tmp/karwal.json 0 46
-node tools/papa/review.mjs /tmp/karwal.json /tmp/stills 132,202,375,3157,9430,29346,31486,35960,38816,41235,41498,42988,55479,55738,56618,59815,59859,61682,66808
-SIZE=390x844 TOUCH=1 Q=low node tools/papa/review.mjs /tmp/karwal.json /tmp/portrait 132,202,3157,31486,42988,56618,66808
+node tools/papa/review.mjs /tmp/karwal.json /tmp/stills 132,202,375,3157,5884,7785,9430,29346,31486,36212,39068,41487,41750,43240,55731,55990,56858,60055,60099,61922,67048
+SIZE=390x844 TOUCH=1 Q=low node tools/papa/review.mjs /tmp/karwal.json /tmp/portrait 132,202,3157,5884,7785,31486,43240,56858,67048
 WALK_STOP=402 CLEAN=1 SIZE=768x432 node tools/papa/review.mjs /tmp/karwal.json /tmp/stride 353-424
 ```
 
-Tick numbers refer to this particular recorded route. Check the recording's `marks` and `script` when changing choices. A range is inclusive. Saved frames play back at 20 fps. The simulation advances normally through omitted intervals, but those intervals are skipped by the renderer. For the older static export set `SNAPSHOT=/absolute/path/to/out` and `EARLIER=1`. Its canal has no campaign paint layer.
+Tick numbers refer to this particular recorded route. Check the recording's `marks` and `script` when changing choices. A range is inclusive. Saved frames play back at 20 fps. The simulation advances normally through omitted intervals, but those intervals are skipped by the renderer. For the parent export at `98bef17` set `SNAPSHOT=/absolute/path/to/out` and `EARLIER=1`. Its canal has no campaign paint layer.
 
 `CALM=1` tests the calmer camera. `CLEAN=1` hides interface elements for inspection. `TURN_AT` releases the stick at a tick, then sends ordinary look input and walks back. `HOLD_AT` releases all input from that tick. `WALK_STOP` and `SIDE_STOP` use a side camera for gait study. The first also reduces the stick magnitude. Keep these camera studies separate from ordinary gameplay comparisons.
 

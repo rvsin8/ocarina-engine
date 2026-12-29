@@ -3,7 +3,7 @@ import { Beats, Cricket, Keep, Riding } from '@gameplay/papa/modes';
 import { Stage, chapter, facing, opt, say, tell } from '@gameplay/papa/stage';
 import { Ball, Bicycle, Thing } from '@gameplay/papa/things';
 import { HOME, Karwal, tree } from '../karwal/village';
-import { M, SPARROW, lane } from '../karwal/geo';
+import { M, SPARROW, along, lane } from '../karwal/geo';
 import { CUT_BANK, DIG_PERIOD, IRRIGATION, earthwork } from './irrigation';
 import { PUMP_ACTION, PUMP_PERIOD } from '../karwal/pump';
 import { haystack } from '../karwal/props';
@@ -153,7 +153,13 @@ function dress(k: Karwal) {
   { const a = AKHARA; b.lathe(a.x, a.y - 3, a.z, [[166, 0], [162, 12], [146, 14], [134, 5]], { mat: 'dirt', tint: '#a9774b', seg: 36, solid: { noLedge: true } }); b.cyl(a.x, a.y + 0.6, a.z, 138, 138, 2, { mat: 'dirt', tint: '#c98f5c', seg: 36, solid: false }); for (let i = 0; i < 3; i++) b.lathe(a.x + 150 + i * 17, a.y, a.z - 96, [[3, 0], [9, 5], [11, 22], [6, 32], [2.4, 37], [2.4, 50], [3.4, 53]], { mat: 'timber', tint: '#a5723f', seg: 12, solid: false }); }
   PUMP = at(HOME.e + 4.9, HOME.n - HOME.half.n + 2.0); const h = at(-222, -112); haystack(b, h.x, h.y, h.z, r); k.nav.rect(h.x, h.z, 90, 90, 0, 10); void around; void lane; void M; void court;
 }
-const flow = () => { const P = IRRIGATION.map(([e, n]) => at(e, n)); return new Thing('flow', { ...P[0], y: P[0].y + 3 }, 0, { ch: { fill: 0.12 }, tag: { pts: P.map((q) => `${(q.x - P[0].x).toFixed(0)},${(q.y - P[0].y).toFixed(1)},${(q.z - P[0].z).toFixed(0)}`).join(';'), half: '15' } }); };
+// Use the bed's subdivisions so the dry bends stay below the current
+// as it reaches the far end of the field.
+function flow() {
+  const points=along(IRRIGATION,5).map(([e,n])=>at(e,n)), start=points[0];
+  const pts=points.map(q=>[q.x-start.x,q.y-start.y,q.z-start.z].map(v=>v.toFixed(2)).join(',')).join(';');
+  return new Thing('flow',{...start,y:start.y+4.16},0,{ch:{fill:.12},tag:{pts,half:'15'}});
+}
 export const morning = village('k-then', 'Karwal, as he remembers it', 'then', 'morning', (q) => ({ model: (q.papa?.ch ?? 2) > 2 ? 'papa-young' : 'papa-boy', pace: 60 }), dress, (s, set) => {
   const { person } = set; if (s.papa.ch === 4) return train(s, set);
   person(W.bebe, at(HOME.chulha[0] - 0.9, HOME.chulha[1] - 0.9), 0.8); person(W.bapu, FIELD, 1.2); person(W.banto, at(...TAI)); person(W.master, TEACH, -2.2); s.prop('flow', flow()); s.prop('bike', new Bicycle(at(HOME.step[0] + 1.2, HOME.step[1] + 2.4), 0)); s.prop('can', new Thing('can', at(HOME.chulha[0] - 1.6, HOME.chulha[1] - 1.4)));

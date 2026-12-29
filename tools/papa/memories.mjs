@@ -11,7 +11,7 @@ const dest = process.env.ALBUM_OUT ?? 'apps/web/public/memories';
 const only = process.argv.slice(2);
 for (const dir of [tmp,dest]) await mkdir(dir,{recursive:true});
 // Every scene is held still: the stage stops directing and each person simply keeps their pose.
-const HELP = `(()=>{const g=window.game.game,s=[...g.actors.all()].find(a=>a.type==='stage');g.dialogue.close();s.update=()=>{};s.mode=null;g.panel=null;const M=36,F=s.folk,pl=g.player;
+const HELP = `(()=>{const g=window.game.game,s=[...g.actors.all()].find(a=>a.type==='stage');g.dialogue.close();g.camera.clearShot();s.update=()=>{};s.mode=null;g.panel=null;const M=36,F=s.folk,pl=g.player;
 const W=(e,n,h=0)=>({x:e*M,y:h*M+g.scene.height(e*M,-n*M),z:-n*M});
 const ground=p=>{
   const hit=g.col.floor(p.x,p.y+34,p.z);
@@ -50,7 +50,12 @@ const S = {
     put(F.aunty,a,y,'talk');
     me(off(a,y,1.31),y+3.14,'idle','can');
     cam(off(a,y+.92,3.26,1.21),off(a,y,.66,.81),40)`],
-  water: ['2.0', `s.props.flow.view.ch.fill=1;s.props.flow.view.prevCh.fill=1;put(F.bapu,W(-212.4,-98.6),1.2,'armsCrossed');me(W(-211.2,-97.6),-2.2,'pump');cam(W(-206.4,-94.0,1.7),W(-212,-98.6,.45),44)`],
+  water: ['2.0', `
+    s.props.flow.view.ch.fill=1;s.props.flow.view.prevCh.fill=1;
+    const a=W(-214,-100),p=W(-210,-96.4);
+    put(F.bapu,a,k.yaw(a,p),'idle');
+    me(p,-2.2,'pump');
+    g.panel={kind:'beat',label:'Cut the bank',mark:.49,done:4,need:5,from:.55,to:.88,pa:''};`],
   's-tubewell': ['2.1', `me(W(220.4,146.6),k.yaw(W(220.4,146.6),W(226,142)),'handsPockets');cam(W(217.6,149.2,1.7),W(226,142,1.0),46)`],
   's-chakki': ['2.1', `me(W(404.6,315.4),k.yaw(W(404.6,315.4),W(402,324)),'handsPockets');cam(W(410,309.5,1.7),W(402,323,1.7),48)`],
   's-safeda': ['2.1', `me(W(494.6,386.4),2.4,'idle');cam(W(489.6,381.8,1.0),W(500,394,3.5),56)`],

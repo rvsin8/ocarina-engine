@@ -1,3 +1,4 @@
+import { Spade } from './digging';
 import { Pump } from './pumping';
 import { Supper } from './supper';
 import { Telephone } from './telephone';
@@ -24,7 +25,7 @@ import { MaterialLib, batchMeshes } from './world-mesh';
 
 const U = 36, qz = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3();
 type AnyActor = Actor<never> & { lean?: { pitch: number; roll: number }; prevLean?: { pitch: number; roll: number } };
-export interface ViewCtx { paving?: (x:number,z:number)=>number; yard?:boolean; pumpMark?:number; mala?:boolean; pain?:number; cook?: {fill:number;pot:string[]}; cabin?: boolean; bout?: {player:number; foe:number; fair:boolean}; room?: boolean; lohri?: boolean; tick?: number; parts?: Map<number,Part>; campaign?: boolean; alpha: number; dt: number; time: number; hero: string; particles: Particles; eye: THREE.Vector3; frustum: THREE.Frustum }
+export interface ViewCtx { paving?: (x:number,z:number)=>number; yard?:boolean; pumpMark?:number; digMark?:number; mala?:boolean; pain?:number; cook?: {fill:number;pot:string[]}; cabin?: boolean; bout?: {player:number; foe:number; fair:boolean}; room?: boolean; lohri?: boolean; tick?: number; parts?: Map<number,Part>; campaign?: boolean; alpha: number; dt: number; time: number; hero: string; particles: Particles; eye: THREE.Vector3; frustum: THREE.Frustum }
 interface Visual { root: THREE.Object3D; aimFrom?(flame?:THREE.Object3D):void; update(a: AnyActor, c: ViewCtx): void; dispose?(): void }
 
 /** Turns actor view descriptions into meshes. Knows nothing about rules; reads only pose, channels and tags. */
@@ -149,6 +150,7 @@ class Body implements Visual {
   private steps?: Footfalls;
   private telephone?: Telephone;
   private supper?: Supper;
+  private spade?: Spade;
   private cap?: THREE.Object3D;
   private ticket?: THREE.Object3D;
   private ledger?: THREE.Object3D;
@@ -192,8 +194,15 @@ class Body implements Visual {
     const motion = c.campaign && d<520 && !part && this.steps
       ? this.steps.sample(r,this.root,an,(c.tick??0)+t,t,c.dt,Math.hypot(a.pos.x-a.prevPos.x,a.pos.z-a.prevPos.z))
       : null;
-    const pump=v.model==='cast/papa-boy' && c.pumpMark!==undefined ? this.v.pump : null;
-    const pose=pump ? pump.poseBoy(this.root,c.pumpMark!) : seat && cot ? cot.seated(this.root,seat.point,seat.yaw,(c.tick??0)+t+seat.point.x%73+73) : cot?.sample(this.root,v.ch,a.pos,a.yaw,(c.tick??0)+t-1) ?? motion;
+    const boy=v.model==='cast/papa-boy';
+    const pump=boy && c.pumpMark!==undefined ? this.v.pump : null;
+    const digging=boy && c.digMark!==undefined;
+    if(digging) this.spade??=new Spade(this.v,this.root);
+    if(this.spade) this.spade.shaft.visible=digging;
+    const pose=pump ? pump.poseBoy(this.root,c.pumpMark!)
+      : digging ? this.spade!.swing(this.root,c.digMark!)
+      : seat && cot ? cot.seated(this.root,seat.point,seat.yaw,(c.tick??0)+t+seat.point.x%73+73)
+      : cot?.sample(this.root,v.ch,a.pos,a.yaw,(c.tick??0)+t-1) ?? motion;
     r.apply(pose ?? an.prevPose, pose ?? an.pose, t, { lookYaw: part ? 0 : lerp(a.prevLook.yaw, a.look.yaw, t), lookPitch: part ? 0 : lerp(a.prevLook.pitch, a.look.pitch, t) + (talk ? Math.sin(c.time * 7) * 0.05 + Math.sin(c.time * 3.1) * 0.04 : 0), leanPitch: a.lean ? lerp(a.prevLean!.pitch, a.lean.pitch, t) : 0, leanRoll: a.lean ? lerp(a.prevLean!.roll, a.lean.roll, t) : 0, blink: Math.max(bl, this.look.lids), sway: Math.min(1, a.speed / 6) * (0.8 + 0.2 * Math.sin(c.time * 9)) });
     this.gaze.set(0, 0, Math.max(bl, this.look.lids));
     if (c.campaign) this.acting?.play(r,this.root,part,this.look,this.gaze,(c.tick??0)+t,c.dt,clip,bl,v.ch.mood??0,L('hush'),L('hushYaw'));
@@ -201,6 +210,7 @@ class Body implements Visual {
     if (c.campaign && an.clip.name === 'cycle') onBicycle(r,this.root,L('pedal'),L('fork'),L('tilt'));
     cot?.plant(r,this.root);
     pump?.grip(r,this.root);
+    if(digging) this.spade!.grip(r,this.root);
     const winner=c.mala && v.model==='cast/papa-young';
     if(this.flowers) this.flowers.visible=!!winner;
     if(winner && !this.flowers) {
