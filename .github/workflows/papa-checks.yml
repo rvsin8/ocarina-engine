@@ -45,7 +45,9 @@ jobs:
           - { name: presentation, suites: 'presentation cab' }
           - { name: papa, suites: 'papa gate' }
           - { name: art, suites: 'art' }
-          - { name: tale, suites: 'story talk doors audio' }
+          - { name: tale, suites: 'story audio' }
+          - { name: talk, suites: 'talk' }
+          - { name: doors, suites: 'doors' }
           - { name: battle, suites: 'combat duel ends' }
           - { name: replay, suites: 'replay' }
     steps:

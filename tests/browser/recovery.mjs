@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 export const view = { w: 844, h: 390, touch: true };
-export default async ({ page, ctx, base, open, ready, ok, errors }) => {
+export default async ({ page, ctx, base, open, ready, ok, errors, shot }) => {
   const url = '?debug&q=probe';
   const button = (p, name) => p.getByRole('button', { name, exact: true });
   const settled = (p) => p.waitForFunction(() => {
@@ -54,8 +54,14 @@ export default async ({ page, ctx, base, open, ready, ok, errors }) => {
   ok('the second tab progressed', !!newer && newer !== first);
   await button(page, 'Save and close').tap();
   ok('a stale tab stays open instead of replacing a newer save',
-    await page.getByRole('alert').innerText().then((text) => text.includes('another tab')) && await data(1) === newer);
-  await button(page, 'Save in an empty slot').tap();
+    await page.getByRole('dialog', { name: 'Paused', exact: true }).getByRole('alert').innerText().then((text) => text.includes('another tab')) && await data(1) === newer);
+  const saveAs = button(page, 'Save in an empty slot');
+  await page.waitForFunction(() => {
+    const el = document.querySelector('.save-recovery button'), b = el?.getBoundingClientRect();
+    return b && el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+  });
+  await shot('conflict');
+  await saveAs.tap();
   ok('the older playthrough can be kept separately', await data(0) === 'unreadable' && await data(1) === newer && !!await data(2) && await data(2) !== newer);
   await button(page, 'Save and close').tap();
   await page.reload();
@@ -73,7 +79,7 @@ export default async ({ page, ctx, base, open, ready, ok, errors }) => {
   });
   await button(page, 'Save and close').tap();
   ok('a denied checkpoint keeps the previous save and explains how to retry',
-    await data(2) === before && await page.getByRole('alert').innerText().then((text) => text.includes('free space')));
+    await data(2) === before && await page.getByRole('dialog', { name: 'Paused', exact: true }).getByRole('alert').innerText().then((text) => text.includes('free space')));
   await page.evaluate(() => { Storage.prototype.setItem = window.writeNormally; });
   await page.getByTestId('save').tap();
   ok('retry works without reloading', await page.getByTestId('save').innerText() === 'Saved' && await data(2) !== before);

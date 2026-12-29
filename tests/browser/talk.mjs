@@ -5,6 +5,18 @@ export default async (h) => {
   await h.until((q) => q.talk, 'dialogue opens'); await h.frames(8); const line = await h.see('dialogue'); h.ok('dialogue appears on screen', (line ?? '').length > 20, line?.slice(0, 60)); await h.shot('4-dialogue');
   for (let i = 0; i < 80 && (s = await h.look()).talk; i++) await h.tap('e'); await h.until((q) => !q.talk && !q.busy, 'dialogue closes'); await h.frames(3); const after = await h.see('objective'); h.ok('the talk moves the story on', after && after !== before, after);
   await h.go(170, -120, 60); await page.keyboard.press('Escape'); await page.waitForSelector('[data-testid="save"]', { timeout: 60000 }); await h.shot('5-pause'); await h.click('save'); await page.waitForTimeout(500);
-  const saved = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('ocarina-engine')).map((k) => [k, localStorage.getItem(k).length])); h.ok('saving writes to this browser', saved.length > 0, JSON.stringify(saved));
-  await page.reload(); await ready(); await h.click('continue'); await page.waitForTimeout(300); if (await page.$('[data-testid="slot-0"]') && !(await h.look())?.phase === 'play') await h.click('slot-0'); await h.until((q) => q.phase === 'play' && !q.busy, 'journey resumes'); await h.frames(4); const back = await h.see('objective'); h.ok('progress survives a page reload', back === after, back); await h.shot('6-after-reload');
+  const saved = await page.evaluate(() => {
+    const primary = localStorage.getItem('ocarina-engine/save/0/a');
+    return !!primary && primary === localStorage.getItem('ocarina-engine/save/0/b');
+  });
+  h.ok('the first journey has a primary save and matching backup', saved);
+  await page.reload();
+  await ready();
+  await h.click('continue');
+  await h.until((q) => q.scene === 'village' && q.phase === 'play' && !q.busy, 'journey resumes');
+  await ready();
+  await h.frames(4);
+  const back = await h.see('objective');
+  h.ok('progress survives a page reload', !!after && back === after, back);
+  await h.shot('6-after-reload');
 };
