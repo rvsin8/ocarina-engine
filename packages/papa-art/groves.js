@@ -37,7 +37,7 @@ function hazed(material) {
 }
 export function createKit(gl, quality = 'high', { hills = true } = {}) {
   const high = quality === 'high', atlas = leafAtlas(high ? 384 : 224), msaa = !!gl.getContextAttributes()?.antialias && high;
-  const material = hills ? hazed(treeMaterial(atlas, { msaa })) : treeMaterial(atlas, { msaa }), low = treeMaterial(atlas, { msaa, clear: [30, 62] }), depth = treeDepth(atlas), meshes = new Map(), plants = new Map();
+  const material = hills ? hazed(treeMaterial(atlas, { msaa })) : treeMaterial(atlas, { msaa, treeLine:true }), low = treeMaterial(atlas, { msaa, clear: [30, 62] }), depth = treeDepth(atlas), meshes = new Map(), plants = new Map();
   const tree = (kind, variant, far) => {
     const id = `${kind}${variant}${far ? 'f' : 'n'}`;
     if (!meshes.has(id)) meshes.set(id, growTree(kind, variant + 1, far));
@@ -84,19 +84,18 @@ function bakeCards(gl, atlas, tree, cell, msaa, hills = true) {
   gl.setRenderTarget(keep.target); gl.autoClear = keep.auto; gl.setClearColor(keep.color, keep.alpha); gl.shadowMap.enabled = keep.shadows; material.dispose();
 
   const card = new T.PlaneGeometry(1, 1).translate(0, .5, 0), look = patch(new T.MeshLambertMaterial({ map: target.texture, alphaTest: .36, alphaToCoverage: msaa }), {
-    key: 'karwal-card', rim: 0, vpars: 'attribute vec4 rect; attribute vec4 span; varying float vHigh;',
+    key: 'karwal-card', treeLine: !hills, rim: 0, vpars: 'attribute vec4 rect; attribute vec4 span;',
     // Turn about the trunk only, so a card never tips over on a hillside.
     vertex: `vec3 root = instanceMatrix[3].xyz; vec2 toEye = normalize(cameraPosition.xz - root.xz + .001);
       vec3 across = vec3(toEye.y, 0., -toEye.x); float su = uv.x - .5;
       transformed = across * su * span.x * 2. + vec3(0., mix(span.y, span.z, uv.y), 0.);`,
-    pars: 'varying float vHigh;',
     albedo: '#include <map_fragment>\n vec2 tx = vMapUv * vec2(textureSize(map, 0)); diffuseColor.a *= 1. + .42 * max(0., .5 * log2(max(dot(dFdx(tx), dFdx(tx)), dot(dFdy(tx), dFdy(tx))))); diffuseColor.rgb = diffuseColor.rgb / max(sampledDiffuseColor.rgb, vec3(.001)) * sampledDiffuseColor.rgb * sampledDiffuseColor.rgb;'
   });
   const before = look.onBeforeCompile, key = look.customProgramCacheKey;
   look.onBeforeCompile = function (shader, renderer) {
     before.call(this, shader, renderer);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <uv_vertex>', 'vMapUv = rect.xy + vec2(span.w > 0. ? uv.x : 1. - uv.x, uv.y) * rect.zw; vHigh = uv.y;')
+      .replace('#include <uv_vertex>', 'vMapUv = rect.xy + vec2(span.w > 0. ? uv.x : 1. - uv.x, uv.y) * rect.zw;')
       // Instance matrices carry translation only here, so this normal is already in world space.
       .replace('#include <beginnormal_vertex>', 'vec2 eyeDir = normalize(cameraPosition.xz - instanceMatrix[3].xz + .001); vec3 objectNormal = normalize(vec3(eyeDir.y, 0., -eyeDir.x) * (uv.x - .5) * 1.7 + vec3(eyeDir.x, 0., eyeDir.y) * .62 + vec3(0., (uv.y - .35) * 1.1, 0.));');
     const hard = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', chunk = T.ShaderChunk.lights_lambert_pars_fragment;

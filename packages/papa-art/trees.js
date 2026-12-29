@@ -457,10 +457,10 @@ const CLEARING = `
   keep *= 1. - (1. - smoothstep(54., 118., aside)) * step(0., along) * (1. - smoothstep(span - 34., span + 26., along)) * step(span, 900.);`;
 
 /** One Lambert material for wood, leaf and blossom. Cheap per pixel, lit as a volume. */
-export function treeMaterial(map, { clear = [104, 178], msaa = true } = {}) {
+export function treeMaterial(map, { clear = [104, 178], msaa = true, treeLine = false } = {}) {
   const uClear = { value: new T.Vector2(...clear) }, uAtlas = { value: new T.Vector2(map.image.width, map.image.height) };
   const m = patch(new T.MeshLambertMaterial({ map, vertexColors: true, alphaTest: .40, side: T.DoubleSide, alphaToCoverage: msaa }), {
-    key: 'karwal-tree', rim: .06, vpars: 'attribute vec2 sway;', vertex: SWAY, extra: { uClear, uAtlas },
+    key: 'karwal-tree', treeLine, rim: .06, vpars: 'attribute vec2 sway;', vertex: SWAY, extra: { uClear, uAtlas },
     pars: 'uniform vec2 uClear, uAtlas; uniform vec3 uFocus;',
     normal: '#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif',
     albedo: `#include <map_fragment>
