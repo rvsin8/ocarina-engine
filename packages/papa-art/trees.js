@@ -451,7 +451,7 @@ const CLEARING = `
   float leafAt = length(toLeaf), span = max(length(axis), 1.); axis /= span;
   float along = dot(toLeaf, axis), aside = length(toLeaf - axis * along);
   float keep = smoothstep(uClear.x, uClear.y, leafAt);
-  keep *= 1. - smoothstep(118., 54., aside) * step(0., along) * smoothstep(span + 26., span - 34., along) * step(span, 900.);`;
+  keep *= 1. - (1. - smoothstep(54., 118., aside)) * step(0., along) * (1. - smoothstep(span - 34., span + 26., along)) * step(span, 900.);`;
 
 /** One Lambert material for wood, leaf and blossom. Cheap per pixel, lit as a volume. */
 export function treeMaterial(map, { clear = [104, 178], msaa = true } = {}) {

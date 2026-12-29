@@ -20,6 +20,6 @@ float field(vec2 q, float t){ return n(q * vec2(.030, .085) - vec2(t * .030, 0.)
 void main(){ if (vF.z > uReach + .006 * sin(vF.y * .5)) discard; float across = clamp(abs(vF.y) / uHalf, 0., 1.), t = uTime * uSpeed * (1. - .45 * across * across); vec2 q = vF.xy; float a = field(q, t), b = field(q + vec2(2.4, 0.), t), c = field(q + vec2(0., 2.4), t);
  vec3 V = cameraPosition - vWPos; float D = length(V); V /= D; float cal = 1. / (1. + D * .0016); vec3 N = normalize(vec3((a - b) * 2.2 * cal, 1., (a - c) * 2.2 * cal)); float fr = .04 + .96 * pow(1. - max(dot(N, V), 0.), 5.);
  vec3 col = mix(deep, shal, smoothstep(.45, 1., across) * .8 + (a - .5) * .5); col = mix(col, sky, clamp(fr * .92, 0., .92)); vec3 H = normalize(V + uSunDir); col += uFogSun * (pow(max(dot(N, H), 0.), 220.) * 1.5 + pow(max(dot(N, H), 0.), 40.) * .12);
- float lip = smoothstep(.93, 1., across + (a - .5) * .12), head = smoothstep(.03, 0., uReach - vF.z) * step(uReach, .985); col = mix(col, vec3(.93, .90, .80), clamp(lip * .28 + head * .55, 0., .7)); gl_FragColor = vec4(col, .90 - .25 * lip); ${FOG_FLAT} if (uHdr > .5) gl_FragColor.rgb = dIn(gl_FragColor.rgb); }` });
+ float lip = smoothstep(.93, 1., across + (a - .5) * .12), head = (1. - smoothstep(0., .03, uReach - vF.z)) * step(uReach, .985); col = mix(col, vec3(.93, .90, .80), clamp(lip * .28 + head * .55, 0., .7)); gl_FragColor = vec4(col, .90 - .25 * lip); ${FOG_FLAT} if (uHdr > .5) gl_FragColor.rgb = dIn(gl_FragColor.rgb); }` });
   Object.assign(m.uniforms, look); return m;
 }

@@ -57,6 +57,18 @@ export class WorldRenderer {
   resize(w: number, h: number) { this.gl.getDrawingBufferSize(this.size); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.post?.setSize(w, h); }
   /** Screen position (0–1) of a world point, or null when behind the camera. */
   project(p: Vec3): { x: number; y: number; d: number } | null { const v = P.set(p.x, p.y, p.z).project(this.camera); if (v.z > 1) return null; return { x: v.x * 0.5 + 0.5, y: 0.5 - v.y * 0.5, d: this.camera.position.distanceTo(P.set(p.x, p.y, p.z)) }; }
-  dispose() { this.warmup.cancel(); this.views.clear(); this.world?.dispose(); this.grass?.dispose(); this.air?.dispose(this.scene); this.post?.dispose(); }
+  dispose() {
+    this.warmup.cancel();
+    this.onBuild?.(); // Take off the painted layer while its meshes and their handlers are still available.
+    this.onBuild = null;
+    this.views.clear();
+    this.world?.dispose();
+    this.grass?.dispose();
+    this.air?.dispose(this.scene);
+    this.post?.dispose();
+    this.particles.mesh.geometry.dispose();
+    (this.particles.mesh.material as THREE.Material).dispose();
+    for (const root of [this.views.group, this.overlay, this.particles.mesh, this.actorsRoot, this.world?.group, this.grass?.group, this.lights?.group]) root?.removeFromParent();
+  }
 }
 const P = new THREE.Vector3();

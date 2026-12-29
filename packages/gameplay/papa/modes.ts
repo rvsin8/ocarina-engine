@@ -7,6 +7,7 @@ import { Ball, Bicycle } from './things';
 
 /** On the bicycle: the stick steers toward where you point, the button gets you off. */
 export class Riding implements Mode {
+  readonly canWhistle = true;
   constructor(readonly bike: Bicycle, readonly s: Stage) { bike.mount(s.p); }
   hint = '';
   update(i: InputFrame, s: Stage) {
@@ -76,6 +77,7 @@ export class Bout implements Mode {
 
 /** Your friend's arm over your shoulder. The knee tells you how fast is too fast; it never sends you back. */
 export class Carry implements Mode {
+  readonly canWhistle = true;
   pain = 0; private v = 0; private wait = 0; private n = 0; stops = 0;
   constructor(readonly s: Stage, readonly mate: Folk, readonly to: Vec3, readonly barks: (() => void)[], readonly done: (stops: number) => void) { mate.halt(); mate.solid = false; mate.act('support', 4); s.p.player.script('support', s.p.player.yaw, 'scripted'); this.far0 = Math.hypot(to.x - s.p.player.pos.x, to.z - s.p.player.pos.z); }
   private far0: number;

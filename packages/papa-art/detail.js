@@ -52,7 +52,7 @@ export function detail(world, { high, frames, sun, dress = null }) {
     mesh.onAfterRender = function (...a) { reset(); was.onAfterRender?.apply(this, a); };
     mesh.onBeforeShadow = function (...a) { was.onBeforeShadow?.apply(this, a); set(range(true)); };
     mesh.onAfterShadow = function (...a) { reset(); was.onAfterShadow?.apply(this, a); };
-    hooked.push(() => { reset(); for (const [k, f] of own) if (f) mesh[k] = f; else delete mesh[k]; });
+    (entry.undo ?? hooked).push(() => { reset(); for (const [k, f] of own) if (f) mesh[k] = f; else delete mesh[k]; });
     if (coarsens(mesh) && !inUse.has(g) && !waiting.has(g)) { if (known(g)) take(g); else { waiting.add(g); queue.push(g); } }
   }
   let work = null;
@@ -68,12 +68,34 @@ export function detail(world, { high, frames, sun, dress = null }) {
     g.dispose(); g.setIndex(kit.index); inUse.set(g, kit);
   }
   const shareOf = meshes => { let sum = 0; const n = new Map(); for (const m of meshes) { const c = built.get(m.geometry)?.levels[0].count ?? m.geometry.index?.count ?? 0; n.set(m.geometry, c); sum += c; } return g => (n.get(g) ?? 0) / Math.max(1, sum); };
+  // Models sometimes arrive after their empty roots. Check those roots on the next frame,
+  // even when one character has replaced another and the total count has not changed.
+  const pending = new Map();
   function scan() {
-    for (const root of bodies.keys()) if (root.parent !== world.views.group) bodies.delete(root);
-    for (const root of world.views.group.children) {
-      if (bodies.has(root)) continue; const meshes = []; root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.geometry.index) meshes.push(o); });
-      if (!meshes.some(m => m.isSkinnedMesh)) continue;
-      const entry = { root, seen: 1e9, cast: 1e9, share: shareOf(meshes) }; bodies.set(root, entry); for (const m of meshes) { hook(m, entry); if (dress && m.isSkinnedMesh) { const off = dress(m); if (off) hooked.push(off); } }
+    const group = world.views.group;
+    for (const [root, entry] of bodies) if (root.parent !== group) {
+      entry.undo.reverse().forEach(f => f());
+      bodies.delete(root);
+    }
+    for (const root of pending.keys()) if (root.parent !== group) pending.delete(root);
+    for (const root of group.children) {
+      if (bodies.has(root) || pending.get(root) === root.children.length) continue;
+      const meshes = [];
+      root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.geometry.index) meshes.push(o); });
+      if (!meshes.some(m => m.isSkinnedMesh)) {
+        pending.set(root, root.children.length);
+        continue;
+      }
+      pending.delete(root);
+      const entry = { root, seen: 1e9, cast: 1e9, share: shareOf(meshes), undo: [] };
+      bodies.set(root, entry);
+      for (const m of meshes) {
+        hook(m, entry);
+        if (dress && m.isSkinnedMesh) {
+          const off = dress(m);
+          if (off) entry.undo.push(off);
+        }
+      }
     }
   }
   world.world.group.traverse(o => {
@@ -83,10 +105,10 @@ export function detail(world, { high, frames, sun, dress = null }) {
     const entry = { at, seen: 1e9, cast: 1e9, share: () => 1 }; props.push(entry); hook(o, entry);
   });
 
-  const pm = new T.Matrix4(), frustum = new T.Frustum(), ball = new T.Sphere(), size = new T.Vector2(), ray = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3(); let tick = 0, count = -1;
+  const pm = new T.Matrix4(), frustum = new T.Frustum(), ball = new T.Sphere(), size = new T.Vector2(), ray = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3();
   const PER_PIXEL = high ? .085 : .042;
   frames.push(camera => {
-    if (world.views.group.children.length !== count || tick++ % 20 === 0) { count = world.views.group.children.length; scan(); }
+    scan();
     if (queue.length && ready) toil(3);
     pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pm); world.gl.getDrawingBufferSize(size);
     const k = size.y / (2 * Math.tan(camera.fov * Math.PI / 360)), box = sun?.shadow.camera; if (box) { ray.copy(sun.position).sub(sun.target.position).normalize(); side.crossVectors(T.Object3D.DEFAULT_UP, ray).normalize(); up.crossVectors(ray, side); }
@@ -106,6 +128,11 @@ export function detail(world, { high, frames, sun, dress = null }) {
     set hero(root) { scan(); const e = bodies.get(root); if (e) e.hero = true; },
     /** Finish every pending mesh now. For stills; in play they are spread one to a frame. */
     async settle() { await loaded; if (!ready) return; scan(); toil(Infinity); },
-    dispose() { hooked.reverse().forEach(f => f()); for (const [g, kit] of inUse) { g.dispose(); g.setIndex(kit.stock); g.setDrawRange(0, Infinity); } inUse.clear(); bodies.clear(); queue.length = 0; work = null; }
+    dispose() {
+      for (const e of bodies.values()) e.undo.reverse().forEach(f => f());
+      hooked.reverse().forEach(f => f());
+      for (const [g, kit] of inUse) { g.dispose(); g.setIndex(kit.stock); g.setDrawRange(0, Infinity); }
+      inUse.clear(); bodies.clear(); pending.clear(); queue.length = 0; work = null;
+    }
   };
 }

@@ -34,7 +34,7 @@ export class Game implements Play {
   /** Bumped on every scene change so renderers know to rebuild. */ sceneVersion = 0;
   stats = { simMs: 0, simMax: 0 };
 
-  constructor(readonly scenes: Record<string, SceneBuild>, public save: SaveData = newSave(), readonly store: SaveStore | null = null, readonly slot = 0) {
+  constructor(readonly scenes: Record<string, SceneBuild>, public save: SaveData = newSave(), readonly store: SaveStore | null = null, public slot = 0) {
     this.player = new Player({ x: 0, y: 0, z: 0 });
     this.player.onItemThrow = throwItem;
     this.loop = new FixedLoop(() => this.step(this.frameInput()));

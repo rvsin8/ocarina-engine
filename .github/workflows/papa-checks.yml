@@ -6,6 +6,11 @@ on:
       - 'apps/web/**'
       - 'packages/**'
       - 'tests/**'
+      - 'tools/papa/**'
+      - 'tools/preview/**'
+      - 'package*.json'
+      - 'tsconfig.json'
+      - 'vitest.config.ts'
       - '.github/workflows/papa-checks.yml'
 permissions:
   contents: read
@@ -27,12 +32,22 @@ jobs:
       - run: npm run typecheck
       - run: npm test
   browser:
+    name: browser (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        suite: [journeys, phone, papa, art]
+        include:
+          - { name: journeys, suites: 'journeys' }
+          - { name: recovery, suites: 'recovery' }
+          - { name: phone, suites: 'phone album' }
+          - { name: presentation, suites: 'presentation cab' }
+          - { name: papa, suites: 'papa gate' }
+          - { name: art, suites: 'art' }
+          - { name: tale, suites: 'story talk doors audio' }
+          - { name: battle, suites: 'combat duel ends' }
+          - { name: replay, suites: 'replay' }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,4 +59,13 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run test:browser -- ${{ matrix.suite }}
+      - run: npm run test:browser -- ${{ matrix.suites }}
+        env:
+          JOBS: '1'
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.name != 'replay'
+        with:
+          name: papa-${{ matrix.name }}
+          path: tests/browser/output/*.png
+          if-no-files-found: ignore
+          retention-days: 5

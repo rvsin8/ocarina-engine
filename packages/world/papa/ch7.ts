@@ -1,5 +1,5 @@
 import type { SceneBuild } from '@gameplay/game';
-import type { Line, Mood } from '@gameplay/interactions/dialogue';
+import type { Line } from '@gameplay/interactions/dialogue';
 import { Book, Roof, skyline } from '@gameplay/papa/modes';
 import { Stage, chapter, opt, say, tell } from '@gameplay/papa/stage';
 import { Thing } from '@gameplay/papa/things';
@@ -28,7 +28,7 @@ export const pages = (s: Stage) => { const n = (k: string) => s.num(k), c = s.ch
   { title: 'Third winter', lines: [s.chose('old') === 'paid' ? 'Old man, address in his daughter’s hand. Took his three dollars. Should not have.' : 'Old man, address in his daughter’s hand. No charge.', s.chose('harpal') === 'room' ? 'Boy with a trunk. He is on my floor. He snores.' : s.chose('harpal') === 'left' ? 'Boy with a trunk. Left him at an empty lot. Went back at four. He was gone.' : 'Boy with a trunk. Drove him to the gurdwara. They gave me tea as well.', `Sent ${n('sent2')}. Teas: ${n('teas')}.`] },
   { title: 'The lawyer, third time', lines: ['If I go now I cannot come back in. “Next year.”', s.chose('call') === 'truth' ? 'Told Deepo. The line was bad. I do not know how much she heard.' : 'Did not tell Deepo. Said something else.'] },
   { title: 'Lohri', lines: ['Telegram, nine days old. BAPU GONE ON THE SECOND.', s.chose('baby') === 'free' ? 'Drove a one-day-old girl home. No charge. It is Lohri.' : 'Drove a one-day-old girl home.', 'Then nobody. River. METER OFF. Until light.'] },
-  { title: 'From the back', lines: [`Made the saag from Bebe’s letter.${n('miss') ? ` Got it wrong ${n('miss')} time${n('miss') === 1 ? '' : 's'}.` : ''} The salt was right.`, 'Coat button, green thread, still holding.'] },
+  { title: 'From the back', lines: [`Made the saag from Bebe’s letter.${n('miss') ? ` Got it wrong ${n('miss')} time${n('miss') === 1 ? '' : 's'}.` : ''} The salt was right.`, s.has('home:deepo') ? 'Coat button, green thread, still holding.' : 'I keep the letter in my coat pocket.'] },
 ]; };
 interface Ask { id: string; ask: (s: Stage) => Line[]; q: [string, string]; right: string; yes: (s: Stage) => Line[] }
 const EVID: Record<string, [string, string]> = { sparrows: ['ਕੰਧ ਤੇ ਦੋ ਚਿੜੀਆਂ', 'The two sparrows on the wall'], bricks: ['ਖੇਤ ਚ ਚਾਰ ਇੱਟਾਂ', 'The four bricks in the field'], page: ['“ਮੀਟਰ ਬੰਦ।” ਲੋਹੜੀ ਵਾਲਾ ਸਫ਼ਾ', 'The Lohri page: “Meter off”'], sent: ['ਭੇਜੇ ਪੈਸਿਆਂ ਦਾ ਹਿਸਾਬ', 'The sums he sent home'] };
@@ -57,9 +57,27 @@ export const ch7 = chapter({
     { id: 'settle', scene: 'k-return', from: from(H.court[0] + 1, H.court[1], H.cot), goal: 'Sit with Deepo. The logbook is in your coat.', at: (s) => s.folk['sis-elder'].pos,
       on: (s) => {
         const d = s.folk['sis-elder']; s.folk['blue-polo-elder'].view!.hidden = true; d.put({ ...cot, x: cot.x + 46 }, 1.2).act('sitGround'); d.label = 'Sit with her';
-        const next = () => { const a = ASKS.find((q) => !s.has('settled:' + q.id)); if (!a) { s.memo.out = 1; return; } s.say([...a.ask(s), question(a)], d, () => { if (s.memo.redo) { s.memo.redo = 0; again(a); } else next(); }); };
-        const again = (a: Ask) => s.say([question(a)], d, () => { if (s.memo.redo) { s.memo.redo = 0; again(a); } else next(); });
-        const question = (a: Ask): Line => ({ who: 'Deepo', face: 'sis-elder', mood: 'calm' as Mood, pa: a.q[0], text: a.q[1], choices: Object.entries(EVID).map(([id, [pa, en]]) => (id === a.right ? opt(pa, en, () => { s.mark('settled:' + a.id); s.p.saveQuiet?.(); }, a.yes(s)) : opt(pa, en, () => { s.memo.redo = 1; }, [say(W.deepo, ...NO[id], 'calm')]))) });
+        // Finish hearing the answer before the checkpoint retires the question.
+        const next = () => {
+          const a = ASKS.find((q) => !s.has('settled:' + q.id));
+          if (!a) { s.memo.out = 1; return; }
+          ask(a, true);
+        };
+        const ask = (a: Ask, intro: boolean) => {
+          let matched = false;
+          const question: Line = {
+            who: 'Deepo', face: 'sis-elder', mood: 'calm', pa: a.q[0], text: a.q[1],
+            choices: Object.entries(EVID).map(([id, [pa, en]]) => id === a.right
+              ? opt(pa, en, () => { matched = true; }, a.yes(s))
+              : opt(pa, en, undefined, [say(W.deepo, ...NO[id], 'calm')])),
+          };
+          s.say(intro ? [...a.ask(s), question] : [question], d, () => {
+            if (!matched) { ask(a, false); return; }
+            s.mark('settled:' + a.id);
+            s.p.saveQuiet?.();
+            next();
+          });
+        };
         d.talk = () => (s.has('read-book') ? [say(W.deepo, 'ਚੰਗਾ। ਹੁਣ ਮੇਰੀ ਵਾਰੀ ਪੁੱਛਣ ਦੀ।', 'Good. Now it is my turn to ask.', 'calm')] : [say(W.papa, 'ਮੈਨੂੰ ਕਹਿਣਾ ਨਹੀਂ ਆਉਂਦਾ। ਪਰ ਮੈਂ ਲਿਖਿਆ ਸਾਰਾ ਸੀ।', 'I am no good at saying things. But I wrote all of it down.', 'shy'), say(W.deepo, 'ਪੜ੍ਹ।', 'Read it.', 'calm')]);
         d.after = () => { if (s.mode || s.memo.busy) return; s.memo.busy = 1; d.talk = null; if (s.has('read-book')) next(); else s.mode = new Book(pages(s), () => { s.mark('read-book'); next(); }); };
       }, done: (s) => !!s.memo.out },

@@ -30,8 +30,60 @@ export function checksum(s: string): string { let a = 0x811c9dc5; for (let i = 0
 const KEY = (slot: number, copy: 'a' | 'b') => `ocarina-engine/save/${slot}/${copy}`;
 
 const RECENT = 'ocarina-engine/save/recent';
+export type SlotState = 'empty' | 'ready' | 'damaged' | 'unavailable';
+export type SaveProblem = 'changed' | 'storage' | 'backup';
+type Pair = { a: string | null; b: string | null };
+
+// A checksum only tells us that the bytes agree. A partial record from an
+// older build must still be safe for the inventory, HUD and scene builder.
+function decode(rec: string | null): SaveData | 'incompatible' | null {
+  if (!rec || checksum(rec.slice(8)) !== rec.slice(0, 8)) return null;
+  try {
+    const d = JSON.parse(rec.slice(8)) as SaveData;
+    if (d?.v > 3 || (d?.v === 3 && d.papa?.v && d.papa.v > 1)) return 'incompatible';
+    if (d?.v !== 3 || typeof d.scene !== 'string' || (d.papa !== undefined &&
+        (!d.papa || typeof d.papa !== 'object' || Array.isArray(d.papa)))) return null;
+    const s = { ...newSave(), ...d, hero: HERO };
+    const strings = (v: unknown) => Array.isArray(v) && v.every((item) => typeof item === 'string');
+    const record = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+    if (![s.scene, s.spawn].every((v) => typeof v === 'string' && !Object.hasOwn(Object.prototype, v))) return null;
+    if (![s.ticks, s.health, s.maxHealth, s.coins, s.heartBits, s.snacks].every(Number.isFinite) ||
+        s.maxHealth < 4 || s.maxHealth > 400 || !strings(s.items) || !strings(s.met) ||
+        !record(s.flags) || !Object.values(s.flags).every(strings) || !record(s.keys) || !record(s.bossKey)) return null;
+    if (s.gateWalks !== undefined && (!Array.isArray(s.gateWalks) ||
+        !s.gateWalks.every((t) => Array.isArray(t) && t.length % 5 === 0 && t.every(Number.isFinite)))) return null;
+    if ((s.scene === 'gate-wall' || s.scene === 'gate-light') && !/^(start|[0-5])$/.test(s.spawn)) return null;
+    const papa = repairPapa(d.papa);
+    if (papa) s.papa = papa;
+    else delete s.papa;
+    return s;
+  } catch { return null; }
+}
+
 export class SaveStore {
+  // Keep the exact copies we opened. Another tab can play or erase a slot
+  // while this one is asleep. Its next pagehide must not undo that work.
+  private opened = new Map<number, Pair>();
+  private states = new Map<number, SlotState>();
+  problem: SaveProblem | null = null;
+  onProblem?: (problem: SaveProblem) => void;
   constructor(private kv: KV, readonly sessionOnly = false) {}
+
+  private report(problem: SaveProblem | null) {
+    if (this.problem === problem) return;
+    this.problem = problem;
+    if (problem) this.onProblem?.(problem);
+  }
+  state(slot: number): SlotState { return this.states.get(slot) ?? 'unavailable'; }
+  private check(slot: number): 'changed' | 'storage' | null {
+    if (this.states.get(slot) === 'unavailable') return 'storage';
+    const old = this.opened.get(slot);
+    try {
+      if (old && (old.a !== this.kv.getItem(KEY(slot, 'a')) || old.b !== this.kv.getItem(KEY(slot, 'b')))) return 'changed';
+    } catch { return 'storage'; }
+    return null;
+  }
+  unchanged(slot: number) { return this.check(slot) === null; }
 
   // Keep menu order outside the v3 payload. Old saves still open without this key.
   private recent(): number[] {
@@ -47,33 +99,65 @@ export class SaveStore {
     return slots.reduce((best, s, i) => s && (best < 0 || s.ticks > slots[best]!.ticks) ? i : best, -1);
   }
   write(slot: number, d: SaveData): boolean {
+    const issue = this.check(slot);
+    if (issue || this.states.get(slot) === 'damaged') { this.report(issue ?? 'changed'); return false; }
     const body = JSON.stringify(d), rec = checksum(body) + body;
-    try { this.kv.setItem(KEY(slot, 'a'), rec); this.kv.setItem(KEY(slot, 'b'), rec); }
-    catch { return false; }
+    let backup: string | null;
+    try {
+      backup = this.kv.getItem(KEY(slot, 'b'));
+      this.kv.setItem(KEY(slot, 'a'), rec);
+    } catch { this.report('storage'); return false; }
+    // The primary write is the commit point. If the second copy no longer
+    // fits, retain the previous backup and tell the player what happened.
+    try { this.kv.setItem(KEY(slot, 'b'), rec); backup = rec; }
+    catch { /* still have a valid primary */ }
+    this.opened.set(slot, { a: rec, b: backup });
+    this.states.set(slot, 'ready');
     try {
       const list = this.recent();
       if (list[0] !== slot) this.kv.setItem(RECENT, JSON.stringify([slot, ...list.filter((i) => i !== slot)]));
     } catch { /* The checkpoint is durable even if there is no room for menu metadata. */ }
+    this.report(backup === rec ? null : 'backup');
     return true;
   }
   read(slot: number): SaveData | null {
+    this.opened.delete(slot);
+    const pair: Pair = { a: null, b: null };
+    let blocked = false;
     for (const c of ['a', 'b'] as const) {
-      let rec: string | null = null; try { rec = this.kv.getItem(KEY(slot, c)); } catch { return null; }
-      if (!rec || rec.length < 10 || checksum(rec.slice(8)) !== rec.slice(0, 8)) continue;
-      try { const d = JSON.parse(rec.slice(8)) as SaveData; if (d.v !== 3) continue; if (c === 'b') {
-        // Reading every slot at the title must never promote an older backup to Continue.
-        try { this.kv.setItem(KEY(slot, 'a'), rec); } catch { /* still playable */ }
-      }
-      const papa = repairPapa(d.papa), out: SaveData = { ...newSave(), ...d, hero: HERO }; if (papa) out.papa = papa; else delete out.papa; return out; } catch { /* try the backup */ }
+      try { pair[c] = this.kv.getItem(KEY(slot, c)); }
+      catch { blocked = true; }
     }
-    return null;
+    const main = decode(pair.a), save = main ?? decode(pair.b);
+    if (save === 'incompatible') {
+      // A newer build may have moved on. Never repair it with an older copy.
+      if (!blocked) this.opened.set(slot, pair);
+      this.states.set(slot, blocked ? 'unavailable' : 'damaged');
+      return null;
+    }
+    if (blocked) {
+      // A readable copy is playable. Never repair over a copy we couldn't read.
+      this.states.set(slot, 'unavailable');
+      return save;
+    }
+    if (!main && save) {
+      // Reading every slot at the title must never promote a backup to Continue.
+      try { this.kv.setItem(KEY(slot, 'a'), pair.b!); pair.a = pair.b; }
+      catch { /* still playable */ }
+    }
+    this.opened.set(slot, pair);
+    this.states.set(slot, save ? 'ready' : pair.a === null && pair.b === null ? 'empty' : 'damaged');
+    return save;
   }
   erase(slot: number): boolean {
+    if (!this.unchanged(slot)) return false;
     try {
       this.kv.removeItem(KEY(slot, 'b'));
       this.kv.removeItem(KEY(slot, 'a'));
-      return true;
     } catch { return false; }
+    this.opened.set(slot, { a: null, b: null });
+    this.states.set(slot, 'empty');
+    return true;
   }
 }
 

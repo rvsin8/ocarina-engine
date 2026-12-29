@@ -90,9 +90,9 @@ const PAVING_N = `
 export function masonry(world, { field, brick, night, bridge }) {
   const undo = [], uniforms = { uBrick: { value: brick }, uFoot: { value: 0 } }, seen = new Set();
   world.world.group.traverse(o => {
-    const m = o.material, src = m?.map?.image?.src ?? ''; if (!m?.isMeshStandardMaterial || o.isInstancedMesh || !o.geometry.attributes.color) return;
-    const name = /\/tex\/([a-z]+)\.webp$/.exec(src)?.[1], g = o.geometry, isGlow = !src && m.emissiveIntensity > 1 && !m.transparent && !field;
-    if (!name && !isGlow) return;
+    const m = o.material; if (!m?.isMeshStandardMaterial || o.isInstancedMesh || !o.geometry.attributes.color) return;
+    const name = m.userData.surface, g = o.geometry, isGlow = !m.map && m.emissiveIntensity > 1 && !m.transparent && !field;
+    if (!isGlow && name !== 'cobble' && !(name === 'metal' && !field) && !Object.hasOwn(RECIPES, name)) return;
     const p = g.attributes.position, c = g.attributes.color, kind = new Float32Array(p.count);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -119,13 +119,13 @@ export function masonry(world, { field, brick, night, bridge }) {
   return () => undo.reverse().forEach(f => f());
 }
 
-const DECK = `findFace(); vec4 bk = bricks(vWPos.zx * vec2(.82, .82)); float age = vn3(vWPos * .05); float worn = smoothstep(52., 14., abs(vKind)); diffuseColor.rgb = mix(fired(bk, .5 + .4 * age), ${glsl('#b39268')}, .30 + .28 * age); roughnessFactor = .95;`;
+const DECK = `findFace(); vec4 bk = bricks(vWPos.zx * vec2(.82, .82)); float age = vn3(vWPos * .05); float worn = (1. - smoothstep(14., 52., abs(vKind))); diffuseColor.rgb = mix(fired(bk, .5 + .4 * age), ${glsl('#b39268')}, .30 + .28 * age); roughnessFactor = .95;`;
 // The lamp tower: lime over masonry, with thin painted rings in the family's own colours.
 const COLUMN = `
   float isShaft = step(.5, vKind), age = vn3(vWPos * .05) * .6 + vn3(vWPos * .19) * .4, y = vWPos.y;
   vec3 shaft = mix(${glsl('#b89c73')}, ${glsl('#e2cfa8')}, smoothstep(.25, .75, age)) * mix(.66, .94, smoothstep(34., 96., y));
   float around = atan(vWPos.z, vWPos.x) / 6.2831853 * 16., petal = abs(fract(around) - .5) * 2.;
-  float ringA = smoothstep(1.2, .6, abs(y - 100.)) + smoothstep(1.2, .6, abs(y - 128.)), diamond = 1. - smoothstep(.80, .90, petal * .9 + abs(y - 114.) / 11.);
+  float ringA = (1. - smoothstep(.6, 1.2, abs(y - 100.))) + (1. - smoothstep(.6, 1.2, abs(y - 128.))), diamond = 1. - smoothstep(.80, .90, petal * .9 + abs(y - 114.) / 11.);
   shaft = mix(shaft, ${glsl('#1d5a5c')}, clamp(ringA, 0., 1.) * .92); shaft = mix(shaft, ${glsl('#a5402b')}, diamond * .90); shaft = mix(shaft, ${glsl('#e3b23f')}, (1. - smoothstep(.22, .32, petal * .9 + abs(y - 114.) / 11.)) * .95);
   shaft = mix(shaft, ${glsl('#1d5a5c')}, smoothstep(187., 189., y) * (1. - smoothstep(199., 201., y)) * .9);
   diffuseColor.rgb = mix(diffuseColor.rgb * .42, shaft, isShaft); roughnessFactor = mix(.74, .93, isShaft);`;

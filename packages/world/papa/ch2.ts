@@ -30,20 +30,34 @@ export const ch2 = chapter({
   ch: 2, pa: 'ਪਾਪਾ ਬਣਨ ਤੋਂ ਪਹਿਲਾਂ', title: 'Before He Was Papa', when: 'Inside a photograph. Karwal, about fifty-eight years ago.',
   beats: [
     {
-      id: 'errands', scene: 'k-then', from: from(HOME.court[0], HOME.court[1], HOME.chulha), goal: (s) => (done(s) ? `Bebe's errands. ${done(s)} of 3 done.` : 'Bebe has three errands before school. Any order.'),
-      at: (s) => { const a = s.papa.album; if (s.has('lassi-carry')) return door(K!, ...TAI).at; if (s.has('roti-carry')) return FIELD; if (!a.includes('pump')) return s.memo.px ? { x: s.memo.px, z: s.memo.pz } : null; return s.folk.bebe.pos; },
+      id: 'errands', scene: 'k-then', from: from(HOME.court[0], HOME.court[1], HOME.chulha), goal: (s) => {
+        if (s.has('lassi-carry')) return 'Take the lassi to Bhabi. Walk slowly.';
+        if (s.has('roti-carry')) return 'Bring the roti to Bapu in the field.';
+        if (s.has('nakka')) return 'Open the water channel beside Bapu’s field.';
+        const count = done(s);
+        if (!count) return 'Bebe has three errands before school. Any order.';
+        if (count === 3) return 'All three errands done.';
+        return (s.papa.album.includes('pump') ? 'Ask Bebe what to carry.' : 'Fill the pot at the pump.') + ' ' + count + ' of 3 done.';
+      },
+      at: (s) => {
+        if (s.has('lassi-carry')) return door(K!, ...TAI).at;
+        if (s.has('roti-carry')) return FIELD;
+        if (s.has('nakka')) return NAKKA;
+        if (!s.papa.album.includes('pump')) return { x: s.memo.px, z: s.memo.pz };
+        return s.folk.bebe.pos;
+      },
       enter: (s) => { s.say([say(W.bebe, 'ਉੱਠ ਪਿਆ, ਚਿੜਿਆ? ਸੂਰਜ ਤੇਰੇ ਨਾਲੋਂ ਪਹਿਲਾਂ ਉੱਠ ਕੇ ਖੇਤ ਵੀ ਵਾਹ ਆਇਆ।', 'Up at last, Chirrea? The sun rose before you and has already ploughed a field.', 'glad'), say(W.boy, 'ਬੇਬੇ, ਸਕੂਲ!', 'Bebe, school!', 'shy'), say(W.bebe, 'ਪਹਿਲਾਂ ਤਿੰਨ ਕੰਮ। ਨਲਕਾ ਗੇੜ, ਭਾਬੀ ਨੂੰ ਲੱਸੀ ਦੇ ਆ, ਤੇ ਬਾਪੂ ਨੂੰ ਰੋਟੀ। ਫੇਰ ਸਾਈਕਲ ਤੇਰਾ।', 'Three errands first. Pump the water, take lassi to Bhabi, and roti to your Bapu in the field. Then the bicycle is yours.', 'calm')], undefined); s.unmark('lassi-carry'); s.unmark('roti-carry'); },
       on: (s) => {
         const b = s.folk.bebe, p = s.folk.bapu, tai = s.folk.aunty, T = door(K!, ...TAI); b.act('stir'); b.face = facing(b.pos, at(...HOME.chulha)); s.memo.px = PUMP.x - 26; s.memo.pz = PUMP.z - 22; tai.put(T.at, T.yaw).act('armsCrossed'); p.act('idle'); s.props.flow.view!.ch.fill = s.papa.album.includes('water') ? 1 : 0.12; s.props.can.view!.hidden = s.has('lassi-carry') || s.papa.album.includes('lassi');
         // 1. The pump.
         s.spot({ x: s.memo.px, z: s.memo.pz }, 'Pump', () => { s.p.player.yaw = yawTo(s.p.player.pos, PUMP); s.mode = new Beats('Pump', 'ਨਲਕਾ ਗੇੜ', 7, 'pump', 'pump', () => { s.remember('pump'); s.p.saveQuiet?.(); }, 26, 0.55, 0.88, () => s.p.fx('ripple', { ...PUMP, y: 6 })); }, 58, () => !s.papa.album.includes('pump') && !carry(s));
         // 2 and 3 start with Bebe.
-        b.talk = () => { if (carry(s)) return [say(W.bebe, 'ਹਾਲੇ ਇੱਥੇ ਈ ਏਂ? ਉੱਡ ਜਾ!', 'Still here? Fly!', 'stern')]; const left = [!s.papa.album.includes('lassi') && opt('ਭਾਬੀ ਦੀ ਲੱਸੀ', 'The lassi for Bhabi', () => { s.mark('lassi-carry'); s.memo.full = 100; s.props.can.view!.hidden = true; s.p.player.view!.tag = { handR: 'can' }; s.note('Do not run with it.', 'Lassi remembers.'); }), !s.papa.album.includes('water') && opt('ਬਾਪੂ ਦੀ ਰੋਟੀ', 'Roti for Bapu ji', () => { s.mark('roti-carry'); s.p.player.view!.tag = { handR: 'bundle' }; })].filter(Boolean) as ReturnType<typeof opt>[]; return left.length ? [{ who: 'Bebe', face: 'bebe', pa: 'ਕਿਹੜਾ ਕੰਮ?', text: 'Which one now?', mood: 'glad' as const, choices: left }] : [say(W.bebe, 'ਹੁਣ ਨਲਕਾ ਰਹਿ ਗਿਆ। ਮੱਟ ਖਾਲੀ ਪਿਆ ਏ।', 'Only the pump now. The big pot is empty.', 'calm')]; };
+        b.talk = () => { if (carry(s) || s.has('nakka')) return [say(W.bebe, 'ਹਾਲੇ ਇੱਥੇ ਈ ਏਂ? ਉੱਡ ਜਾ!', 'Still here? Fly!', 'stern')]; const left = [!s.papa.album.includes('lassi') && opt('ਭਾਬੀ ਦੀ ਲੱਸੀ', 'The lassi for Bhabi', () => { s.mark('lassi-carry'); s.memo.full = 100; s.props.can.view!.hidden = true; s.p.player.view!.tag = { handR: 'can' }; s.note('Do not run with it.', 'Lassi remembers.'); }), !s.papa.album.includes('water') && opt('ਬਾਪੂ ਦੀ ਰੋਟੀ', 'Roti for Bapu ji', () => { s.mark('roti-carry'); s.p.player.view!.tag = { handR: 'bundle' }; })].filter(Boolean) as ReturnType<typeof opt>[]; return left.length ? [{ who: 'Bebe', face: 'bebe', pa: 'ਕਿਹੜਾ ਕੰਮ?', text: 'Which one now?', mood: 'glad' as const, choices: left }] : [say(W.bebe, 'ਹੁਣ ਨਲਕਾ ਰਹਿ ਗਿਆ। ਮੱਟ ਖਾਲੀ ਪਿਆ ਏ।', 'Only the pump now. The big pot is empty.', 'calm')]; };
         if (s.has('lassi-carry')) { s.memo.full = 100; s.p.player.view!.tag = { handR: 'can' }; } if (s.has('roti-carry')) s.p.player.view!.tag = { handR: 'bundle' };
         tai.talk = () => { if (!s.has('lassi-carry')) return [say(W.banto, 'ਆ ਗਿਆ ਪਿੰਡ ਦਾ ਚਿੜਾ! ਮੇਰੀ ਕੰਧ ਤੋਂ ਦੂਰ ਰਹੀਂ।', 'Here comes the sparrow of the village! You keep away from my wall.', 'stern')]; const f = s.memo.full; return [say(W.banto, f > 80 ? 'ਵਾਹ! ਭਰੀ ਭਰਾਈ। ਅੱਜ ਤੁਰ ਕੇ ਆਇਆਂ?' : f > 40 ? 'ਅੱਧੀ ਗਲੀ ਨੇ ਪੀ ਲਈ?' : 'ਇਹ ਲੱਸੀ ਏ ਕਿ ਲੱਸੀ ਦੀ ਖ਼ਬਰ?', f > 80 ? 'Well! Full to the brim. Did you actually walk today?' : f > 40 ? 'Did the lane drink the other half?' : 'Is this lassi, or only news of lassi?', 'glad'), say(W.banto, 'ਆਹ ਛਾਨਣੀ ਆਪਣੀ ਬੇਬੇ ਨੂੰ ਦੇ ਦੇਈਂ। ਪਿਛਲੀ ਵਿਸਾਖੀ ਦੀ ਮੰਗ ਕੇ ਲਿਆਂਦੀ ਸੀ।', 'And give your Bebe back this sieve. I borrowed it last Vaisakhi.', 'shy', { do: () => { s.unmark('lassi-carry'); s.p.player.view!.tag = {}; } })]; };
         p.talk = () => (s.has('roti-carry') ? [say(W.bapu, 'ਰੱਖ ਦੇ ਵੱਟ ਤੇ। ਕਹੀ ਫੜ। ਅੱਜ ਪਾਣੀ ਦੀ ਵਾਰੀ ਸਾਡੀ ਏ।', 'Set it on the bank. Now take the spade. The water is ours today.', 'calm'), say(W.boy, 'ਮੈਂ ਖੋਲ੍ਹਾਂ?', 'I can open it?', 'awe', { do: () => { s.unmark('roti-carry'); s.p.player.view!.tag = {}; s.mark('nakka'); } })] : s.papa.album.includes('water') ? [say(W.bapu, 'ਪਾਣੀ ਨੂੰ ਰਾਹ ਵਿਖਾ, ਧੱਕਾ ਨਾ ਦੇ। ਬੰਦਿਆਂ ਨਾਲ ਵੀ ਇਹੀ।', 'Show water the way, never push it. The same goes for people.', 'calm')] : [say(W.bapu, 'ਰੋਟੀ ਕਿੱਥੇ ਏ, ਪੁੱਤ?', 'Where is the roti, son?', 'calm')]);
-        if (s.has('nakka') && !s.papa.album.includes('water')) s.memo.dig = 1;
-        s.spot(NAKKA, 'Open the channel', () => { s.p.player.yaw = yawTo(s.p.player.pos, FIELD); s.mode = new Beats('Cut the bank', 'ਨੱਕਾ ਖੋਲ੍ਹ', 5, 'pump', 'dig', () => { s.unmark('nakka'); s.memo.flow = 1; s.p.sfx('gush', NAKKA); s.remember('water'); s.p.saveQuiet?.(); }, 28, 0.55, 0.88, () => s.p.fx('dust', NAKKA)); }, 66, () => s.has('nakka'));
+        if (s.has('nakka') && (carry(s) || s.papa.album.includes('water'))) s.unmark('nakka');
+        s.spot(NAKKA, 'Open the channel', () => { s.p.player.yaw = yawTo(s.p.player.pos, FIELD); s.mode = new Beats('Cut the bank', 'ਨੱਕਾ ਖੋਲ੍ਹ', 5, 'pump', 'dig', () => { s.unmark('nakka'); s.memo.flow = 1; s.p.sfx('gush', NAKKA); s.remember('water'); s.p.saveQuiet?.(); }, 28, 0.55, 0.88, () => s.p.fx('dust', NAKKA)); }, 66, () => s.has('nakka') && !carry(s));
       },
       tick: (s) => {
         const b = s.p.player; if (s.has('lassi-carry')) { if (b.speed > 4.6) s.memo.full = Math.max(8, s.memo.full - 0.8); if (b.speed > 4.6 && s.t % 14 === 0) s.p.fx('drip', { ...b.pos, y: b.pos.y + 20 }); } else if (s.memo.full && !s.papa.album.includes('lassi') && !s.p.dialogue.open) { s.set('lassi', s.memo.full); s.remember('lassi'); s.p.saveQuiet?.(); }
@@ -52,13 +66,26 @@ export const ch2 = chapter({
       done: (s) => done(s) === 3 && !s.has('nakka') && !carry(s) && s.p.panel?.kind !== 'memory',
     },
     {
-      id: 'ride', scene: 'k-then', from: from(HOME.step[0] + 0.6, HOME.step[1] + 1, [-50, 76]), goal: (s) => { const k = kept(s).length; return s.mode ? (enough(s) ? 'Ride on to the school in Talibpur.' : `Ride to school. Keep three things from the road, a sound and a picture among them. ${k} so far.`) : 'Take the bicycle.'; },
-      at: (s) => { if (!s.mode) return s.props.bike.pos; if (enough(s)) return TEACH; const n = KEEPS.filter((k) => !s.papa.album.includes(k.id)).sort((a, b) => a.stop.x - b.stop.x).find((k) => k.stop.x > s.p.player.pos.x - 400) ?? KEEPS.find((k) => !s.papa.album.includes(k.id)); return n ? n.stop : TEACH; },
+      id: 'ride', scene: 'k-then', from: from(HOME.step[0] + 0.6, HOME.step[1] + 1, [-50, 76]), goal: (s) => {
+        if (!s.mode) return 'Take the bicycle.';
+        const found = kept(s);
+        if (enough(s)) return 'Ride on to the school in Talibpur.';
+        if (found.length >= 2 && found.every((k) => k.what === 'sound')) return 'Take a picture on the way to school.';
+        if (found.length >= 2 && found.every((k) => k.what === 'picture')) return 'Keep a sound on the way to school.';
+        return 'Keep three things on the way to school, including a sound and a picture. ' + found.length + ' of 3.';
+      },
+      at: (s) => {
+        if (!s.mode) return s.props.bike.pos;
+        if (enough(s)) return TEACH;
+        const found = kept(s);
+        const stops = KEEPS.filter((k) => !found.includes(k) && (found.length < 2 || !found.every((q) => q.what === k.what)));
+        return (stops.find((k) => k.stop.x > s.p.player.pos.x - 400) ?? stops[0])?.stop ?? TEACH;
+      },
       enter: (s) => { s.say([say(W.bebe, 'ਆਹ ਲੈ। ਚਾਚਾ ਫ਼ੌਜ ਤੋਂ ਛੁੱਟੀ ਆਇਆ ਤੇ ਆਪਣੀ ਟੇਪ ਤੇ ਕੈਮਰਾ ਛੱਡ ਗਿਆ। ਚਾਰ ਵਜੇ ਤੱਕ ਤੇਰੇ।', 'Here. Your uncle is home from the army and left his tape machine and his camera. They are yours until four o’clock.', 'glad'), say(W.boy, 'ਸੱਚੀਂ?', 'Truly?', 'awe'), say(W.bebe, 'ਰਾਹ ਚ ਜੋ ਚੰਗਾ ਲੱਗੇ, ਸਾਂਭ ਲਈਂ। ਸ਼ਾਮ ਨੂੰ ਮੈਨੂੰ ਵੀ ਵਿਖਾਈਂ। ਮੈਂ ਤਲੀਬਪੁਰ ਤੋਂ ਅੱਗੇ ਕਦੇ ਗਈ ਨਹੀਂ।', 'Whatever you like on the road, keep it. Show me tonight. I have never been further than Talibpur.', 'shy')]); },
       on: (s) => {
-        const bike = s.props.bike as Bicycle, far = kept(s).length ? KEEPS.find((k) => k.id === kept(s)[kept(s).length - 1].id)!.stop : null; bike.pos = far ? { ...far } : at(HOME.step[0] + 1.2, HOME.step[1] + 2.4); bike.yaw = bike.prevYaw = far ? yawTo(far, TEACH) : 0; if (far && s.cold) s.p.player.teleport({ ...far, x: far.x + 30 }, bike.yaw);
+        const bike = s.props.bike as Bicycle, far = [...s.papa.album].reverse().map((id) => KEEPS.find((k) => k.id === id)).find(Boolean)?.stop; bike.pos = far ? { ...far } : at(HOME.step[0] + 1.2, HOME.step[1] + 2.4); bike.yaw = bike.prevYaw = far ? yawTo(far, TEACH) : 0; if (far && s.cold) s.p.player.teleport({ ...far, x: far.x + 30 }, bike.yaw);
         s.folk.bebe.put(at(...HOME.gate), 1.57).act('wave'); s.folk.bebe.talk = null; s.folk.masterji.put(TEACH, -2.2).act('armsCrossed');
-        s.actions.push(() => (!s.mode && distXZ(bike.pos, s.p.player.pos) < 66 ? { label: 'Ride', priority: 7, run: () => ride(s) } : null)); for (const k of KEEPS) if (!s.papa.album.includes(k.id)) s.spot(k.stop, k.what === 'sound' ? 'Keep this sound' : 'Take a picture', () => keep(s, k), 84, () => !s.mode);
+        s.actions.push(() => (!s.mode && distXZ(bike.pos, s.p.player.pos) < 66 ? { label: 'Ride', priority: 7, run: () => ride(s) } : null)); for (const k of KEEPS) if (!s.papa.album.includes(k.id)) s.spot(k.stop, k.what === 'sound' ? 'Keep this sound' : 'Take a picture', () => keep(s, k), 84, () => !s.mode && !s.papa.album.includes(k.id));
       },
       tick: (s) => { for (const k of KEEPS) if (s.t % 40 === 3 && k.what === 'sound' && s.near(k.at, 900)) s.p.sfx(k.source, k.at, 0.8); if (s.t % 110 === 50) s.p.sfx('sparrow', { ...s.p.player.pos, x: s.p.player.pos.x + 200 }, 0.4); if (!s.memo.end && enough(s) && s.near(TEACH, 200)) { s.memo.end = 1; if (s.mode) { s.mode.end?.(s); s.mode = null; } const all = kept(s); s.say([say(W.master, 'ਸਾਢੇ ਅੱਠ ਵਜੇ ਘੰਟੀ ਵੱਜੀ ਸੀ। ਹੁਣ ਕੀ ਵਜਾਉਣਾ ਏ?', 'The bell rang at half past eight. What are you here to ring now?', 'stern'), { who: 'Chirra', face: 'papa-boy', mood: 'shy' as const, pa: 'ਮਾਸਟਰ ਜੀ, ਮੈਂ ਰਾਹ ਚ…', text: 'Masterji, on the road I…', choices: all.slice(0, 4).map((k) => opt('ਇਹ ਸੁਣੋ / ਵੇਖੋ', (k.what === 'sound' ? 'Play him: ' : 'Show him: ') + k.label, () => { s.choose('showed', k.id); s.p.sfx(k.source, s.p.player.pos, 1.2); }, [say(W.master, '…ਮੇਰੇ ਪਿੰਡ ਵੀ ਇਹੀ ਆਵਾਜ਼ ਹੁੰਦੀ ਸੀ। ਵੰਡ ਤੋਂ ਪਹਿਲਾਂ।', '…My village had this, too. Before the partition.', 'sad'), say(W.master, 'ਬਹਿ ਜਾ। ਅੱਜ ਦਾ ਸਬਕ ਤੂੰ ਪੜ੍ਹਾਏਂਗਾ। ਬਾਕੀ ਵੀ ਸੁਣਾ।', 'Sit. Today you will give the lesson. Play us the rest.', 'glad')])) }], s.folk.masterji, () => { s.remember('masterji'); s.mark('taught'); s.memo.out = 1; }); } },
       done: (s) => !!s.memo.out && s.p.panel?.kind !== 'memory',
@@ -71,7 +98,7 @@ export const ch2 = chapter({
       },
     },
     {
-      id: 'ball', scene: 'k-then-eve', from: from(-150, -40, [-137, -45]), goal: 'The ball went in among the houses. Find it.', at: (s) => (s.memo.got ? at(...SPARROW[5]) : LOST), quiet: (s) => !s.memo.got && s.t < 700,
+      id: 'ball', scene: 'k-then-eve', from: from(-150, -40, [-137, -45]), goal: (s) => s.memo.got ? 'Follow the light between the two walls.' : 'The ball went in among the houses. Find it.', at: (s) => (s.memo.got ? at(...SPARROW[5]) : LOST), quiet: (s) => !s.memo.got && s.t < 700,
       on: (s) => {
         const b = s.props.ball as Ball; b.view!.hidden = false; b.free = false; b.pos = { ...LOST, y: 4 }; b.prevPos = { ...b.pos }; s.folk.pehlwan.put(at(-146, -40), 1.5).act('armsCrossed'); s.folk.pehlwan.talk = () => [say(W.bittu, 'ਪੱਛਮੀ ਗਲੀ ਤੋਂ ਅੰਦਰ, ਕਿਤੇ ਘਰਾਂ ਦੇ ਵਿਚਾਲੇ। ਰਾਹ ਤਾਂ ਹੈ ਈ ਨਹੀਂ ਉੱਥੇ।', 'In from the west lane, somewhere between the houses. But there is no way through in there.', 'calm')];
         s.spot(LOST, 'Pick it up', () => { s.memo.got = 1; b.view!.hidden = true; s.p.sfx('coin'); s.say([say(W.boy, 'ਲੱਭ ਗਈ! …ਠਹਿਰ। ਗਲੀ ਅੱਗੇ ਵੀ ਜਾਂਦੀ ਏ।', 'Got it! …Wait. It keeps going.', 'awe'), tell('ਦੋ ਕੰਧਾਂ ਦੇ ਵਿਚਾਲੇ, ਮੋਢੇ ਜਿੰਨਾ ਰਾਹ। ਅੱਗੋਂ ਚਾਨਣ ਆਉਂਦਾ ਏ।', 'Between two walls, a way as wide as your shoulders. There is light at the far end.')]); }, 60, () => !s.memo.got);

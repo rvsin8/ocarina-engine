@@ -26,25 +26,37 @@ export interface Chapter { ch: number; pa: string; title: string; when: string; 
 export const CHAPTERS: Chapter[] = [];
 export const chapter = (c: Chapter) => { CHAPTERS[c.ch - 1] = c; return c; };
 /** Something that takes the controls for a while: a bicycle, a bout, a cab. */
-export interface Mode { update(i: InputFrame, s: Stage): void; end?(s: Stage): void; hint?: string }
+export interface Mode { update(i: InputFrame, s: Stage): void; end?(s: Stage): void; hint?: string; canWhistle?: boolean }
 
 export const papaOf = (s: SaveData): Papa => (s.papa ??= freshPapa());
 export const beatOf = (s: SaveData): Beat | null => { const q = s.papa; return q ? (CHAPTERS[q.ch - 1]?.beats[q.beat] ?? null) : null; };
 /** Point a save at something that exists, whatever it says. Never touches a journey in the Cove. */
 export function mend(s: SaveData, scenes: Record<string, unknown>) {
-  if (!s.papa) { if (!(s.scene in scenes) || s.scene.startsWith('k-')) { s.scene = 'village'; s.spawn = 'start'; } return s; }
-  const q = s.papa, away = !s.scene.startsWith('k-') && s.scene in scenes; if (q.ch > 8) { if (!away) { s.scene = 'k-lohri'; s.spawn = 'after'; } return s; }
+  if (!s.papa) { if (!Object.hasOwn(scenes, s.scene) || s.scene.startsWith('k-')) { s.scene = 'village'; s.spawn = 'start'; } return s; }
+  const q = s.papa, away = !s.scene.startsWith('k-') && Object.hasOwn(scenes, s.scene);
+  // Closing during a fade can leave the destination flag on the old scene.
+  if (!away) delete q.back;
+  if (q.ch > 8) { if (!away || !q.back) { s.scene = 'k-lohri'; s.spawn = 'after'; } return s; }
   const c = CHAPTERS[q.ch - 1]; if (!c) return s; if (q.beat >= c.beats.length) q.beat = c.beats.length - 1; const b = c.beats[q.beat]; if (away && (q.back || b.scene === s.scene || (b.scene.startsWith('gate-') && s.scene.startsWith('gate-')))) return s; s.scene = b.scene; s.spawn = b.id; return s;
 }
-let line = ''; let live: Stage | null = null;
+const stages = new WeakMap<SaveData, Stage>();
 /** What the crossing asks, in the story's own words. Played by itself, the old quest keeps its own line. */
 const CROSSING: Record<string, string> = { 'gate-court': 'Show him how you ran through.', 'gate-light': 'Carry the lantern along the canal.', 'gate-wall': 'You are Deepo now, behind the wall. Hold each gate until he is through.', 'gate-home': 'The last gate. Then home, the two of you.' };
-told.goal = (s) => { const b = beatOf(s); if (!s.papa) return null; if (!s.scene.startsWith('k-')) return s.papa.back ? null : CROSSING[s.scene] ?? null; if (s.papa.ch > 8) return 'Karwal is yours to walk. The tale of the Hollow is still told at the fire.'; line = b ? (typeof b.goal === 'string' ? b.goal : live?.ready ? b.goal(live) : '') : ''; return line || null; };
+told.goal = (save) => {
+  if (!save.papa) return null;
+  if (!save.scene.startsWith('k-')) return save.papa.back ? null : CROSSING[save.scene] ?? null;
+  if (save.papa.ch > 8) return 'Karwal is yours to walk. The tale of the Hollow is still told at the fire.';
+  const beat = beatOf(save), stage = stages.get(save);
+  if (!beat) return null;
+  if (typeof beat.goal === 'string') return beat.goal;
+  // A different journey or the outgoing scene may still be alive during a transition.
+  return stage?.ready && stage.beat === beat && stage.scene === beat.scene ? beat.goal(stage) : null;
+};
 
 export interface Look { model: string; pace?: number; hold?: string }
 export class Stage extends Actor<Play> {
   readonly type = 'stage'; readonly cat = Cat.Switch; always = true; folk: Record<string, Folk> = {}; mode: Mode | null = null; action: Offer | null = null; t = 0; cold = true; pace = 60; allow = 0; private idx = -1; private flash: { p: Panel & { left: number } } | null = null; props: Record<string, Actor<Play>> = {}; private lead = 0; private route: Vec3[] = []; actions: (() => Offer | null)[] = []; finished = false; memo: Record<string, number> = {}; /** Anything larger a beat keeps while it lasts. */ memo2: unknown = null;
-  constructor(readonly p: Play, readonly nav: Nav | null, readonly scene: string, look: Look, readonly extra?: (s: Stage) => void) { super({ x: 0, y: 0, z: 0 }); live = this; this.dress(look); }
+  constructor(readonly p: Play, readonly nav: Nav | null, readonly scene: string, look: Look, readonly extra?: (s: Stage) => void) { super({ x: 0, y: 0, z: 0 }); stages.set(p.save, this); this.dress(look); }
   // ------------------------------------------------------------- the save
   get papa() { return papaOf(this.p.save); }
   has(b: string) { return this.papa.bits.includes(b); }
@@ -76,14 +88,14 @@ export class Stage extends Actor<Play> {
   next() { this.finished = true; }
   // ------------------------------------------------------------- time
   private begin(cold: boolean) {
-    const b = this.beat; this.t = 0; this.cold = cold; this.finished = false; this.actions = []; for (const f of Object.values(this.folk)) f.after = null; this.mode?.end?.(this); this.mode = null; this.p.camera.clearShot(); /* whatever the last beat was looking at, the view comes back to whoever you are now */ this.memo = {}; this.memo2 = null; if (!b) return; if (!this.flash) this.p.panel = null; const key = `in:${this.papa.ch}.${b.id}`, first = !this.has(key); this.mark(key); if (first) b.enter?.(this); b.on?.(this); this.p.save.spawn = b.id; if (!cold) this.p.saveQuiet?.();
+    const b = this.beat; this.lead = 0; this.route = []; this.t = 0; this.cold = cold; this.finished = false; this.actions = []; for (const f of Object.values(this.folk)) f.after = null; this.mode?.end?.(this); this.mode = null; this.p.camera.clearShot(); /* whatever the last beat was looking at, the view comes back to whoever you are now */ this.memo = {}; this.memo2 = null; if (!b) return; if (!this.flash) this.p.panel = null; const key = `in:${this.papa.ch}.${b.id}`, first = !this.has(key); this.mark(key); if (first) b.enter?.(this); b.on?.(this); this.p.save.spawn = b.id; if (!cold) this.p.saveQuiet?.();
   }
   private advance() {
     const q = this.papa, c = this.chapter!; q.beat = this.idx + 1; let fresh = false; if (q.beat >= c.beats.length) { q.bits = q.bits.filter((b) => !b.startsWith('in:')); q.ch++; q.beat = 0; fresh = true; }
     if (q.ch > 8 || !CHAPTERS[q.ch - 1]) { this.p.saveQuiet?.(); this.p.goTo('k-lohri', 'after'); this.idx = -2; return; } const b = CHAPTERS[q.ch - 1].beats[q.beat]; if (b.scene !== this.scene || fresh) { this.p.saveQuiet?.(); this.p.goTo(b.scene, b.id); this.idx = -2; return; } this.idx = q.beat; this.begin(false);
   }
   update(p: Play) {
-    this.pos = { ...p.player.pos }; live = this; { const l = p.dialogue.line, v = p.player.view!, me = !!l?.face && v.model === 'cast/' + l.face; v.ch.talk = me && !p.dialogue.complete ? 1 : 0; v.ch.mood = me && l?.mood ? Math.max(0, MOODS.indexOf(l.mood)) : 0; }
+    this.pos = { ...p.player.pos }; { const l = p.dialogue.line, v = p.player.view!, me = !!l?.face && v.model === 'cast/' + l.face; v.ch.talk = me && !p.dialogue.complete ? 1 : 0; v.ch.mood = me && l?.mood ? Math.max(0, MOODS.indexOf(l.mood)) : 0; }
     if (this.idx === -1) { this.extra?.(this); this.idx = this.papa.ch > 8 ? -3 : this.papa.beat; if (this.beat && this.beat.scene === this.scene) { if (this.idx === 0 && !this.has(`in:${this.papa.ch}.${this.beat.id}`)) this.show({ kind: 'card', ch: this.papa.ch, left: 96 }); this.begin(true); } else if (this.idx >= 0) { const b = this.beat; if (b) p.goTo(b.scene, b.id); this.idx = -2; } }
     if (this.flash) { if (--this.flash.p.left <= 0 || (this.flash.p.kind === 'card' && this.flash.p.left < 80 && p.input.pressed & Btn.Action)) { if (p.panel === this.flash.p) p.panel = null; this.flash = null; const h = this.held; this.held = null; h?.(); } else if (!p.panel) p.panel = this.flash.p; }
     if (this.held) { p.input = { ...p.input, x: 0, y: 0, mag: 0, pressed: 0, held: 0 }; this.action = null; return; }
@@ -91,15 +103,18 @@ export class Stage extends Actor<Play> {
     this.t++;
     const b = this.beat; if (b && !this.finished) b.tick?.(this); if (b && !p.dialogue.open && (this.finished || b.done?.(this))) { this.advance(); return; }
     this.action = null; if (!p.dialogue.open && !this.mode) for (const f of this.actions) { const o = f(); if (o && (!this.action || o.priority > this.action.priority)) this.action = o; }
+    if (!p.dialogue.open && (!this.mode || this.mode.canWhistle)) {
+      if (raw.pressed & Btn.Recenter && (b?.at || b?.call)) this.call();
+      this.flight();
+    } else this.lead = 0;
     if (this.mode) { const m = this.mode; p.input = { ...raw, x: 0, y: 0, mag: 0, held: 0, pressed: 0, released: 0 }; m.update(raw, this); p.hint = this.mode?.hint ?? ''; return; } p.hint = null;
-    if (raw.pressed & Btn.Recenter && (b?.at || b?.call)) this.call();
-    this.flight(); let any = !!this.action; if (!any && raw.pressed & Btn.Action) for (const a of p.actors.all()) if (a !== this && a.offer && !a.dead && a.offer(p)) { any = true; break; }
+    let any = !!this.action; if (!any && raw.pressed & Btn.Action) for (const a of p.actors.all()) if (a !== this && a.offer && !a.dead && a.offer(p)) { any = true; break; }
     const ok = Btn.Recenter | this.allow | (any ? Btn.Action : 0); p.input = { ...raw, mag: Math.min(this.pace, raw.mag), pressed: raw.pressed & ok, held: raw.held & ok };
   }
   offer() { return this.action; }
-  dispose(p: Play) { this.mode?.end?.(this); p.player.view!.model = 'player'; p.player.view!.tag = {}; p.player.view!.hidden = false; if (live === this) live = null; }
+  dispose(p: Play) { this.mode?.end?.(this); p.player.view!.model = 'player'; p.player.view!.tag = {}; p.player.view!.hidden = false; if (stages.get(p.save) === this) stages.delete(p.save); }
   // ------------------------------------------------------------- the sparrow
-  private call() { const b = this.beat; if (b?.call) { b.call(this); return; } const q = b?.at?.(this), hush = typeof b?.quiet === 'function' ? b.quiet(this) : b?.quiet; this.p.sfx('sparrow', this.p.player.pos); if (!q || hush) { this.note(hush ? 'The sparrow tilts its head. This one is yours to find.' : 'The sparrow has nowhere it needs you to be.'); return; } this.route = this.nav?.path(this.p.player.pos, q) ?? [{ ...q, y: 0 }]; this.lead = 90; }
+  private call() { const b = this.beat; if (b?.call) { b.call(this); return; } const q = b?.at?.(this), hush = typeof b?.quiet === 'function' ? b.quiet(this) : b?.quiet; this.p.sfx('sparrow', this.p.player.pos); if (!q || hush) { this.note(hush ? 'The sparrow tilts its head. This one is yours to find.' : 'The sparrow has nowhere it needs you to be.'); return; } this.route = this.nav?.path(this.p.player.pos, q) ?? []; this.route.push({ ...q, y: 0 }); this.lead = 90; }
   private flight() { if (this.lead <= 0) return; this.lead--; let d = (90 - this.lead) * 13 + 40, a: { x: number; z: number } = this.p.player.pos; for (const q of this.route) { const L = Math.hypot(q.x - a.x, q.z - a.z); if (d < L) { this.p.fx('sparkle', { x: a.x + ((q.x - a.x) * d) / L, y: this.p.player.pos.y + 34 + Math.sin(this.lead * 0.4) * 5, z: a.z + ((q.z - a.z) * d) / L }, { scale: 0.7, color: '#ffe0a0' }); return; } d -= L; a = q; } }
 }
 /** Give every beat of every chapter in this scene its own way in. */

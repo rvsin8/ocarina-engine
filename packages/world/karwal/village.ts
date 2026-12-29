@@ -5,7 +5,7 @@ import { Nav } from '@gameplay/papa/nav';
 import { Rng } from '@engine/core/rng';
 import { CANAL, CORE, CUT, EDGE, EN, M, PLACE, PLOTS, Plot, SPARROW, WAYS, along, inside, lane, toLine, world } from './geo';
 import { lived, type Front } from './lived';
-import { charpai, handpump, haystack, matka, sitLedge, upla, waterTank } from './props';
+import { charpai, gatePanels, handpump, haystack, matka, sitLedge, upla, waterTank } from './props';
 
 export type Era = 'now' | 'then';
 export type Hour = 'lohri' | 'morning' | 'day' | 'evening' | 'mist' | 'last';
@@ -90,7 +90,9 @@ function house(k: Karwal, p: Plot, r: Rng) {
     if (now && r.next() < 0.42) waterTank(b, (X - 40) * r.pick([-1, 1]), body, r.range(-0.3, 0.3) * D, r);
     if (open) { // The lane side: an iron gate or plank door under a painted arch, and barred windows.
       const gw = W > 220 && now ? 84 : 46, gx = W > 150 ? r.range(-0.25, 0.25) * W : 0, gh = gw > 60 ? 86 : 74;
-      b.box(gx, 0, Z + 1, gw + 14, gh + 9, 6, { mat: 'plaster', tint: trim, ...q }); b.box(gx, 0, Z + 3.4, gw, gh, 4, { mat: now ? 'paint' : 'planks', tint: now ? gate : '#7c5a3a', ...q, uv: 50 }); b.box(gx, 0, Z + 5.6, 1.6, gh, 1.2, { mat: 'dark', ...q }); for (const s of [-1, 1]) for (const yy of now ? [16, 46] : [22, 52]) b.box(gx + s * gw * 0.25, yy, Z + 5.6, gw * 0.34, now ? 20 : 3, 1.2, { mat: 'paint', tint: now ? '#d8c48c' : '#5a4028', ...q });
+      b.box(gx, 0, Z + 1, gw + 14, gh + 9, 6, { mat: 'plaster', tint: trim, ...q }); b.box(gx, 0, Z + 3.4, gw, gh, 4, { mat: now ? 'paint' : 'planks', tint: now ? gate : '#7c5a3a', ...q, uv: 50 }); b.box(gx, 0, Z + 5.6, 1.6, gh, 1.2, { mat: 'dark', ...q });
+      if (now) gatePanels(b, gx, Z + 5.4, gw, gh, p.id);
+      else for (const s of [-1, 1]) for (const yy of [22, 52]) b.box(gx + s * gw * 0.25, yy, Z + 5.6, gw * 0.34, 3, 1.2, { mat: 'paint', tint: '#5a4028', ...q });
       k.fronts.push({ plot: p, x: w.x, z: w.z, yaw: f.yaw, W, D, gate: gx, wide: gw + 24, room: f.d * M - 14, body: body + 4 });
       if (gw > 60) { b.box(gx, gh + 9, Z + 1, gw + 26, 12, 12, { mat: 'plaster', tint: trim, ...q }); b.lathe(gx, gh + 21, Z, [[15, 0], [13, 6], [5, 11], [1, 15]], { mat: 'plaster', tint: trim, seg: 10, solid: false }); }
       b.box(gx, -4, Z + 15, gw + 24, 9, 26, { mat: 'brick', tint: '#9c6249', bevel: 0, uv: 40, solid: { noLedge: true } });
