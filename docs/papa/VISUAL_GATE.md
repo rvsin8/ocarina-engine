@@ -101,7 +101,7 @@ Chromium's software renderer, 960 by 540, median milliseconds a frame. `main` is
 | The last evening | low | 300 | 349 | 243 | 72,371 → 69,408 |
 | | high | 547 | 642 | 560 | 163,138 → 153,413 |
 
-The fair is the one place that is slower than on 28 December at every setting measured but medium: its tents and crowd more than double the triangles. The site is 49.8 MB, from 41.9.
+The fair costs more than on 28 December, 18% at low and 7% at high, because its tents and crowd more than double the triangles. The other three places are cheaper, or within 3%. The site is 49.8 MB, from 41.9.
 
 ### What a senior reviewer would still send back
 
