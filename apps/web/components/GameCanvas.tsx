@@ -21,9 +21,11 @@ function Stage({ session }: { session: Session }) {
   return null;
 }
 export function GameCanvas({ session }: { session: Session }) {
+  // A pause letter can stay open for minutes. Only redraw the world behind it on resize or invalidation.
+  const paused = useUI((s) => s.screen === 'pause');
   const q = useUI((s) => s.quality), top = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 2);
   return (
-    <RenderBoundary><Canvas flat shadows="percentage" className="view" dpr={Math.min(QUALITY[q].dpr, Math.max(top, QUALITY[q].dpr < 1 ? 1 : top))} gl={{ antialias: true, powerPreference: 'high-performance', stencil: false }} onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', () => { if (useUI.getState().screen === 'error') return; useUI.getState().set({ screen: 'error', error: 'The graphics driver reset. Reload the page to continue from your last save.' }); }); }}>
+    <RenderBoundary><Canvas frameloop={paused ? 'demand' : 'always'} flat shadows="percentage" className="view" dpr={Math.min(QUALITY[q].dpr, Math.max(top, QUALITY[q].dpr < 1 ? 1 : top))} gl={{ antialias: true, powerPreference: 'high-performance', stencil: false }} onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', () => { if (useUI.getState().screen === 'error') return; useUI.getState().set({ screen: 'error', error: 'The graphics driver reset. Reload the page to continue from your last save.' }); }); }}>
       <Stage session={session} />
     </Canvas></RenderBoundary>
   );

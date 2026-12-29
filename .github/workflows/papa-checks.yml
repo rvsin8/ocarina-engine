@@ -39,9 +39,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: journeys, suites: 'journeys recovery' }
+          - { name: journeys, suites: 'journeys' }
+          - { name: recovery, suites: 'recovery' }
           - { name: phone, suites: 'phone album' }
-          - { name: presentation, suites: 'presentation' }
+          - { name: presentation, suites: 'presentation cab' }
           - { name: papa, suites: 'papa gate' }
           - { name: art, suites: 'art' }
           - { name: tale, suites: 'story talk doors audio' }

@@ -1,9 +1,9 @@
 // npm run test:browser [name …]   Drives the production build (npm run build first) in headless Chromium, one browser per file.
 import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { stat } from 'node:fs/promises'; import path from 'node:path'; import { cpus } from 'node:os';
-const here = path.dirname(fileURLToPath(import.meta.url)), ALL = ['story', 'talk', 'combat', 'duel', 'doors', 'ends', 'audio', 'papa', 'phone', 'journeys', 'art', 'gate', 'recovery', 'album', 'replay', 'presentation'], args = process.argv.slice(2);
+const here = path.dirname(fileURLToPath(import.meta.url)), ALL = ['story', 'talk', 'combat', 'duel', 'doors', 'ends', 'audio', 'papa', 'phone', 'journeys', 'art', 'gate', 'recovery', 'album', 'replay', 'presentation', 'cab'], args = process.argv.slice(2);
 if (args[0] === '--one') {
   const { hand } = await import('./hand.mjs'), name = args[1], mod = await import(`./${name}.mjs`), h = await hand(name, mod.view); let bad = 0;
-  try { await mod.default(h); } catch (e) { h.ok(`finished (${e.message.split('\n')[0].slice(0, 500)})`, false); await h.shot('failed').catch(() => {}); }
+  try { await mod.default(h); } catch (e) { h.ok(`finished (${e.message.slice(0, 720)})`, false); await h.shot('failed').catch(() => {}); }
   const errors = h.errors.filter((e) => !/GL Driver Message|THREE\.Clock|ScriptProcessorNode/.test(e)); h.ok('no errors in the console', !errors.length, errors.slice(0, 3).join(' | ')); bad = h.checks.filter((c) => !c.pass).length; await h.close(); process.exit(bad ? 1 : 0);
 }
 await stat(path.join(here, '../../apps/web/out/index.html')).catch(() => { console.error('Build the game first: npm run build'); process.exit(1); });

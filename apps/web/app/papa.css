@@ -283,3 +283,65 @@ html[data-calm=true] .kept, html[data-calm=true] .notes p, html[data-calm=true] 
   .story .talk-line:not(:has(ul)) { padding-top: 2rem; padding-bottom: max(.7rem, env(safe-area-inset-bottom)); }
   .story .talk-line img { width: 76px; height: 76px; }
 }
+
+/* On the cab shift, keep the route and meter off the steering surface. */
+@media (max-height: 540px), (max-width: 760px) {
+  .story[data-panel=cab] .meter {
+    width: 136px; padding: .4rem .6rem .52rem; font-size: .9rem;
+    left: max(.8rem, env(safe-area-inset-left));
+  }
+  .story[data-panel=cab] .meter strong { font-size: 1.65rem; }
+  .story[data-panel=cab] .meter p { margin: .15rem 0 .3rem; line-height: 1.1; }
+  .story[data-panel=cab] .bearing { gap: .4rem; }
+  .story[data-panel=cab] .bearing svg { flex: 0 0 40px; width: 40px; height: 40px; }
+  .story[data-panel=cab] .notes p { padding: .35rem .55rem; margin: 0; background: #101220cd; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .story[data-panel=cab][data-touch=true] {
+    --left: max(.8rem, env(safe-area-inset-left));
+    --right: max(.9rem, env(safe-area-inset-right));
+  }
+  .story[data-panel=cab][data-touch=true] .meter { top: max(.6rem, env(safe-area-inset-top)); }
+  .story[data-panel=cab][data-touch=true] .bearing {
+    top: max(.6rem, env(safe-area-inset-top)); left: calc(var(--left) + 158px);
+    right: calc(var(--right) + 82px); translate: none; justify-content: center;
+  }
+  .story[data-panel=cab][data-touch=true] .purpose {
+    left: var(--left); top: 7rem; max-width: 25vw; font-size: .94rem;
+  }
+  .story[data-panel=cab][data-touch=true] .notes {
+    top: 5rem; left: 56%; width: 46vw;
+  }
+  .story[data-panel=cab][data-touch=true] .bark {
+    left: calc(var(--left) + 124px); right: calc(var(--right) + 192px);
+    padding: .8rem .6rem; background: #101220cf; font-size: .9rem;
+  }
+  .story[data-panel=cab] .bark .pa { font-size: 1.22em; }
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  .story[data-panel=cab][data-touch=true] .meter { top: max(.7rem, env(safe-area-inset-top)); }
+  .story[data-panel=cab][data-touch=true] .bearing {
+    top: calc(7rem + env(safe-area-inset-top)); left: .7rem; right: 1rem;
+  }
+  .story[data-panel=cab][data-touch=true] .purpose {
+    left: 1rem; top: calc(11.5rem + env(safe-area-inset-top)); max-width: calc(100vw - 2rem);
+  }
+  .story[data-panel=cab][data-touch=true] .notes { top: calc(16rem + env(safe-area-inset-top)); }
+  .story[data-panel=cab][data-touch=true] .bark { bottom: 150px; padding: .7rem 1rem; background: #101220ce; }
+}
+
+/* In a narrow crop the fire sits directly behind the menu. */
+@media (orientation: portrait), (max-height: 480px) {
+  .front[data-screen=title] {
+    background: linear-gradient(to top, #101220ef, #101220bd 21%, #10122080 38%, transparent 63%),
+                linear-gradient(to right, #10122059, transparent 85%);
+  }
+  .front[data-screen=title] nav { text-shadow: 0 1px 4px #070916, 0 0 10px #070916; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .front[data-screen=title] {
+    background: linear-gradient(to top, #101220fa, #101220cb 22%, transparent 53%),
+                linear-gradient(to right, #101220a8, transparent 73%);
+  }
+  .front[data-screen=title] .fiction { max-width: none; }
+}

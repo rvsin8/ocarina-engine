@@ -12,7 +12,7 @@ export function StoryHud({ session }: { session: Session }) {
     if (talk?.done && talk.choices.length) line.current?.querySelector('button.on')?.scrollIntoView({ block: 'nearest' });
     else if (line.current) line.current.scrollTop = 0;
   }, [talk?.text, talk?.done, talk?.choice]);
-  return <div className="story" data-chapter={session.game.save.papa?.ch} data-text={size} data-touch={touch}>
+  return <div className="story" data-panel={p?.kind} data-chapter={session.game.save.papa?.ch} data-text={size} data-touch={touch}>
     {!talk && !full && p?.kind !== 'cook' && h.objective && <p className="purpose" data-testid="objective">{h.objective}</p>}
     {banner?.text === 'chapter:3' && !p && <div className="passing" key={banner.id}><PanelView p={{ kind: 'card', ch: 3, left: 99 }} pad={pad} /></div>}
     {p && !(talk && ['card', 'cab', 'day', 'memory'].includes(p.kind)) && <PanelView p={p} pad={pad} />}

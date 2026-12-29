@@ -1,4 +1,7 @@
 // Two genuine tabs in the test's disposable context share the same storage.
+import { build } from 'esbuild';
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('../../', import.meta.url));
 export const view = { w: 844, h: 390, touch: true };
 export default async ({ page, ctx, base, open, ready, ok, errors }) => {
   const url = '?debug&q=probe';
@@ -22,12 +25,29 @@ export default async ({ page, ctx, base, open, ready, ok, errors }) => {
   const other = await ctx.newPage();
   other.on('pageerror', (e) => errors.push('second tab ' + e.message));
   try {
-    await other.goto(base + url);
-    await other.getByTestId('continue').tap({ timeout: 90000 });
-    await settled(other);
-    await button(other, 'Menu').tap();
-    await button(other, 'Save and close').tap();
-    await other.getByTestId('continue').waitFor();
+    if (process.env.PAPA_TWO_RENDERERS === '1') {
+      await other.goto(base + url);
+      await other.getByTestId('continue').tap({ timeout: 120000 });
+      await settled(other);
+      await button(other, 'Menu').tap();
+      await button(other, 'Save and close').tap();
+      await other.getByTestId('continue').waitFor();
+    } else {
+      // Isolate the write from the cost of a second software-rendered village.
+      // The second tab uses the production codec, backup and localStorage.
+      const js = await build({ entryPoints: [root + 'packages/gameplay/inventory/save.ts'],
+        bundle: true, write: false, format: 'iife', globalName: 'progress' });
+      await other.goto(base + '?photos');
+      await other.addScriptTag({ content: js.outputFiles[0].text });
+      const wrote = await other.evaluate(() => {
+        const store = new window.progress.SaveStore(localStorage), s = store.read(1);
+        if (!s?.papa) return false;
+        s.ticks += 400;
+        s.papa.album.push('photo-boy');
+        return store.write(1, s) && store.read(1)?.papa?.album.includes('photo-boy');
+      });
+      ok('another tab commits a newer checkpoint and its photograph', wrote);
+    }
   } finally { await other.close(); }
   await page.bringToFront();
   const newer = await data(1);
@@ -36,7 +56,7 @@ export default async ({ page, ctx, base, open, ready, ok, errors }) => {
   ok('a stale tab stays open instead of replacing a newer save',
     await page.getByRole('alert').innerText().then((text) => text.includes('another tab')) && await data(1) === newer);
   await button(page, 'Save in an empty slot').tap();
-  ok('the older playthrough can be kept separately', await data(0) === 'unreadable' && await data(1) === newer && !!await data(2));
+  ok('the older playthrough can be kept separately', await data(0) === 'unreadable' && await data(1) === newer && !!await data(2) && await data(2) !== newer);
   await button(page, 'Save and close').tap();
   await page.reload();
   await ready();

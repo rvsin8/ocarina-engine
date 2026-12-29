@@ -12,7 +12,7 @@ A release must pass all ten checks on the same revision. A failed or missing sui
 | 4 | A recorded journey visits Chapters 1 through 8 in order and returns to Karwal. Replaying those inputs in Chromium produces the same ending as Node. | `replay` |
 | 5 | A damaged slot stays protected. A second tab cannot silently replace a newer save in the tested conflict. A denied write can be retried. Erasing one journey leaves another's photos intact. | `journeys`, `recovery` and save unit tests |
 | 6 | The title, Punjabi and English dialogue, walking, pause, keyboard focus, save and resume work in the built page. | `papa` |
-| 7 | Three simultaneous touches can move, turn and hold an action. Releasing stops movement. Portrait and landscape controls fit, and the fifth dialogue answer can be selected. | `phone` and `journeys` |
+| 7 | Three simultaneous touches can move, turn and hold an action. Releasing stops movement. Portrait and landscape controls stay clear of the cab meter and route, and the fifth dialogue answer can be selected. | `phone`, `cab` and `journeys` |
 | 8 | All eight illustrated pages decode without a game canvas. A WebGL failure offers the reader. The title fits three viewport sizes. Enlarging a journey photograph and returning to play preserves the pause flow. | `album` and `presentation` |
 | 9 | All 12 painted campaign scene variants mount the painted layer at low and high quality. Shader errors or missing expected groves fail the test. Renderer resources pass lifecycle checks. | `art`, `render-lifecycle` and `papa-art` |
 | 10 | The winter tale retains movement, speech, fighting, doors, retry, the ending and sound. | `story talk combat duel doors ends audio`, `playthrough.test.ts` |
@@ -30,7 +30,9 @@ npx playwright install --with-deps --only-shell chromium
 JOBS=1 npm run test:browser
 ```
 
-To check a single change, append suite names, for example `npm run test:browser -- journeys recovery`. The full run includes 16 suites. The workflow runs groups in parallel and retains screenshots in its artifacts for five days. Local screenshots go to `tests/browser/output/`.
+To check a single change, append suite names, for example `npm run test:browser -- journeys recovery`. The full run includes 17 suites. The workflow runs groups in parallel and retains screenshots in its artifacts for five days. Local screenshots go to `tests/browser/output/`.
+
+The recovery test keeps a paused game open while a second tab writes a later checkpoint through the production save code. Run `PAPA_TWO_RENDERERS=1 npm run test:browser -- recovery` to drive the second tab through the 3D title and pause menu as well. This stress test uses two simultaneous WebGL contexts.
 
 ## Reading the evidence
 
