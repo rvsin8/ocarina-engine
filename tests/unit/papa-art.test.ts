@@ -13,6 +13,7 @@ import { init } from './harness';
 import { BRIDGE, bridgeLocal, canalAgrees, onBridge } from '../../packages/papa-art/layout.js';
 import { growTree, type TreeSpecies } from '../../packages/papa-art/trees.js';
 import { bridge } from '../../packages/papa-art/bridge.js';
+import { litterRelief } from '../../packages/papa-art/ground.js';
 import { lantern } from '../../packages/papa-art/light.js';
 import { contactShade } from '../../packages/papa-art/fields.js';
 
@@ -131,4 +132,9 @@ describe('opt-in Karwal authored art', () => {
     light.intensity = 4; frames[0](); expect(light.intensity).toBe(36);
     dispose(); expect(light.intensity).toBe(4); expect(light.color.getHex()).toBe(0x123456); expect(frames).toHaveLength(0);
   });
+});
+
+it('the close detail of village ground tiles without a seam, and holds both stones and straw', () => {
+  const n = 128, t = litterRelief(n).image.data as Uint8Array, h = (x: number, y: number) => t[(y * n + x) * 4 + 2]!; let edge = 0, inside = 0; for (let y = 0; y < n; y++) { edge += Math.abs(h(0, y) - h(n - 1, y)); inside += Math.abs(h(64, y) - h(63, y)); }
+  expect(edge / n).toBeLessThan((inside / n) * 2 + 4); const lies = Array.from({ length: n * n }, (_, i) => t[i * 4 + 3]!); expect(lies.some((v) => v < 90)).toBe(true); expect(lies.some((v) => v > 180)).toBe(true);
 });

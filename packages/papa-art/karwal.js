@@ -15,6 +15,7 @@ import { createKit, groves } from './groves.js';
 import { masonry } from './masonry.js';
 import { winterAir } from './air.js';
 import { soil } from './land.js';
+import { lived } from './ground.js';
 import { BX, BZ, HALF } from '@world/papa/city';
 import { cutaway, asphalt, blades, cropMap, fields, silt } from './fields.js';
 import { detail } from './detail.js';
@@ -73,13 +74,15 @@ export function mountKarwal(world, game, quality = 'high', shared = null, off = 
     if(game.sceneId.startsWith('gate-') && ['cloth','dark','glow'].includes(surface)) undo.push(canalFlags(m,canal));
     if(canal && surface==='planks') undo.push(planking(m));
     if (o.geometry?.attributes.splat) {
-      undo.push(soil(m, { field: false, brick: kit.brick, high, night, silt: true }));
+      undo.push(soil(m, { field: false, brick: kit.brick, high, night, silt: true, lived: !off.has('ground') }));
+      if (!off.has('ground')) undo.push(lived(m, kit.litter));
       if(gathering) undo.push(gathering.shade(m));
       if (crops) undo.push(fields(m,crops,game.sceneId==='k-last',()=>game.camera.calm,frames));
     } else if (m.customProgramCacheKey().startsWith('look:grass')) {
       if (crops) undo.push(blades(m, crops));
     } else if (surface === 'dirt') {
       undo.push(game.sceneId === 'k-cab' ? asphalt(m, { bx: BX, bz: BZ, half: HALF, cab, brake }) : silt(m, mela ? '#bb8c57' : undefined,mela));
+      if (game.sceneId !== 'k-cab' && outdoors && !off.has('ground')) undo.push(lived(m, kit.litter, false));
       if(gathering) undo.push(gathering.shade(m));
     } else if (crops && !off.has('cut') && walls.has(surface)) {
       undo.push(cutaway(m));

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { patch } from '@engine/rendering/look';
+import { litterRelief } from './ground.js';
 import { brickRelief } from './masonry.js';
 import { rippleRelief } from './water.js';
 import { RIDGE } from './light.js';
@@ -43,15 +44,16 @@ export function createKit(gl, quality = 'high', { hills = true } = {}) {
     return meshes.get(id);
   };
   const plant = kind => { if (!plants.has(kind)) plants.set(kind, growPlant(kind, !high && kind === 'shrub')); return plants.get(kind); };
-  let cards = null, brick = null, ripple = null;
+  let cards = null, brick = null, ripple = null, litter = null;
   return {
     get brick() { return brick ??= brickRelief(high ? 512 : 256); },
+    get litter() { return litter ??= litterRelief(high ? 512 : 256); },
     get ripple() { return ripple ??= rippleRelief(high ? 256 : 128); },
     quality, atlas, material, low, depth, tree, plant,
     get cards() { return cards ??= bakeCards(gl, atlas, tree, high ? 256 : 160, msaa, hills); },
     dispose() {
       for (const g of [...meshes.values(), ...plants.values()]) g.dispose();
-      cards?.dispose(); brick?.dispose(); ripple?.dispose(); atlas.dispose(); material.dispose(); low.dispose(); depth.dispose();
+      cards?.dispose(); brick?.dispose(); litter?.dispose(); ripple?.dispose(); atlas.dispose(); material.dispose(); low.dispose(); depth.dispose();
     }
   };
 }
