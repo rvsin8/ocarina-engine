@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@web/lib/session';
 import { Scratch } from './Front';
 
@@ -6,6 +6,10 @@ import { Scratch } from './Front';
 export function JourneyActions({ session, story, children }: { session: Session; story?: boolean; children?: ReactNode }) {
   const [note, setNote] = useState('');
   const [error, setError] = useState(() => session.game.store && (session.store.problem === 'storage' || session.store.problem === 'changed') ? session.saveError : '');
+  const recovery = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) recovery.current?.scrollIntoView({ block: 'end' });
+  }, [error]);
   const [confirm, setConfirm] = useState(false);
   const style = story ? 'line' : undefined, mark = story && <Scratch />;
   const result = (message: string | null, copy = false) => {
@@ -19,12 +23,12 @@ export function JourneyActions({ session, story, children }: { session: Session;
     <button className={style} onClick={() => { if (!session.quit()) result(session.saveError); }}>
       {mark}{!session.game.store ? 'Back to title' : session.store.sessionOnly ? 'Keep in tab and close' : story ? 'Save and close' : 'Save and quit'}
     </button>
-    {error && <>
+    {error && <div className="save-recovery" ref={recovery}>
       <p role="alert">{error}</p>
       <button className={style} onClick={() => result(session.saveCopy(), true)}>{mark}Save in an empty slot</button>
       <button className={style} onBlur={() => setConfirm(false)} onClick={() => confirm ? session.quit(true) : setConfirm(true)}>
         {mark}{confirm ? 'Discard unsaved progress?' : 'Leave without saving'}
       </button>
-    </>}
+    </div>}
   </>;
 }

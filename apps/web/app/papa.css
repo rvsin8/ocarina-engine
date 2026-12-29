@@ -345,3 +345,17 @@ html[data-calm=true] .kept, html[data-calm=true] .notes p, html[data-calm=true] 
   }
   .front[data-screen=title] .fiction { max-width: none; }
 }
+
+.save-recovery { display: grid; gap: .4rem; min-width: 0; padding-top: .5rem; }
+.aerogramme nav .save-recovery { grid-column: 1 / -1; border-top: 1px solid #26305a55; }
+.aerogramme .save-recovery [role=alert] { color: #701f1d; font-weight: 640; }
+.aerogramme .save-recovery button { width: 100%; }
+.pause nav .save-recovery { flex: none; max-width: 100%; }
+/* Long recovery text scrolls inside the folds, never outside the viewport. */
+.letter-shade { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+@media (orientation: landscape) and (max-height: 540px) {
+  .letter-shade .aerogramme {
+    height: calc(100dvh - env(safe-area-inset-bottom) - 12px);
+    grid-template-rows: minmax(0, 1fr);
+  }
+}

@@ -24,7 +24,7 @@ export async function hand(name, o = {}) {
     /** Steer with W A S D relative to the camera, as a person would. */
     async head(s, x, z, extra = []) { const a = Math.atan2(x - s.x, z - s.z) - s.cam, dx = -Math.sin(a), dy = Math.cos(a), w = [...extra]; if (dy > 0.38) w.push('w'); if (dy < -0.38) w.push('s'); if (dx > 0.38) w.push('d'); if (dx < -0.38) w.push('a'); await keys(w); },
     async go(x, z, tol = 44, max = 160) { const at = (await look()).scene; const end = Date.now() + max * 100; for (let i = 0; i < max || Date.now() < end; i++) { const s = await look(); if (s.scene !== at || Math.hypot(s.x - x, s.z - z) < tol) { await keys([]); return look(); } if (s.busy || s.phase !== 'play') { await keys([]); continue; } await h.head(s, x, z); } await keys([]); throw new Error(`could not walk to ${x},${z}: ${JSON.stringify(await look()).slice(0, 300)}`); },
-    async shot(n) { await page.screenshot({ path: path.join(SHOTS, `${name}-${n}.png`) }); },
+    async shot(n) { await page.screenshot({ timeout: 120000, path: path.join(SHOTS, `${name}-${n}.png`) }); },
     async click(id) { await page.waitForSelector(`[data-testid="${id}"]`, { timeout: 60000 }); await page.evaluate((i) => document.querySelector(`[data-testid="${i}"]`).click(), id); },
     see: (id) => page.evaluate((i) => document.querySelector(`[data-testid="${i}"]`)?.textContent ?? null, id),
   };
