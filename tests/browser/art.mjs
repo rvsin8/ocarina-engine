@@ -1,5 +1,27 @@
 // Every place in the campaign is drawn with its full finish. The painted layer is allowed to fail softly for a player, so it has to fail loudly here.
 export const view = { w: 480, h: 270 };
+// A bad HDR sample can turn the whole bloom chain black without a GL error.
+// Read the game canvas during the frame so the HTML dialogue can't pass this check.
+async function checkFair(h, quality) {
+  const { page } = h;
+  const dialogue = page.getByTestId('dialogue');
+  await page.waitForFunction(() => window.game.veil === 0 && document.querySelector('[data-testid=dialogue] .go-on'), null, { timeout: 90000 });
+  await dialogue.click();
+  await page.waitForFunction(() => window.game.game.dialogue.line?.text === 'Five rupees. A whole fair.' && document.querySelector('.go-on'), null, { timeout: 90000 });
+  const lit = await page.evaluate(async () => {
+    const sample = document.createElement('canvas');
+    sample.width = 16;
+    sample.height = 9;
+    const ctx = sample.getContext('2d');
+    await new Promise(requestAnimationFrame);
+    ctx.drawImage(window.game.world.gl.domElement, 0, 0, 16, 9);
+    const { data } = ctx.getImageData(0, 0, 16, 9);
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] + data[i + 1] + data[i + 2] > 150) count++;
+    return count;
+  });
+  h.ok('daylight at the fair on ' + quality, lit > 36, lit + '/144 samples lit');
+}
 const PLACES = [['1.1', 'k-lohri'], ['2.1', 'k-then'], ['2.2', 'k-then-eve'], ['3.0','gate-court'], ['4.1', 'k-mela'], ['4.3', 'k-mela-eve'], ['5.1', 'k-leave'], ['5.2', 'k-leave-eve'], ['5.3', 'k-leave-dawn'], ['6.0', 'k-cab'], ['6.5', 'k-room'], ['7.1', 'k-return'], ['8.1', 'k-last']];
 export default async (h) => {
   const { page, open, ready } = h, only = process.env.PLACE?.split(',');
@@ -16,6 +38,7 @@ export default async (h) => {
       const missing = await page.evaluate(names => names.filter(n => !window.game.world.scene.getObjectByName(n)), required);
       h.ok(scene + ' has its scenery at ' + q, !missing.length, missing.join(', '));
     }
+    if (scene === 'k-mela' && r.art) await checkFair(h, q);
     const cry = h.errors.slice(start).filter((e) => /plain finish|shader|WebGLProgram|not a function|undefined/i.test(e) && !/GL Driver Message/.test(e)); h.ok(`${scene} at ${q}`, r.scene === scene && r.art && !cry.length && (!r.want || r.trees > 0), cry[0]?.slice(0, 220) ?? `${r.info.calls} calls, ${r.info.triangles} triangles${r.art ? '' : ', no painted layer'}`); if (q === 'low' && r.art) { await page.waitForFunction(() => window.game.veil < .02); await h.frames(2); await h.shot(scene); }
   }
   // Opened by itself every chapter has its brick. Played straight through, the canal once took it away for good.

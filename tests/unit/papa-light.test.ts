@@ -10,6 +10,7 @@ import { lightBonfire } from '@engine/rendering/lohri';
 import { M, WAYS } from '@world/karwal/geo';
 import { dhurries, paving } from '@world/karwal/lane-details';
 import { front } from '@world/papa/fronts';
+import { ringside } from '@world/papa/pandal';
 import { SceneBuilder } from '@world/scenes/builder';
 import { DAY } from '@world/scenes/village';
 import { winterAir } from '../../packages/papa-art/air.js';
@@ -101,6 +102,19 @@ describe('winter light', () => {
     layer.dispose();
     expect(scene.children).toHaveLength(0);
     expect(release).toHaveBeenCalledTimes(6);
+  });
+
+  it('gives the ringside streamers a texture footprint on every triangle', () => {
+    const builder = new SceneBuilder();
+    ringside(builder);
+    const { idx, uv } = builder.batch('cloth');
+    expect(idx.length).toBeGreaterThan(0);
+    expect(uv.every(Number.isFinite)).toBe(true);
+    for (let i = 0; i < idx.length; i += 3) {
+      const a = idx[i] * 2, b = idx[i + 1] * 2, c = idx[i + 2] * 2;
+      const area = (uv[b] - uv[a]) * (uv[c + 1] - uv[a + 1]) - (uv[c] - uv[a]) * (uv[b + 1] - uv[a + 1]);
+      expect(Math.abs(area)).toBeGreaterThan(0);
+    }
   });
 
   it('keeps the cradles upright and stops the jhula in reduced motion', () => {
