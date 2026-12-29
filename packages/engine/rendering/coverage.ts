@@ -8,7 +8,7 @@ import type { Vec3 } from '../core/math';
 export interface Sitter { id: number; /** Between the eyes. */ eyes: Vec3; /** Which way they face. */ yaw: number }
 export interface Take { eye: Vec3; at: Vec3; fov: number; roll: number }
 export interface Room {
-  speaker: Sitter; listener: Sitter | null; /** Everyone else who could stand in the way. */ others: Sitter[];
+  speaker: Sitter; listener: Sitter | null; /** Everyone else who could stand in the way. */ others: Sitter[]; /** Buffalo, tractors, cots: things to film around. */ bulk: { x: number; y: number; z: number; r: number }[];
   /** The gameplay camera, which decides which side to film from. */ from: Vec3; /** Changes with every line. */ line: unknown; mood?: string;
   /** How far a straight line gets before it meets something solid; Infinity if it arrives. */ blocked: (a: Vec3, b: Vec3) => number; ground: (x: number, z: number) => number;
   aspect: number; /** For anyone who is unwell with it: no drift. */ calm: boolean;
@@ -35,11 +35,13 @@ export class Coverage {
     return { eye: e, at: { x: t.look.x + (-az / l) * side, y: t.look.y - tall * (r.aspect < 1 ? 0.21 : 0.17), z: t.look.z + (ax / l) * side }, fov: t.fov, roll: 0 };
   }
   private choose(r: Room): Coverage['take'] {
-    const s = r.speaker.eyes, /* on the telephone, or alone: film them from where they are looking */ o = r.listener?.eyes ?? { x: s.x + Math.sin(r.speaker.yaw) * 90, y: s.y, z: s.z + Math.cos(r.speaker.yaw) * 90 }; let ax = o.x - s.x, az = o.z - s.z; const gap = hyp(ax, az) || 1; ax /= gap; az /= gap;
+    const s = r.speaker.eyes, ahead = { x: s.x + Math.sin(r.speaker.yaw) * 90, y: s.y, z: s.z + Math.cos(r.speaker.yaw) * 90 }, l = r.listener?.eyes, away = l && (ahead.x - s.x) * (l.x - s.x) + (ahead.z - s.z) * (l.z - s.z) < 45 * hyp(l.x - s.x, l.z - s.z);
+    // On the telephone, alone, or calling to someone else: film them from where they are looking.
+    const o = l && !away ? l : ahead; let ax = o.x - s.x, az = o.z - s.z; const gap = hyp(ax, az) || 1; ax /= gap; az /= gap;
     // Stay on one side of the pair for the whole conversation: the side the player was already on.
     if (!this.side) { const nx = -az, nz = ax, w = (r.from.x - (s.x + o.x) / 2) * nx + (r.from.z - (s.z + o.z) / 2) * nz; this.side = w >= 0 ? { x: nx, z: nz } : { x: -nx, z: -nz }; }
     const n = this.side, hand = Math.sign(-az * n.x + ax * n.z) || 1, near = r.mood === 'sad' || r.mood === 'awe' || r.mood === 'shy' ? 0.86 : 1, wide = r.aspect < 1 ? 1.22 : 1;
-    const over = r.listener && gap > 34 && gap < 118 && this.run === 0 && Math.abs(r.listener.eyes.y - s.y) < 15 ? OVER.map(([a, , f]) => [a, gap + 74, f] as [number, number, number]) : [];
+    const over = r.listener && !away && gap > 34 && gap < 118 && this.run === 0 && Math.abs(r.listener.eyes.y - s.y) < 15 ? OVER.map(([a, , f]) => [a, gap + 74, f] as [number, number, number]) : [];
     // First a view with nobody else crowding the face; failing that, any clear one.
     for (const strict of [true, false]) for (const [deg, far, fov] of [...over, ...ALONE]) {
       const a = deg * rad * hand, c = Math.cos(a), q = Math.sin(a), dx = ax * c - az * q, dz = ax * q + az * c, back = over.length && far === gap + 74, d = far * wide * (back ? 1 : near * (this.run > 1 ? 0.88 : 1)), eye = { x: s.x + dx * d, y: s.y + (back ? 7 : 1.5) + (r.listener ? Math.max(-8, Math.min(10, (r.listener.eyes.y - s.y) * 0.35)) : 0), z: s.z + dz * d };
@@ -51,6 +53,7 @@ export class Coverage {
   private clear(r: Room, eye: Vec3, berth: number, strict: boolean) {
     const s = r.speaker.eyes, L = hyp(eye.x - s.x, eye.y - s.y, eye.z - s.z), past = { x: eye.x + ((eye.x - s.x) / L) * 12, y: eye.y, z: eye.z + ((eye.z - s.z) / L) * 12 }; if (r.blocked(s, past) < L + 10) return false;
     const px = -(eye.z - s.z) / L, pz = (eye.x - s.x) / L; for (const w of [-9, 9]) if (r.blocked({ x: s.x + px * w * 0.6, y: s.y - 8, z: s.z + pz * w * 0.6 }, { x: eye.x + px * w, y: eye.y - 4, z: eye.z + pz * w }) < L - 6) return false;
+    for (const b of r.bulk) { const t = Math.max(0, Math.min(1.1, ((b.x - s.x) * (eye.x - s.x) + (b.z - s.z) * (eye.z - s.z)) / (L * L))); if (t > 0.1 && hyp(s.x + (eye.x - s.x) * t - b.x, s.z + (eye.z - s.z) * t - b.z) < b.r && s.y + (eye.y - s.y) * t < b.y) return false; }
     for (const o of [...(r.listener ? [r.listener] : []), ...r.others]) { const t = ((o.eyes.x - s.x) * (eye.x - s.x) + (o.eyes.z - s.z) * (eye.z - s.z)) / (L * L); if (t < 0.06 || t > 1.12) continue; const x = s.x + (eye.x - s.x) * t, y = s.y + (eye.y - s.y) * t, z = s.z + (eye.z - s.z) * t, off = hyp(o.eyes.x - x, o.eyes.z - z), wideAt = berth + 5 * (1 - t); if (off < wideAt && Math.abs(o.eyes.y - y) < 34) return false; if (strict && o !== r.listener && off < 34) return false; if (berth > 12 && t > 0.35 && off < 30 && o.eyes.y - y > 15) return false; /* a standing coat fills the frame */ }
     return true;
   }

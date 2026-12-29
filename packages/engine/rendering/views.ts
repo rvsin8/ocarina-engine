@@ -3,7 +3,7 @@ import { karwalItem, karwalView } from './karwal-views';
 import * as THREE from 'three';
 import type { Actor } from '@engine/core/actor';
 import { lerp, lerpAngle } from '@engine/core/math';
-import { BLADE_DIR, GRIP } from '@engine/animation/library/humanoid';
+import { BLADE_DIR, GRIP, HUMAN } from '@engine/animation/library/humanoid';
 import { SceneBuilder } from '@world/scenes/builder';
 import { cup } from '@world/scenes/kit';
 import type { Assets } from './assets';
@@ -33,7 +33,7 @@ export class ActorViews {
     const g = new THREE.Group(), k = id + (o.tint ?? ''); let p = this.parts.get(k);
     if (!p) this.parts.set(k, (p = this.a.model('prop/' + id).then((m) => {
       const { root, mats } = this.a.instance(m, 0.1); root.scale.multiplyScalar(U);
-      for (const q of mats) { q.envMapIntensity = o.tint || o.glass ? 1.5 : 1.1; if (o.tint) q.color.set(o.tint); if (o.glass) Object.assign(q, { transparent: true, opacity: 0.2, depthWrite: false }); if (o.lit) { q.emissive.set(o.lit); q.emissiveMap = q.map; q.emissiveIntensity = 0.55; } }
+      for (const q of mats) { q.envMapIntensity = o.tint || o.glass ? 1.5 : 1.1; if (o.tint) q.color.set(o.tint); if (o.glass) Object.assign(q, { transparent: true, opacity: 0.2, depthWrite: false }); if (o.lit) { q.emissive.set(o.lit); q.emissiveMap = q.map; q.emissiveIntensity = 0.32; } }
       root.traverse((x) => { x.castShadow = !o.glass; }); return root;
     })));
     void p.then((q) => g.add(q.clone())).catch((e: unknown) => { console.warn('Could not draw', id, e); if (o.spare) g.add(o.spare()); }); return g;
@@ -42,8 +42,8 @@ export class ActorViews {
     this.lantern = null; this.stamp++; for (const a of actors) { if (!a.view) continue; let e = this.live.get(a.id); if (e && this.reset.has(a.view.model)) { this.reset.delete(a.view.model); if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } e = undefined; } if (e && e.model !== a.view.model) { if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } e = undefined; } if (!e) { const v = this.make(a, c); this.live.set(a.id, (e = { v, seen: 0, model: a.view.model })); if (v) this.group.add(v.root); } e.seen = this.stamp; const v = e.v; if (!v) continue; v.root.position.set(lerp(a.prevPos.x, a.pos.x, c.alpha), lerp(a.prevPos.y, a.pos.y, c.alpha), lerp(a.prevPos.z, a.pos.z, c.alpha)); v.root.rotation.y = lerpAngle(a.prevYaw, a.yaw, c.alpha); v.root.visible = !a.view.hidden; v.update(a, c); }
     for (const [id, e] of this.live) if (e.seen !== this.stamp) { if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } this.live.delete(id); }
   }
-  /** Where someone's eyes were in the last picture, or null if they are not there to be seen. */
-  eyes(id: number): { x: number; y: number; z: number } | null { const v = this.live.get(id)?.v, l = v?.root.visible ? v.root.getObjectByName('lids') : null; if (!l) return null; l.getWorldPosition(va); return { x: va.x, y: va.y, z: va.z }; }
+  /** Where someone's eyes were in the last picture, or would be if they were in it. */
+  eyes(id: number): { x: number; y: number; z: number } | null { const l = this.live.get(id)?.v?.root.getObjectByName('lids'); if (!l) return null; l.getWorldPosition(va); return { x: va.x, y: va.y, z: va.z }; }
   /** Swap who the player looks like; the next frame rebuilds that one view. */
   private reset = new Set<string>();
   clear() { for (const e of this.live.values()) if (e.v) { this.group.remove(e.v.root); e.v.dispose?.(); } this.live.clear(); }
@@ -109,11 +109,12 @@ export class ActorViews {
 /** Painted eyes, embers and cracks light themselves wherever the texture matches the glow colour. */
 export function glowPatch(mats: THREE.MeshStandardMaterial[], hex?: string) { if (!hex) return; const uG = { value: 1 }; for (const m of mats) { patch(m, { fx: true, rim: 0.3, wrap: 0.3, key: 'glowing', extra: { uGlowC: { value: new THREE.Color(hex) }, uGlowK: uG }, pars: 'uniform vec3 uGlowC; uniform float uGlowK;', emissive: 'float gk = (1. - smoothstep(.10, .42, distance(diffuseColor.rgb, uGlowC))); totalEmissiveRadiance += diffuseColor.rgb * gk * uGlowK * 2.6;' }); m.userData.glow = uG; } }
 
+const STILL = new Set(['idle', 'talk', 'armsCrossed', 'handsPockets', 'sitCot', 'sit']), names = new Map<unknown, string>(), clipName = (c: unknown) => { if (!names.size) for (const [n, q] of Object.entries(HUMAN)) names.set(q, n); return names.get(c) ?? ''; };
 /** People, knights, dogs: one GLB, one rig, gear on sockets. */
 class Body implements Visual {
   readonly root = new THREE.Group(); private rig: Rig | null = null; private body: THREE.Object3D | null = null; private mats: THREE.MeshStandardMaterial[] = []; private gear: { armed: THREE.Object3D[]; stowed: THREE.Object3D[] } = { armed: [], stowed: [] }; private blade: THREE.Object3D | null = null; private tip = 0.98; private trail: Trail | null = null; private blink = Math.random() * 4; private hold = ''; private held: THREE.Object3D | null = null; private hand: THREE.Object3D | null = null; private handK = ''; private tagK = ''; private look = new Expression();
   constructor(private v: ActorViews, private a: Assets, id: string, private hero: boolean, private overlay: THREE.Group, private kind: 'humanoid' | 'quadruped' = 'humanoid') {
-    void a.model(id).then((m) => { const i = a.instance(m, id.startsWith('cast/') ? 0.22 : 0.3, id.startsWith('cast/') ? this.look.now : undefined); this.mats = i.mats; if (m.extras.glow) glowPatch(this.mats, m.extras.glow as string); this.body = i.root; i.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.frustumCulled = false; }); this.rig = new Rig(i.root, kind, (m.extras.armBind as number) ?? 42); if (id === 'cast/coral-gown') this.rig.stride = 0.42; this.root.add(i.root); if (hero) this.equip(); }).catch((e: unknown) => console.warn('Could not draw actor', e));
+    this.alive = id.startsWith('cast/'); void a.model(id).then((m) => { const i = a.instance(m, id.startsWith('cast/') ? 0.22 : 0.3, id.startsWith('cast/') ? this.look.now : undefined); this.mats = i.mats; if (m.extras.glow) glowPatch(this.mats, m.extras.glow as string); this.body = i.root; i.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.frustumCulled = false; }); this.rig = new Rig(i.root, kind, (m.extras.armBind as number) ?? 42); if (id === 'cast/coral-gown') this.rig.stride = 0.42; this.root.add(i.root); if (hero) this.equip(); }).catch((e: unknown) => console.warn('Could not draw actor', e));
   }
   private equip() {
     const r = this.rig!, add = (sock: string, model: string, pos: [number, number, number], rot: THREE.Quaternion, list: THREE.Object3D[]) => { const g = new THREE.Group(); g.position.set(...pos); g.quaternion.copy(rot); r.socket(sock).add(g); list.push(g); void this.a.model('prop/' + model).then((m) => g.add(this.a.instance(m, 0.15).root)).catch((e: unknown) => console.warn('Could not draw equipment', e)); return g; }, E = (x: number, y: number, z: number) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
@@ -129,7 +130,8 @@ class Body implements Visual {
     const r = this.rig, b = this.body, v = a.view!, an = v.animator; if (!r || !b || !an) return; const s = v.scale ?? 1, d = this.root.position.distanceTo(c.eye), t = c.alpha; b.scale.setScalar(U * s); this.tags(v.tag ?? {});
     const sph = SPH; sph.center.copy(this.root.position); sph.center.y += 34 * s; sph.radius = 110 * s; const seen = this.hero || c.frustum.intersectsSphere(sph); this.root.visible = !v.hidden && d < 2500 && (seen || d < 500); if (!this.root.visible) { this.trail?.push(false, va, vb, c.dt); return; } const sh = d < 900; if (sh !== this.sh) { this.sh = sh; b.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = sh; }); }
     this.blink -= c.dt; if (this.blink < -0.14) this.blink = 2 + Math.random() * 3.6; const bl = this.blink < 0 ? Math.sin((-this.blink / 0.14) * Math.PI) : 0, L = (k: string) => this.v.valueOf_(a, k, t), talk = L('talk'); this.look.update(v.ch.mood ?? 0, v.ch.talk ?? 0, c.time, c.dt);
-    r.apply(an.prevPose, an.pose, t, { lookYaw: lerp(a.prevLook.yaw, a.look.yaw, t), lookPitch: lerp(a.prevLook.pitch, a.look.pitch, t) + (talk ? Math.sin(c.time * 7) * 0.05 + Math.sin(c.time * 3.1) * 0.04 : 0), leanPitch: a.lean ? lerp(a.prevLean!.pitch, a.lean.pitch, t) : 0, leanRoll: a.lean ? lerp(a.prevLean!.roll, a.lean.roll, t) : 0, blink: Math.max(bl, this.look.lids), sway: Math.min(1, a.speed / 6) * (0.8 + 0.2 * Math.sin(c.time * 9)) });
+    if (this.alive) { const idle = a.speed < 0.3 && STILL.has(clipName(an.clip)), free = clipName(an.clip) === 'idle' && !v.tag?.handR && !v.ch.armed, k = 1 - Math.exp(-c.dt * 4); this.rest += ((idle ? 1 : 0) - this.rest) * k; this.hands += ((free && (v.ch.talk || talk) ? 1 : 0) - this.hands) * k; }
+    r.apply(an.prevPose, an.pose, t, { lookYaw: lerp(a.prevLook.yaw, a.look.yaw, t), lookPitch: lerp(a.prevLook.pitch, a.look.pitch, t) + (talk ? Math.sin(c.time * 7) * 0.05 + Math.sin(c.time * 3.1) * 0.04 : 0), leanPitch: a.lean ? lerp(a.prevLean!.pitch, a.lean.pitch, t) : 0, leanRoll: a.lean ? lerp(a.prevLean!.roll, a.lean.roll, t) : 0, blink: Math.max(bl, this.look.lids), sway: Math.min(1, a.speed / 6) * (0.8 + 0.2 * Math.sin(c.time * 9)), ...(this.alive ? { life: c.time + a.id * 2.39, rest: this.rest, hands: this.hands } : {}) });
     // A lantern hangs from the fingers whatever the arm is doing, and swings a little with the walk.
     if (this.hand?.parent && this.handK === 'gateLamp') { this.hand.parent.updateWorldMatrix(true, false); this.hand.parent.getWorldQuaternion(qz).invert(); const sw = Math.min(1, a.speed / 4) * 0.16; this.hand.quaternion.copy(qz).multiply(qy.setFromEuler(ey.set(Math.sin(c.time * 7.2) * sw, this.root.rotation.y + 0.6, Math.sin(c.time * 5.1) * (sw * 0.5 + 0.02)))); this.hand.position.set(0, -0.085, 0.02); this.v.lantern = this.hand.getWorldPosition(this.v.flame); this.v.flame.y -= 5; }
     const armed = !!v.ch.armed; for (const g of this.gear.armed) g.visible = armed; for (const g of this.gear.stowed) g.visible = !armed;
@@ -137,7 +139,7 @@ class Body implements Visual {
     if (this.held) { this.held.position.set(0, 80 + Math.sin(c.time * 2) * 1.5, 6); this.held.rotation.y = c.time * 1.6; } if (this.hero && v.ch.charge > 0.2 && Math.random() < c.dt * 30 * v.ch.charge && this.blade) { this.blade.localToWorld(va.set(0, 0, 0.3 + Math.random() * 0.6)); c.particles.emit('ember', va, { color: '#8fe0ff' }); }
     if (this.trail) { if (this.blade && v.ch.trail) { this.root.updateWorldMatrix(true, true); this.blade.localToWorld(va.set(0, 0, 0.12)); this.blade.localToWorld(vb.set(0, 0, this.tip)); this.trail.push(true, va, vb, c.dt); } else this.trail.push(false, va, vb, c.dt); } void qz;
   }
-  private sh = true;
+  private sh = true; private rest = 0; private hands = 0; private readonly alive: boolean;
   dispose() { if (this.trail) { this.overlay.remove(this.trail.mesh); this.trail.dispose(); } for (const m of this.mats) m.dispose(); /* each clone holds its own bone texture */ this.root.traverse((o) => { const k = (o as THREE.SkinnedMesh).skeleton; if (k) k.dispose(); }); }
 }
 const SPH = new THREE.Sphere();

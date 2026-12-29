@@ -99,14 +99,14 @@ export class CollisionWorld {
   /** Refresh Rapier's acceleration structure after geometry moved. */
   sync() { if (this.dirty) { this.world.timestep = 1e-4; this.world.step(); this.dirty = false; } }
 
-  ray(from: Vec3, to: Vec3, layers: number = Layer.All, forCamera = false): SurfaceHit | null {
+  ray(from: Vec3, to: Vec3, layers: number = Layer.All, /** 'film' stops at every wall that can be seen, even those the player's own camera may pass. */ forCamera: boolean | 'film' = false): SurfaceHit | null {
     this.sync();
     const d = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
     const l = Math.hypot(d.x, d.y, d.z);
     if (l < 1e-6) return null;
     d.x /= l; d.y /= l; d.z /= l;
     const h = this.world.castRayAndGetNormal(new RAPIER.Ray(from, d), l, false, undefined, groups(MEMBER_ALL, layers), undefined, undefined,
-      forCamera ? (c) => { const s = this.surf.get(c.handle)!.surf; return !(s.camPass || s.invisible); } : undefined);
+      forCamera ? (c) => { const s = this.surf.get(c.handle)!.surf; return !((s.camPass && forCamera !== 'film') || s.invisible); } : undefined);
     if (!h) return null;
     const s = this.surf.get(h.collider.handle)!;
     const n = { x: h.normal.x, y: h.normal.y, z: h.normal.z };
