@@ -1,4 +1,6 @@
-# What was checked, and what was not
+# Earlier evaluation of the first eight-chapter build
+
+See [Release checks](RELEASE.md) for current coverage and how to reproduce it. The numbers below belong to the earlier build.
 
 Base `ac503cc4f95a30f3bdb370f87689a63d410448c1`. Everything below ran on 28 December 2026 in a cloud workspace with 2 × Intel(R) Xeon(R) Processor @ 2.30GHz, no GPU, SwiftShader.
 **No phone, no graphics card and no human player has been part of any of it.**

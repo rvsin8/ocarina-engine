@@ -41,9 +41,11 @@ jobs:
         include:
           - { name: journeys, suites: 'journeys recovery' }
           - { name: phone, suites: 'phone album' }
+          - { name: presentation, suites: 'presentation' }
           - { name: papa, suites: 'papa gate' }
           - { name: art, suites: 'art' }
-          - { name: tale, suites: 'story talk combat duel doors ends audio' }
+          - { name: tale, suites: 'story talk doors audio' }
+          - { name: battle, suites: 'combat duel ends' }
           - { name: replay, suites: 'replay' }
     steps:
       - uses: actions/checkout@v4

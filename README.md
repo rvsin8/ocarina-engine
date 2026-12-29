@@ -1,18 +1,25 @@
 # PAPA: The Last Light of Karwal
 
-[Play all eight chapters](https://ocarina-engine.vercel.app/). On iPhone, open this address in Safari, turn the phone sideways and tap **Begin**. If a save exists, choose **Continue** or **Journeys** and an empty slot. Use the left circle to walk, drag on the right to look and tap the large button to interact. Tap a dialogue answer directly. **Menu → Save and close** keeps the checkpoint in that browser. Keep using the same browser and address. The separate `/papa-preview` page shows an earlier art study.
+[Play all eight chapters](https://ocarina-engine.vercel.app/) · [Read Eight photographs](https://ocarina-engine.vercel.app/?photos) · [Release checks](docs/papa/RELEASE.md)
 
-A third-person 3D adventure in eight chapters that runs in the browser. An old man comes home to a village in Punjab for Lohri. His sister, his son and
-the children on the lane each hold a different piece of what he left out of his stories.
+Papa comes home to Karwal for Lohri. He remembers carrying a lantern through five gates at the canal. His son has one question. **Who held the gates?**
+
+Walk the lanes of a village in Punjab, ride a bicycle to the fair and drive a yellow cab in New York. What you promise before you leave, what you send home and whose account you write down follow you back to the village.
+
+**On a phone** open the game in Safari or Chrome, turn the screen sideways and tap **Begin**. Walk with the left circle, drag on the right to look and tap the large button to interact. Tap a reply to choose it. On a keyboard use WASD, the mouse, Space and C to whistle.
+
+**To come back later** choose **Menu → Save and close** and check that it worked. Return in the same browser at the same address and select **Continue**. **Journeys** lets you keep separate stories. Saves stay on your device. If browser storage is unavailable, keep that tab open.
+
+The 3D game needs WebGL 2. **Eight photographs** is a short illustrated introduction you can read without it. During the game, pause to enlarge the photographs you collect. The separate `/papa-preview` page shows an earlier art study.
 
 ![The reunion](docs/evidence/papa/reunion.jpg)
 
 Karwal is a real village, laid out from open survey data ([what is surveyed and what is not](docs/KARWAL_GEODATA.md)). The family and everything they say are fiction.
-People speak Punjabi, with English beneath.
+Punjabi dialogue appears in Gurmukhi with English subtitles.
 
 [Design](docs/papa/DESIGN.md) · [Art bible](docs/papa/ART_BIBLE.md) · [How it is drawn](docs/papa/GRAPHICS.md) · [What was tested, and what was not](docs/papa/EVALUATION.md) · [Where the assets came from](docs/papa/ASSETS.md)
 
-In the campaign you need the stick, the view and one button: Space, A, or the large button on a phone. C whistles.
+On a gamepad, use the sticks to walk and look, A to interact and Start to pause.
 
 ## The winter tale: Ember of Lantern Cove
 
@@ -32,10 +39,10 @@ decompilation and written again from scratch. All art, music, maps, text and cha
 
 ## Run it
 
-Needs Node 20.9 or newer.
+Use Node 24 to match the release checks.
 
 ```sh
-npm install
+npm ci
 npm run dev      # development server at http://localhost:3000
 npm run build    # static site in apps/web/out
 ```
@@ -64,13 +71,13 @@ F3 shows the debug overlay: enemy states, hit volumes and frame timing.
 ## Tests
 
 ```sh
-npm test              # simulation tests, including a bot that finishes the whole quest (about 10 s)
-npm run build && npm run test:browser   # real key presses in headless Chromium (about 2 to 3 min)
+npm test              # includes three campaign routes and cold checkpoint reloads
+npm run build && npm run test:browser   # production build, inputs, replay and artwork
 npm run measure       # prints how far the hero runs, rolls, jumps and turns
 npm run typecheck
 ```
 
-`npm run test:browser` needs a browser once: `npx playwright install chromium`.
+Install Chromium once with `npx playwright install chromium`. See the [release checks](docs/papa/RELEASE.md) for individual suites, evidence and limits.
 
 ## Deploy to Vercel
 

@@ -64,7 +64,7 @@
 
 /* front page */
 .front { position: absolute; inset: 0; z-index: 4; color: var(--chalk); display: grid; grid-template-rows: 1fr auto auto; padding: max(1.4rem, env(safe-area-inset-top)) clamp(1.3rem, 7vw, 7rem) max(1.2rem, env(safe-area-inset-bottom)); background: linear-gradient(78deg, rgb(16 18 32 / .84), rgb(16 18 32 / .3) 48%, transparent 72%); text-shadow: 0 1px 3px rgb(10 12 24 / .8); }
-.front header { align-self: end; } .front h1 { display: grid; } .front h1 [lang=pa] { font-size: clamp(6.4rem, 21vw, 16rem); line-height: 1.16; margin-left: -.045em; color: var(--sarson); } .front h1 .latin { font-size: clamp(1.25rem, 2.7vw, 2.1rem); line-height: 1.2; }
+.front header { align-self: end; } .front h1 { display: grid; } .front h1 [lang=pa] { font-size: clamp(6.4rem, min(21vw, 30vh), 16rem); line-height: 1.16; margin-left: -.045em; color: var(--sarson); } .front h1 .latin { font-size: clamp(1.25rem, 2.7vw, 2.1rem); line-height: 1.2; }
 .front nav { display: grid; justify-items: start; margin: 1.4rem 0 2rem; } .line { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: .7rem; padding: .5rem .2rem; min-height: 44px; font-size: 1.24rem; font-weight: 520; line-height: 1.2; } .line .scratch { opacity: 0; flex: none; color: var(--sarson); transition: opacity .12s; } .line:hover .scratch, .line:focus-visible .scratch, .line[aria-pressed=true] .scratch { opacity: 1; } .line:focus-visible { outline: 2px solid var(--sarson); outline-offset: 2px; } .line span { display: grid; } .line b { font-weight: 560; } .line small { font-size: .92rem; font-weight: 450; opacity: .9; } .app .line, .app .line:hover, .app .line.go, .app .line.go:hover { background: none; color: inherit; transform: none; } .line.go { font-size: 1.5rem; font-weight: 600; } .front nav .line { margin-left: -44px; } .front nav .line .scratch { margin-right: -.2rem; }
 .front .fiction { font-size: .92rem; max-width: 58ch; opacity: .88; }
 .letter-sheet { background: var(--letter); color: var(--indigo); text-shadow: none; width: min(560px, 100%); padding: 1.3rem 1.6rem 1rem; margin: 1.4rem 0; max-height: 66vh; overflow: auto; } .letter-sheet h2 { font-size: 1.8rem; margin-bottom: .5rem; } .letter-sheet .scratch, .aerogramme .scratch { color: var(--bahi); } .journeys { list-style: none; padding: 0; margin: 0; } .journeys li { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgb(38 48 90 / .28); } .journeys .line { flex: 1; } .tear { all: unset; cursor: pointer; padding: .6rem; font-size: .96rem; text-decoration: underline; text-underline-offset: 3px; } .tear.sure { color: var(--bahi); font-weight: 650; } .tear:focus-visible { outline: 2px solid var(--bahi); }
@@ -188,6 +188,10 @@ html[data-calm=true] .kept, html[data-calm=true] .notes p, html[data-calm=true] 
 .pause nav { min-height: 0; overflow-y: auto; }
 .aerogramme > * { min-height: 0; min-width: 0; }
 .aerogramme nav .line { min-height: 44px; }
+/* The cursor marks focus. The selected fold stays visible in red. */
+.aerogramme aside .line:focus-visible, .letter-sheet button:focus-visible { outline-color: var(--indigo); }
+.aerogramme aside .line[aria-pressed=true] { color: var(--bahi); font-weight: 640; }
+.aerogramme aside nav:has(.line:is(:hover,:focus-visible)) .line[aria-pressed=true]:not(:hover,:focus-visible) .scratch { opacity: 0; }
 .front nav .line.go .scratch { opacity: 1; }
 .front nav:has(.line:not(.go):is(:hover,:focus-visible)) .line.go .scratch { opacity: 0; }
 .front .line:not(.go) { font-size: 1.16rem; }
@@ -199,7 +203,7 @@ html[data-calm=true] .kept, html[data-calm=true] .notes p, html[data-calm=true] 
   .front[data-screen=title] { grid-template-rows: 1fr auto; }
   .front[data-screen=title] nav { margin: 1rem 0; column-gap: clamp(.9rem, 3vw, 2.6rem); }
   .front[data-screen=title] nav .go { color: #ffda76; }
-  .front .fiction { display: block; font-size: .88rem; }
+  .front[data-screen=title] .fiction { display: block; font-size: .88rem; }
 }
 @media (max-width: 760px) and (orientation: landscape) {
   .pause { grid-template-columns: 10rem 1fr; }
