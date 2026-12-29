@@ -11,6 +11,16 @@ import { W } from './people';
 const H = HOME, step = at(...H.step), court = at(...H.court), cot = at(H.cot[0] + 1.3, H.cot[1] + 0.6), FIELD = at(-212.8, -101.2), BITTU = { name: 'Bittu', face: 'blue-polo-elder' };
 let K: Plan | null = null;
 interface Shot { id: string; spot: EN; aim: EN; hint: string; way: EN[]; end: EN; label: string; back: string }
+// Stay on the same side of the charpai through the logbook and its last page.
+// These are the renderer's seat marks. The interaction stays in the open court.
+function atBook(s: Stage) {
+  const d = s.folk['sis-elder'], centre = at(...H.cot);
+  s.folk['blue-polo-elder'].view!.hidden = true;
+  d.put({ ...cot, x: cot.x + 46 }, 1.2).act('sitGround');
+  Object.assign(d.view!.ch, { bookX: centre.x, bookZ: centre.z });
+  return d;
+}
+
 export const SHOTS: Shot[] = [
   { id: 'wall', spot: [-98, 28.4], aim: [-112, 8], hint: 'A boy on a wall, squinting. The inner lane, near its western bend.', way: [...SPARROW].reverse() as EN[], end: SPARROW[1], label: 'Two scratches in the brick', back: 'On the back: “He says there is no way through. He is lying.”' },
   { id: 'corner', spot: [-137.5, -42], aim: [-118, -78], hint: 'Two wrestlers, not smiling. The west lane, looking toward the school.', way: CUT as EN[], end: CUT[5], label: 'Somebody is waiting there', back: 'On the back: “Before the mela. Do not show Bebe the knee.”' },
@@ -56,7 +66,7 @@ export const ch7 = chapter({
       tick: (s) => { const k = SHOTS.findIndex((q) => lined(s, q.id) && !seen(s, q.id)); if (k >= 0 && s.t % 3 === 0) { const w = SHOTS[k].way, u = ((s.t % 150) / 150) * (w.length - 1), i = Math.min(w.length - 2, Math.floor(u)), f = u - i, q = at(w[i][0] + (w[i + 1][0] - w[i][0]) * f, w[i][1] + (w[i + 1][1] - w[i][1]) * f); s.p.fx('sparkle', { ...q, y: q.y + 26 }, { scale: 0.7, color: '#ffe0a0' }); } }, done: () => false },
     { id: 'settle', scene: 'k-return', from: from(H.court[0] + 1, H.court[1], H.cot), goal: 'Sit with Deepo. The logbook is in your coat.', at: (s) => s.folk['sis-elder'].pos,
       on: (s) => {
-        const d = s.folk['sis-elder']; s.folk['blue-polo-elder'].view!.hidden = true; d.put({ ...cot, x: cot.x + 46 }, 1.2).act('sitGround'); d.label = 'Sit with her';
+        const d = atBook(s); d.label = 'Sit with her';
         // Finish hearing the answer before the checkpoint retires the question.
         const next = () => {
           const a = ASKS.find((q) => !s.has('settled:' + q.id));
@@ -78,14 +88,14 @@ export const ch7 = chapter({
             next();
           });
         };
-        d.talk = () => (s.has('read-book') ? [say(W.deepo, 'ਚੰਗਾ। ਹੁਣ ਮੇਰੀ ਵਾਰੀ ਪੁੱਛਣ ਦੀ।', 'Good. Now it is my turn to ask.', 'calm')] : [say(W.papa, 'ਮੈਨੂੰ ਕਹਿਣਾ ਨਹੀਂ ਆਉਂਦਾ। ਪਰ ਮੈਂ ਲਿਖਿਆ ਸਾਰਾ ਸੀ।', 'I am no good at saying things. But I wrote all of it down.', 'shy'), say(W.deepo, 'ਪੜ੍ਹ।', 'Read it.', 'calm')]);
+        d.talk = () => (s.has('read-book') ? [say(W.deepo, 'ਚੰਗਾ। ਹੁਣ ਮੇਰੀ ਵਾਰੀ ਪੁੱਛਣ ਦੀ।', 'Good. Now it is my turn to ask.', 'calm')] : [say(W.papa, 'ਮੈਨੂੰ ਕਹਿਣਾ ਨਹੀਂ ਆਉਂਦਾ। ਪਰ ਮੈਂ ਲਿਖਿਆ ਸਾਰਾ ਸੀ।', 'I am no good at saying things. But I wrote all of it down.', 'shy'), say(W.deepo, 'ਪੜ੍ਹ।', 'Read it.', 'calm', {focus:'reading'})]);
         d.after = () => { if (s.mode || s.memo.busy) return; s.memo.busy = 1; d.talk = null; if (s.has('read-book')) next(); else s.mode = new Book(pages(s), () => { s.mark('read-book'); next(); }); };
       }, done: (s) => !!s.memo.out },
     { id: 'record', scene: 'k-return', from: from(H.court[0] + 1, H.court[1], H.cot), goal: 'One page is left.', at: (s) => s.folk['sis-elder'].pos,
       on: (s) => {
-        const d = s.folk['sis-elder']; s.folk['blue-polo-elder'].view!.hidden = true; d.put({ ...cot, x: cot.x + 46 }, 1.2).act('sitGround'); d.label = 'The last page'; d.talk = () => [
+        const d = atBook(s); d.label = 'The last page'; d.talk = () => [
           say(W.deepo, 'ਇੱਕ ਸਫ਼ਾ ਬਚਿਆ ਏ। ਤੇਰਾ ਪੁੱਤ ਪੜ੍ਹੇਗਾ ਕਿਸੇ ਦਿਨ। ਕੀ ਲਿਖੀਏ?', 'There is one page left. Your son will read this some day. What shall we put?', 'calm', { choices: [
-            opt('ਤੇਰੀ ਗੱਲ, ਤੇਰੇ ਲਫ਼ਜ਼ਾਂ ਚ', 'Her version, in her words', () => s.choose('record', 'hers'), [say(W.deepo, 'ਕਲਮ ਫੜਾ। “ਬੂਹੇ ਮੈਂ ਫੜੇ।”', 'Give me the pen. “I held the gates.”', 'glad')]),
+            opt('ਤੇਰੀ ਗੱਲ, ਤੇਰੇ ਲਫ਼ਜ਼ਾਂ ਚ', 'Her version, in her words', () => s.choose('record', 'hers'), [say(W.deepo, 'ਕਲਮ ਫੜਾ। “ਬੂਹੇ ਮੈਂ ਫੜੇ।”', 'Give me the pen. “I held the gates.”', 'glad', {focus:'reading'})]),
             opt('ਮੇਰੀ ਗੱਲ, ਜਿਵੇਂ ਮੈਨੂੰ ਯਾਦ ਏ', 'Mine, the way I remember it', () => s.choose('record', 'his'), [say(W.deepo, 'ਲਿਖ। ਮੈਂ ਕਿਨਾਰੇ ਤੇ ਨਿਸ਼ਾਨ ਲਾਉਂਦੀ ਜਾਊਂ।', 'Write it, then. I will put marks in the margin.', 'calm')]),
             opt('ਦੋਵੇਂ। ਜਿੱਥੇ ਨਹੀਂ ਮਿਲਦੀਆਂ, ਉੱਥੇ ਵੀ', 'Both, and where they do not agree, both', () => s.choose('record', 'both'), [say(W.deepo, 'ਸਫ਼ਾ ਛੋਟਾ ਏ।', 'It is a small page.', 'glad'), say(W.papa, 'ਅਸੀਂ ਵੀ ਨਿੱਕਾ ਨਿੱਕਾ ਲਿਖਾਂਗੇ।', 'We will write small.', 'glad')]) ] })]; d.after = () => { d.after = null; d.talk = null; s.remember('page'); s.say([say(W.deepo, 'ਤੇਰੇ ਪੁੱਤ ਦਾ ਫੋਨ ਆਇਆ ਸੀ। ਜਹਾਜ਼ ਸ਼ਾਮ ਨੂੰ ਉੱਤਰਨਾ ਏ। ਤੈਨੂੰ ਦੱਸਣ ਤੋਂ ਡਰਦਾ ਸੀ।', 'Your son telephoned. His plane lands this evening. He was afraid to tell you himself.', 'glad'), say(W.papa, 'ਉਹ? ਇੱਥੇ? …ਮੈਂ ਜ਼ਰਾ ਬਾਹਰ ਘੁੰਮ ਆਵਾਂ।', 'Him? Here? …I will just go out and walk for a bit.', 'awe'), say(W.deepo, 'ਜਾ, ਚਿੜਿਆ। ਮੈਂ ਦੀਵਾ ਸਾਫ਼ ਕਰਦੀ ਆਂ।', 'Go on, Chirrea. I am going to clean the lamp.', 'glad')], d, () => { s.memo.out = 1; }); };
       }, done: (s) => !!s.memo.out && s.p.panel?.kind !== 'memory' },

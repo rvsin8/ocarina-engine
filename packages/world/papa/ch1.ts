@@ -1,8 +1,8 @@
-import { distXZ } from '@engine/core/math';
+import { angleDelta, clamp, distXZ, yawTo } from '@engine/core/math';
 import { Folk } from '@gameplay/papa/folk';
 import { Stage, chapter, facing, opt, say, tell } from '@gameplay/papa/stage';
 import { Thing } from '@gameplay/papa/things';
-import { HOME } from '../karwal/village';
+import { HOME, LEDGE, SCRATCHED_BRICK } from '../karwal/village';
 import { M } from '../karwal/geo';
 import { around, at, door, from, village, plan, type Plan } from './common';
 import { W } from './people';
@@ -13,6 +13,7 @@ const GATES: [number, number][] = [[24, -44], [-30, 4], [-18, 77], [62, 75]];
 const TROOP = ['kid-red', 'kid-patka', 'kid-shawl'] as const;
 const kids = (s: Stage) => TROOP.map((k) => s.folk[k]);
 const homeGate = at(HOME.step[0] - 0.4, HOME.step[1]);
+const ledge = LEDGE;
 const troop = (s: Stage, q: { x: number; z: number }, yaw: number, pace = 3.1) => kids(s).forEach((k, i) => s.bring(k, { x: q.x + Math.cos(yaw) * (i - 1) * 26 - Math.sin(yaw) * 26, y: 0, z: q.z - Math.sin(yaw) * (i - 1) * 26 - Math.cos(yaw) * 26 }, yaw + Math.PI, 'clap', pace + i * 0.12));
 
 const GIVE = [
@@ -37,6 +38,18 @@ export const ch1 = chapter({
       tick: (s: Stage) => {
         // Between the second and third gates they go quiet and hurry past one door.
         if (i === 2) { const m = s.folk['kid-shawl']; if (!s.memo.hush && distXZ(m.pos, homeGate) < 210) { s.memo.hush = 1; s.p.sfx('sparrow', homeGate, 0.7); s.note('The singing stops.', 'It starts again further on.'); } if (s.memo.hush && !s.memo.past && distXZ(m.pos, homeGate) > 240) s.memo.past = 1; }
+        if (i === 2) {
+          const v=s.p.player.view!.ch;
+          const cue=s.memo.hush && !s.p.camera.lookingAround && !s.p.camera.calm;
+          v.rememberX=LEDGE.x;
+          v.rememberZ=LEDGE.z;
+          v.remember=clamp((v.remember??0)+(cue ? .055 : -.17),0,1);
+        }
+        if (i === 2) kids(s).forEach((k,j) => {
+          const ch = k.view!.ch, quiet = s.memo.hush && !s.memo.past;
+          ch.hushYaw = clamp(angleDelta(k.yaw,yawTo(k.pos,homeGate)),-1.07,1.07);
+          ch.hush = Math.max(0,Math.min(1,(ch.hush ?? 0) + (quiet ? .14-j*.018 : -.095)));
+        });
         lead(s, s.memo as { x: number; z: number }); if (s.t % 46 === 20 && !(i === 2 && s.memo.hush && !s.memo.past)) s.p.sfx('kids', kids(s)[0].pos);
         if (!s.memo.done && s.near({ x: s.memo.x, z: s.memo.z }, 135) && kids(s).every((k) => distXZ(k.pos, { ...k.pos, x: s.memo.x, z: s.memo.z }) < 150)) { s.memo.done = 1; s.say(GIVE[i], s.folk[HOSTS[i].face], () => { s.add('sweets', 6 + i); s.p.sfx('coin'); s.next(); }); }
       },
@@ -48,8 +61,8 @@ export const ch1 = chapter({
         const wrong: [number, number, string, string][] = [[24, -44, 'ਅੰਦਰੋਂ ਟੀ ਵੀ ਤੇ ਹਾਸਾ।', 'A television, and somebody laughing at it. They have been here already.'], [-30, 4, 'ਬੂਹੇ ਤੇ ਮੂੰਗਫਲੀ ਦੇ ਛਿੱਲੜ।', 'Peanut shells on the step. They have been here already.'], [-18, 77, 'ਰਿਓੜੀਆਂ ਦੀ ਮਹਿਕ।', 'It smells of rewri. They have been here already.']];
         for (const [e, n, pa, en] of wrong) { const d = door(K!, e, n); s.spot(d.at, 'Listen', () => s.say([tell(pa, en)]), 64); }
         s.spot(homeGate, 'The dark gate', () => s.say([
-          tell('ਇੱਥੇ ਕੋਈ ਰੌਸ਼ਨੀ ਨਹੀਂ। ਥੜ੍ਹੇ ਤੇ ਨਿੱਕੀ ਜਿਹੀ ਚਿੜੀ ਖੁਰਚੀ ਹੋਈ ਏ।', 'No light here. On the ledge, scratched into the brick, there is a small sparrow.'),
-          say(W.papa, 'ਇਹ ਤਾਂ… ਸਾਡਾ ਬੂਹਾ ਏ।', 'This is… this is our gate.', 'awe'),
+          tell('ਇੱਥੇ ਕੋਈ ਰੌਸ਼ਨੀ ਨਹੀਂ। ਥੜ੍ਹੇ ਤੇ ਨਿੱਕੀ ਜਿਹੀ ਚਿੜੀ ਖੁਰਚੀ ਹੋਈ ਏ।', 'No light here. On the ledge, scratched into the brick, there is a small sparrow.', { insert: ledge }),
+          say(W.papa, 'ਇਹ ਤਾਂ… ਸਾਡਾ ਬੂਹਾ ਏ।', 'This is… this is our gate.', 'awe', { insert: ledge }),
           { text: 'What do you do?', pa: 'ਕੀ ਕਰੋਗੇ?', choices: [
             opt('ਬੂਹਾ ਖੜਕਾਓ', 'Knock', () => s.choose('gate', 'knock'), [tell('ਠੱਕ। ਠੱਕ।', 'Two knocks. The old signal, before you can stop your hand.', { do: () => { s.p.sfx('canal.knock', homeGate); } })]),
             opt('ਥੜ੍ਹੇ ਤੇ ਮਿਠਾਈ ਰੱਖ ਦਿਓ', 'Leave the sweets on the ledge', () => s.choose('gate', 'sweets'), [tell('ਝੋਲੀ ਦੀ ਗੰਢ ਖੋਲ੍ਹ ਕੇ ਸਾਰੀ ਮਿਠਾਈ ਥੜ੍ਹੇ ਤੇ ਰੱਖ ਦਿੱਤੀ।', 'You untie the bag and set all of it on the ledge, in a row, the way you used to.', { do: () => s.set('sweets', 0) })]),
@@ -113,7 +126,7 @@ const gates = (p: Plan) => GATES.map(([e, n]) => door(p, e, n));
 export const lohri = village('k-lohri', 'Karwal', 'now', 'lohri', () => ({ model: 'orange-turban-elder', pace: 56 }), (k) => { K = plan(k); around(k, FIRE, 46); k.b.light(FIRE.x, 70, FIRE.z, '#ff9a48', 2.4, 760, 0.22); }, (s, { k, person }) => {
   const doors = (GATE = gates(plan(k))); s.prop('fire', new Thing('bonfire', FIRE));
   TROOP.forEach((id, i) => person([W.preet, W.gagan, W.mithi][i], at(4 + i, -84)).solid = false); HOSTS.forEach((h, i) => person(h, doors[i].at, doors[i].yaw)); person(W.deepo, at(...HOME.court), 1.57).view!.hidden = true;
-  s.prop('mark', new Thing('sparrow-mark', at(HOME.east + 1.02, HOME.gate[1] + 3.4), Math.PI / 2, { scale: 0.6 })).pos.y = 9;
+  s.prop('mark', new Thing('sparrow-mark', SCRATCHED_BRICK, Math.PI / 2, {scale:.715}));
   if (s.papa.ch > 8) after(s, person as never);
 }, ['papa-boy']);
 /** Once the story is over the village is simply somewhere to be. */

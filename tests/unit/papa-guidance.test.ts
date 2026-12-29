@@ -1,3 +1,7 @@
+import { Group, Scene } from 'three';
+import { Assets } from '@engine/rendering/assets';
+import { Cabin } from '@engine/rendering/cabin';
+import type { ActorViews } from '@engine/rendering/views';
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { Btn, makeInput, neutralInput } from '@engine/input/input';
 import { CollisionWorld } from '@engine/physics/collision-world';
@@ -117,10 +121,44 @@ describe('choices and their consequences checkpoint together', () => {
     expect(g.save.papa!.n).toMatchObject({ fares: 2, cash: 27 });
   });
 
+  it('holds the same river view at first light when the memory replaces the meter', () => {
+    const { bot, g } = at(6, 'shift3', [], { fare: 1 });
+    const scene = new Scene();
+    const cabin = new Cabin(scene, new Assets(), { piece: () => new Group() } as unknown as ActorViews);
+    onTestFinished(() => cabin.dispose());
+    expect(bot.until(game => game.dialogue.line?.focus === 'shore', 5500), bot.report).toBe(true);
+    const night = cabin.frame(g, 16 / 9, 0, 0, true);
+    expect(night).not.toBeNull();
+    expect(bot.until(game => game.dialogue.line?.focus === 'dawn', 250), bot.report).toBe(true);
+    expect(g.panel?.kind).toBe('memory');
+    expect(cabin.frame(g, 16 / 9, 0, 0, true)).toEqual(night);
+    expect(cabin.group.visible).toBe(false);
+    expect(cabin.frame(g, 16 / 9, 0, 0, false)).toBeNull();
+  });
+
   it.each([-1, 0.5])('starts a valid fare when a malformed slot holds %s', (fare) => {
     const { g } = at(6, 'shift2', [], { fare });
     expect(g.panel?.kind).toBe('cab');
     expect(g.save.papa!.n.fare).toBe(0);
+  });
+
+  it.each([
+    ['shift1','nurse','suit'], ['shift2','old','harpal'], ['shift3','father','river'],
+  ])('seats only the passengers from %s, even when resuming at the second fare', (beat,first,second) => {
+    const riders=[first,second];
+    for (const fare of [0,1]) {
+      const {bot,g}=at(6,beat,[],{ fare });
+      expect(g.scene.preload).toEqual(riders.filter(id=>id!=='river').map(id=>'cast/fare-'+id));
+      expect(bot.until(game=>!!game.dialogue.line,4200),bot.report).toBe(true);
+      expect(g.player.view!.hidden).toBe(true);
+      expect(g.panel).toMatchObject({kind:'cab', rider:riders[fare], speed:0});
+      const portrait=g.dialogue.line!.face;
+      if(riders[fare]==='river') expect(portrait).toBeFalsy();
+      else expect(portrait).toBe('fare-'+riders[fare]);
+      expect(bot.until(game=>!game.dialogue.open,200),bot.report).toBe(true);
+      expect(g.panel?.kind).toBe('cab');
+      expect(g.camera.inShot).toBe(true);
+    }
   });
 
   it('keeps the hour of the shift across a reload', () => {

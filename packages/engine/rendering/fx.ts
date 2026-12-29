@@ -6,6 +6,7 @@ interface P { x: number; y: number; z: number; vx: number; vy: number; vz: numbe
 type Recipe = { n: number; kind: number; life: [number, number]; size: [number, number]; grow: number; speed: [number, number]; up: [number, number]; g: number; drag: number; col: string[]; a: number; spread?: number };
 /** kind: 0 soft puff, 1 glint, 2 shard, 3 leaf, 4 heart, 5 ring */
 const R: Record<string, Recipe[]> = {
+  steam: [{ n: 1, kind: 0, life: [.66,1.09], size: [4.25,6.55], grow: 2.16, speed: [1.5,3.5], up: [13,24], g: 2, drag: .35, col: ['#fee7ce','#e8e4d6'], a: .19 }],
   dust: [{ n: 7, kind: 0, life: [0.35, 0.7], size: [7, 12], grow: 2.3, speed: [20, 60], up: [6, 26], g: 0, drag: 3, col: ['#d9c7a4', '#c9b48e'], a: 0.42, spread: 9 }],
   impact: [{ n: 14, kind: 1, life: [0.12, 0.32], size: [3, 7], grow: 0.2, speed: [140, 360], up: [-60, 160], g: -260, drag: 3, col: ['#fff6d8', '#ffc861', '#ff9a45'], a: 1 }, { n: 1, kind: 5, life: [0.18, 0.18], size: [10, 10], grow: 4.6, speed: [0, 0], up: [0, 0], g: 0, drag: 0, col: ['#ffe9b8'], a: 0.9 }, { n: 5, kind: 0, life: [0.2, 0.4], size: [8, 14], grow: 1.8, speed: [30, 90], up: [0, 40], g: 0, drag: 4, col: ['#fff2d0'], a: 0.4 }],
   clash: [{ n: 18, kind: 1, life: [0.15, 0.42], size: [2, 4.5], grow: 0.1, speed: [160, 400], up: [0, 220], g: -520, drag: 1.4, col: ['#ffffff', '#ffe08a', '#9fdcff'], a: 1 }, { n: 1, kind: 5, life: [0.14, 0.14], size: [7, 7], grow: 4, speed: [0, 0], up: [0, 0], g: 0, drag: 0, col: ['#e6f6ff'], a: 0.8 }],

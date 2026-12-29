@@ -30,6 +30,8 @@ def grad(f, P, e):
     return g/np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
 
 def extract(L):
+    # Fitted patches (lids and lips) need a regular edge loop for expression.
+    if hasattr(L, 'mesh'): return L.mesh[:3]
     """Block-sparse evaluation: only bricks near the surface are sampled at full resolution."""
     h, B = L.voxel, 8; n = np.ceil((L.hi-L.lo)/(h*B)).astype(int)
     c = np.stack(np.meshgrid(*[np.arange(m) for m in n], indexing='ij'), -1).reshape(-1, 3); ctr = (L.lo+(c+.5)*h*B).astype(F)
@@ -83,6 +85,17 @@ def build(layers, bones, out, size=1024, meta=None, gutter=2, orm_size=512, ao_d
     V, T, N, FL = np.vstack(Vs), np.vstack(Ts), np.vstack(Ns), np.concatenate(Ls)
     at = xatlas.Atlas(); at.add_mesh(V, T.astype(np.uint32), N); co = xatlas.ChartOptions(); co.max_iterations = 2; co.max_cost = 4; po = xatlas.PackOptions(); po.resolution = size; po.padding = gutter; po.bilinear = True
     at.generate(co, po); vm, T2, uv = at[0]; W = max(at.width, at.height); uv = uv*np.array([at.width, at.height])/W
+    features = None
+    if any(hasattr(L, 'mesh') for L in layers):
+        # UV1 carries the local coordinates of expressive patches. On the
+        # rest of the body, y = 0 and x identifies the surface.
+        fields = []
+        for layer, vertices in zip(layers, Vs):
+            if hasattr(layer, 'mesh'): fields.append(layer.mesh[3])
+            else:
+                tag = getattr(layer, 'region', 0)
+                fields.append(np.tile([tag / 16, 0], (len(vertices), 1)))
+        features = np.vstack(fields)[vm]
     V, N = V[vm], N[vm]; T = T2.astype(np.int64)
     tri, bc = raster((uv*size).astype(np.float64), T, size); my, mx = np.nonzero(tri >= 0); f = tri[my, mx]; b = bc[my, mx]; TT = T[f]
     P = (V[TT]*b[..., None]).sum(1).astype(F); Ng = (N[TT]*b[..., None]).sum(1); Ng /= np.linalg.norm(Ng, axis=1, keepdims=True)+1e-9
@@ -91,8 +104,11 @@ def build(layers, bones, out, size=1024, meta=None, gutter=2, orm_size=512, ao_d
         s = np.nonzero(lay == li)[0]
         for k in range(0, len(s), 200000):
             q = s[k:k+200000]; p = P[q]; g = Ng[q].astype(F)
-            for _ in range(2): p = p-g*np.clip(L.d(p), -L.voxel*2, L.voxel*2)[:, None]
-            n = grad(L.d, p, .0009); bad = (n*g).sum(1) < .15; n[bad] = g[bad]; nrm[q] = n
+            if hasattr(L, 'mesh'):
+                n = g
+            else:
+                for _ in range(2): p = p-g*np.clip(L.d(p), -L.voxel*2, L.voxel*2)[:, None]
+                n = grad(L.d, p, .0009); bad = (n*g).sum(1) < .15; n[bad] = g[bad]; nrm[q] = n
             pid = L.ids(p); c = np.zeros((len(p), 3), F); r = np.zeros((len(p), 2), F)
             for i, part in enumerate(L.parts):
                 m = pid == i
@@ -100,7 +116,7 @@ def build(layers, bones, out, size=1024, meta=None, gutter=2, orm_size=512, ao_d
                 c[m] = part.color(p[m], n[m]) if callable(part.color) else srgb(part.color); rr = part.rough(p[m], n[m]) if callable(part.rough) else part.rough; r[m, 0] = rr; r[m, 1] = part.metal
             occ = np.zeros(len(p), F)
             for h, w in ((.012, .3), (.035, .35), (.08, .35)):
-                pp = p+g*F(h); dd = np.minimum.reduce([X.d(pp) for X in layers if (X.lo < pp.max(0)).all() and (X.hi > pp.min(0)).all()]); occ += w*np.clip(1-dd/h, 0, 1)
+                pp = p+g*F(h); dd = np.minimum.reduce([X.d(pp) for X in layers if not hasattr(X, 'mesh') and (X.lo < pp.max(0)).all() and (X.hi > pp.min(0)).all()]); occ += w*np.clip(1-dd/h, 0, 1)
             a = 1-np.clip(occ, 0, 1)*.85*L.ao; tint = a[:, None]**np.array([.8, 1.0, 1.05], F); col[q] = c*tint; orm[q, 0] = a; orm[q, 1:] = r
     # tangent-space normals using the same derivative frame three.js reconstructs
     e1, e2 = V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]]; d1, d2 = uv[T[:, 1]]-uv[T[:, 0]], uv[T[:, 2]]-uv[T[:, 0]]; det = d1[:, 0]*d2[:, 1]-d2[:, 0]*d1[:, 1]; det = np.where(np.abs(det) < 1e-14, 1e-14, det)
@@ -122,10 +138,10 @@ def build(layers, bones, out, size=1024, meta=None, gutter=2, orm_size=512, ao_d
             else:
                 for n, w in part.bind(V[m]).items(): W4[m, idx[n]] += w
     J = np.argsort(-W4, 1)[:, :4]; Wt = np.take_along_axis(W4, J, 1); Wt = np.maximum(Wt, 0); Wt /= Wt.sum(1, keepdims=True)+1e-9; Wq = np.round(Wt*255).astype(int); Wq[:, 0] += 255-Wq.sum(1); J[Wq == 0] = 0
-    write_glb(out, V, N, uv, T, J, Wq, bones, base, norm, om, meta or {})
+    write_glb(out, V, N, uv, T, J, Wq, bones, base, norm, om, meta or {}, features)
     if verbose: print(f'{out.split("/")[-1]:26s} {len(T):6d} tris {len(V):6d} verts  {(len(base)+len(norm)+len(om))//1024:4d} KB tex  {time.time()-t0:5.1f}s', flush=True)
 
-def write_glb(out, V, N, uv, T, J, Wq, bones, base, norm, om, meta):
+def write_glb(out, V, N, uv, T, J, Wq, bones, base, norm, om, meta, features=None):
     if bones and len(bones) == 1: bones = None  # rigid props need no skin
     bins, views, acc = [], [], []; off = 0
     def view(b, target=None):
@@ -141,6 +157,8 @@ def write_glb(out, V, N, uv, T, J, Wq, bones, base, norm, om, meta):
     N8 = np.zeros((len(N), 4), np.int8); N8[:, :3] = np.round(N/(np.linalg.norm(N, axis=1, keepdims=True)+1e-9)*127); prim = {'attributes': {}, 'material': 0}
     prim['attributes']['POSITION'] = accessor(V.astype('<f4'), 5126, 'VEC3', 34962, mm=True); prim['attributes']['NORMAL'] = accessor(N8, 5120, 'VEC3', 34962, True); views[-1]['byteStride'] = 4
     prim['attributes']['TEXCOORD_0'] = accessor(np.round(np.clip(uv, 0, 1)*65535).astype('<u2'), 5123, 'VEC2', 34962, True)
+    if features is not None:
+        prim['attributes']['TEXCOORD_1'] = accessor(np.round(features*65535).astype('<u2'), 5123, 'VEC2', 34962, True)
     if bones: prim['attributes']['JOINTS_0'] = accessor(J.astype(np.uint8), 5121, 'VEC4', 34962); prim['attributes']['WEIGHTS_0'] = accessor(Wq.astype(np.uint8), 5121, 'VEC4', 34962, True)
     small = len(V) < 65536; prim['indices'] = accessor(T.reshape(-1).astype('<u2' if small else '<u4'), 5123 if small else 5125, 'SCALAR', 34963)
     g = {'asset': {'version': '2.0', 'generator': 'ocarina-engine sculpt'}, 'extensionsUsed': ['KHR_mesh_quantization', 'EXT_texture_webp'], 'extensionsRequired': ['KHR_mesh_quantization', 'EXT_texture_webp'], 'scene': 0, 'scenes': [{'nodes': [0]}], 'meshes': [{'primitives': [prim]}],

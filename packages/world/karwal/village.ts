@@ -4,8 +4,12 @@ import { fbm2, garland, mix, noise2, smooth } from '../scenes/kit';
 import { Nav } from '@gameplay/papa/nav';
 import { Rng } from '@engine/core/rng';
 import { CANAL, CORE, CUT, EDGE, EN, M, PLACE, PLOTS, Plot, SPARROW, WAYS, along, inside, lane, toLine, world } from './geo';
+import { windbreaks } from './bunds';
+import { frontage } from './frontage';
+import { threshold } from './threshold';
 import { lived, type Front } from './lived';
-import { charpai, gatePanels, handpump, haystack, matka, sitLedge, upla, waterTank } from './props';
+import { handpump } from './pump';
+import { charpai, gatePanels, haystack, matka, sitLedge, upla, waterTank } from './props';
 
 export type Era = 'now' | 'then';
 export type Hour = 'lohri' | 'morning' | 'day' | 'evening' | 'mist' | 'last';
@@ -55,6 +59,7 @@ export function ground(e: number, n: number) {
   return mix((fbm2(e * 0.02 + 9, n * 0.02) - 0.5) * 16 - 9, 0, f) * (1 - bed) * (1 - bank * 0.6) + bank * 26 * (1 - f * 0.4) - bed * 92;
 }
 /** Consolidated holdings in this district lie square to north. One killa is 220 by 198 feet. */
+export const FIELD_COT: EN = [-211.2,-100.2];
 export const KILLA: EN = [67.06, 60.35];
 export type Crop = 'wheat' | 'mustard' | 'cane' | 'berseem' | 'plough';
 export function crop(e: number, n: number, era: Era = 'now'): Crop { const i = Math.floor(e / KILLA[0]), j = Math.floor(n / KILLA[1]), k = noise2(i * 7.31 + (era === 'now' ? 3 : 40), j * 5.17 + 11); return k < 0.40 ? 'wheat' : k < 0.60 ? 'mustard' : k < 0.72 ? 'plough' : k < 0.86 ? 'berseem' : 'cane'; }
@@ -89,6 +94,7 @@ function house(k: Karwal, p: Plot, r: Rng) {
     else if (now && W > 170 && r.next() < 0.45) b.box((X - 34) * r.pick([-1, 1]), body, -Z + 34, 56, 62, 56, { mat: wall, tint, ...q, uv: 70 });
     if (now && r.next() < 0.42) waterTank(b, (X - 40) * r.pick([-1, 1]), body, r.range(-0.3, 0.3) * D, r);
     if (open) { // The lane side: an iron gate or plank door under a painted arch, and barred windows.
+      const windows: number[] = [];
       const gw = W > 220 && now ? 84 : 46, gx = W > 150 ? r.range(-0.25, 0.25) * W : 0, gh = gw > 60 ? 86 : 74;
       b.box(gx, 0, Z + 1, gw + 14, gh + 9, 6, { mat: 'plaster', tint: trim, ...q }); b.box(gx, 0, Z + 3.4, gw, gh, 4, { mat: now ? 'paint' : 'planks', tint: now ? gate : '#7c5a3a', ...q, uv: 50 }); b.box(gx, 0, Z + 5.6, 1.6, gh, 1.2, { mat: 'dark', ...q });
       if (now) gatePanels(b, gx, Z + 5.4, gw, gh, p.id);
@@ -96,20 +102,25 @@ function house(k: Karwal, p: Plot, r: Rng) {
       k.fronts.push({ plot: p, x: w.x, z: w.z, yaw: f.yaw, W, D, gate: gx, wide: gw + 24, room: f.d * M - 14, body: body + 4 });
       if (gw > 60) { b.box(gx, gh + 9, Z + 1, gw + 26, 12, 12, { mat: 'plaster', tint: trim, ...q }); b.lathe(gx, gh + 21, Z, [[15, 0], [13, 6], [5, 11], [1, 15]], { mat: 'plaster', tint: trim, seg: 10, solid: false }); }
       b.box(gx, -4, Z + 15, gw + 24, 9, 26, { mat: 'brick', tint: '#9c6249', bevel: 0, uv: 40, solid: { noLedge: true } });
-      for (const s of [-1, 1]) { const wx = s * W * 0.36; if (Math.abs(wx - gx) < gw / 2 + 30) continue; const lit = k.lit && r.next() < 0.5; b.box(wx, 40, Z + 1, 36, 38, 5, { mat: 'timber', tint: now ? trim : '#8a6644', ...q }); b.box(wx, 43, Z + 2.6, 29, 31, 3.6, { mat: lit ? 'glow' : 'dark', ...q }); for (let i = -2; i <= 2; i++) b.box(wx + i * 6, 43, Z + 5, 1.3, 31, 1.3, { mat: 'metal', tint: now ? gate : '#4a4038', ...q }); b.box(wx, 80, Z + 9, 46, 4, 18, { mat: 'plaster', tint: trim, ...q }); if (lit && r.next() < 0.5) { const v = b.world(wx, 60, Z + 26); b.lights.push({ x: v.x, y: v.y, z: v.z, color: '#ffb765', power: 0.7, radius: 190, flicker: 0 }); } }
+      for (const s of [-1, 1]) { const wx = s * W * 0.36; if (Math.abs(wx - gx) < gw / 2 + 30) continue; windows.push(wx); const lit = k.lit && r.next() < 0.5; b.box(wx, 40, Z + 1, 36, 38, 5, { mat: 'timber', tint: now ? trim : '#8a6644', ...q }); b.box(wx, 43, Z + 2.6, 29, 31, 3.6, { mat: lit ? 'glow' : 'dark', tint: lit ? '#ffb664' : '#b89c7c', ...q }); for (let i = -2; i <= 2; i++) b.box(wx + i * 6, 43, Z + 5, 1.3, 31, 1.3, { mat: 'metal', tint: now ? gate : '#4a4038', ...q }); b.box(wx, 80, Z + 9, 46, 4, 18, { mat: 'plaster', tint: trim, ...q }); if (lit && r.next() < 0.5) { const v = b.world(wx, 60, Z + 26); b.lights.push({ x: v.x, y: v.y, z: v.z, color: '#ffb765', power: 0.7, radius: 190, flicker: 0 }); } }
+      frontage(b,p.id,W,D,body,f.yaw,now,{x:gx,w:gw,h:gh},windows,k.hour==='lohri');
       if (r.next() < 0.2) upla(b, gx > 0 ? -X + 30 : X - 30, Z + 13, r);
-    }
+    } else frontage(b,p.id,W,D,body,f.yaw,now);
   }); b.region = '';
 }
 
 /** Fence and frame of the story's home. A real plot; the house on it is invented. */
 export const HOME = (() => { const p = PLACE.home.plot, half = { e: p.d / 2, n: p.w / 2 }, east = p.e + half.e; return { e: p.e, n: p.n, half, east, gate: [east, p.n - 1.5] as EN, court: [p.e + 1.6, p.n - 1.4] as EN, cot: [p.e - 1.2, p.n - 4.6] as EN, chulha: [p.e + 4.6, p.n + 4.4] as EN, door: [p.e - 3.4, p.n + 0.4] as EN, step: [east + 1.5, p.n - 1.5] as EN }; })();
+/** Both timelines share the brick seat, the mark and the burn ring. */
+export const LEDGE = { ...world(HOME.east+.55,HOME.gate[1]+3.4), y:18.06 };
+export const SCRATCHED_BRICK = { ...LEDGE, x:LEDGE.x+14.9, y:7.9 };
 function family(k: Karwal) {
   const { b, era } = k, now = era === 'now', H = HOME, wallT = 0.34, tint = now ? '#cfb48e' : '#b18a5e', mat: Mat = now ? 'brick' : 'plaster', q = { mat, tint: now ? '#dcb79e' : tint, bevel: 0, uv: 62, ao: 0.4, solid: { noLedge: true, camPass: true } } as const;
   b.region = region(H.e, H.n); const box = (e0: number, n0: number, e1: number, n1: number, h: number, o: object = q) => { const w = world((e0 + e1) / 2, (n0 + n1) / 2); b.box(w.x, -20, w.z, Math.abs(e1 - e0) * M, h * M + 20, Math.abs(n1 - n0) * M, o as never); k.nav.rect(w.x, w.z, Math.abs(e1 - e0) * M, Math.abs(n1 - n0) * M, 0, 13); };
   const W = H.e - H.half.e, E = H.east, S = H.n - H.half.n, N = H.n + H.half.n, g = H.gate[1], gw = 1.35;
   box(W, S, E, S + wallT, 1.9); box(E - wallT, S, E, g - gw, 1.9); box(E - wallT, g + gw, E, N, 1.9); for (const s of [-1, 1]) { const w = world(E - 0.2, g + s * (gw + 0.25)); b.box(w.x, 0, w.z, 24, 96, 24, { ...q, solid: false }); b.box(w.x, 96, w.z, 30, 6, 30, { mat: 'plaster', tint: '#e3d2ac', bevel: 1, solid: false }); }
   { const w = world(E - 0.2, g); b.box(w.x, 98, w.z, 26, 15, (gw * 2 + 1.1) * M, { mat: 'plaster', tint: '#d8c08c', bevel: 2, solid: false }); }
+  const door = world(E,g); threshold(b,door.x,door.z,now);
   // Rooms along the west side and a kitchen in the north-east corner, all under one flat roof.
   const room = { mat: (now ? 'plaster' : 'plaster') as Mat, tint: now ? '#d9c39c' : '#b9935f', bevel: 0, uv: 110, ao: 0.4, solid: { noLedge: true } }; box(W, S, W + 4.6, N, 3.2, room); box(W + 4.6, N - 2.6, E - wallT, N, 3.0, room);
   const roof = (e0: number, n0: number, e1: number, n1: number, y: number) => { const w = world((e0 + e1) / 2, (n0 + n1) / 2); b.box(w.x, y * M, w.z, (e1 - e0) * M + 16, 7, (n1 - n0) * M + 16, { mat: 'plaster', tint: now ? '#c9a77a' : '#a88257', bevel: 1, solid: false }); }; roof(W, S, W + 4.6, N, 3.2); roof(W + 4.6, N - 2.6, E, N, 3.0);
@@ -117,7 +128,7 @@ function family(k: Karwal) {
   // Verandah on brick piers.
   for (let i = 0; i < 4; i++) { const w = world(W + 6.7, S + 2.4 + i * 3.1); if (S + 2.4 + i * 3.1 < N - 2.8) b.cyl(w.x, 0, w.z, 6, 5.4, 102, { mat: 'timber', tint: '#a5805a', seg: 8 }); } { const w = world(W + 5.8, (S + N - 2.6) / 2); b.box(w.x, 102, w.z, 2.6 * M, 6, (N - S - 2.6) * M, { mat: 'thatch', tint: '#b99a66', bevel: 0, solid: false, roll: -0.09 }); }
   k.tops.push({ x: world(W + 2.3, H.n).x, z: world(0, H.n).z, w: 4.6 * M, d: (N - S) * M, yaw: 0, h: 124, id: PLACE.home.plot.id });
-  { const w = world(...H.cot); charpai(b, w.x, w.z, 0.1); const p = world(H.e + 4.9, S + 2.0); handpump(b, p.x, p.z, Math.PI * 0.75); const c = world(...H.chulha); b.lathe(c.x, 0, c.z, [[15, 0], [16, 12], [13, 17], [10, 17.5]], { mat: 'dirt', tint: '#a8764c', seg: 14 }); b.lathe(c.x + 26, 0, c.z - 4, [[12, 0], [13, 10], [10, 14]], { mat: 'dirt', tint: '#a8764c', seg: 12 }); matka(b, c.x - 26, c.z + 14, 1.1); matka(b, c.x - 44, c.z + 8, 0.85); const t = world(H.e + 1.0, S + 3.4); tree(k, 'neem', H.e + 1.0, S + 3.4, 0.62); sitLedge(b, t.x, t.z, 26); const L = world(E + 0.55, g + 3.4); b.box(L.x, 0, L.z, 28, 17, 110, { mat: 'brick', tint: '#a8674b', bevel: 2, uv: 48 }); }
+  { const w = world(...H.cot); charpai(b, w.x, w.z, 0.1); handpump(b, !now && k.hour==='morning'); const c = world(...H.chulha); b.lathe(c.x, 0, c.z, [[15, 0], [16, 12], [13, 17], [10, 17.5]], { mat: 'dirt', tint: '#a8764c', seg: 14 }); b.lathe(c.x + 26, 0, c.z - 4, [[12, 0], [13, 10], [10, 14]], { mat: 'dirt', tint: '#a8764c', seg: 12 }); matka(b, c.x - 26, c.z + 14, 1.1); matka(b, c.x - 44, c.z + 8, 0.85); const t = world(H.e + 1.0, S + 3.4); tree(k, 'neem', H.e + 1.0, S + 3.4, 0.62); sitLedge(b, t.x, t.z, 26); const L = world(E + 0.55, g + 3.4); b.box(L.x, 0, L.z, 28, 17, 110, { mat: 'brick', tint: '#a8674b', bevel: 2, uv: 48 }); }
   b.region = '';
 }
 
@@ -145,6 +156,45 @@ function school(k: Karwal) {
   b.at(w.x, 0, w.z, p.a, () => { b.box(0, -10, 0, W, 122, D, { mat: 'plaster', tint: '#e8cf8f', bevel: 0, uv: 110, ao: 0.4, solid: { noLedge: true } }); b.box(0, 0, 0, W + 2, 30, D + 2, { mat: 'paint', tint: '#a4453a', bevel: 0, solid: false }); b.box(0, 112, 0, W + 34, 8, D + 34, { mat: 'plaster', tint: '#cfc2a4', bevel: 1, solid: false }); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const x = -W / 2 + (i + 0.5) * (W / 6); b.box(x + 26, 0, s * (D / 2 + 1), 34, 78, 4, { mat: 'planks', tint: '#3f6f88', bevel: 0, solid: false }); b.box(x - 22, 40, s * (D / 2 + 1), 40, 34, 4, { mat: 'dark', bevel: 0, solid: false }); b.cyl(-W / 2 + i * (W / 5), 0, s * (D / 2 + 15), 4, 4, 112, { mat: 'plaster', tint: '#f1e7cd', seg: 8, solid: false }); } }); b.region = '';
 }
 
+// Drain covers and rough edging recur hundreds of times. Build each
+// profile once, and let the local scatter draw only the nearest ones.
+function cover(b:SceneBuilder) {
+  for(let i=-1;i<=1;i++) b.box(0,2.56,i*9.6,15.7,1.16,9.2,
+    {mat:'brick',tint:'#a48662',bevel:0,solid:false,yaw:i*.024});
+}
+function edging(b:SceneBuilder,now=true){
+  for(let i=0;i<(now?3:2);i++) b.box(0,now?2:1.45,i*10-13,4.5,1.4+i*.2,9.8,
+    {mat:'paint',tint:i===1?'#8f654b':'#a07955',solid:false,bevel:0});
+}
+const dirtEdge=(b:SceneBuilder)=>edging(b,false);
+
+// Little islands of winter grass where silt has gathered at the
+// outside of a drain. Use one instanced surface for the dry blades and
+// curled leaves. The narrow inner edge remains clear for the children.
+function verge(b:SceneBuilder) {
+  const v=(x:number,y:number,z:number)=>({x,y,z});
+  for(let j=0;j<19;j++) {
+    const x=3.18*Math.sin(j*1.81),z=16*Math.cos(6.9*j),a=2.39*j;
+    const c=Math.cos(a),s=Math.sin(a), d=1.24+j%4*.97;
+    const k=.78+.39*Math.sin(j*7.9), h=2.5+1.16*(j%5);
+    const top=v(x-s*d,h,z+c*d);
+    const left=v(x-.08*c,0,z-.08*s),right=v(x+c*k,0,z+s*k);
+    const mid=v(x+c*k-s*d*.29,1.48+h*.31,z+c*d*.29+s*k);
+    b.poly('paint',[left,right,mid,top],[[0,1,2],[0,2,3],[2,1,0],[3,2,0]],
+      {nrm:[v(0,.21,0),v(0,.42,0),v(-s*.52,.8,c*.52),v(0,1,0)],solid:false,
+        tint:['#938042','#78824a','#a59959','#988242','#665637'][j%5]});
+  }
+  for(let i=0;i<12;i++){
+    const a=i*2.4,s=Math.sin(a),c=Math.cos(a),r=1.46+.45*(i%3);
+    const x=8*Math.cos(3.2*i),z=33*Math.cos(6.89*i);
+    const h=.43+(i%3)*.13;
+    const base=v(x-c*r,h,z-s*r);
+    const tip=v(x+c*r,h+.34,z+s*r);
+    b.poly('paint',[base,tip,v(x-s*.96,h,z+c*.96),v(x+s*1.13,h+.44,z-c*1.13)],
+      [[0,2,1],[0,1,3]],{solid:false,tint:['#925e32','#ca8638','#b59e53','#725133'][i%4]});
+  }
+}
+
 /** Roads, lanes and drains, exactly on the surveyed lines. */
 function ways(k: Karwal) {
   const { b, era } = k, now = era === 'now';
@@ -154,8 +204,34 @@ function ways(k: Karwal) {
     if (w.kind === 'tertiary') { ribbon(b, clip, [[-h - 1.6, -1], [-h, 0.6], [h, 0.6], [h + 1.6, -1]], 'dirt', '#b99a70', { lift: 1.0 }); if (now) ribbon(b, clip, [[-h, 0], [0, 2], [h, 0]], 'paint', '#77736f', { lift: 2.4, uv: 220 }); continue; }
     if (name === 'canal-lane' || name === 'canal-road') { ribbon(b, clip, [[-h, 0], [h, 0]], 'dirt', '#c4a578', { lift: 1.6 }); continue; }
     // Brick on edge, a crown in the middle and a drain down each side.
-    if (now) { ribbon(b, clip, [[-h, 0], [0, 2.4], [h, 0]], 'brick', '#e2c8b0', { lift: 1.8, uv: 46 }); for (const s of [-1, 1]) { const run = (from: number, to: number): [number, number][] => (s < 0 ? [[-h - to, 0], [-h - from, 0]] : [[h + from, 0], [h + to, 0]]); ribbon(b, clip, run(-0.04, 0.34), 'plaster', '#9a917d', { lift: 2.2, uv: 60 }); ribbon(b, clip, run(0.07, 0.21), 'dark', '#4b4d40', { lift: 2.8 }); } }
+    if (now) { ribbon(b, clip, [[-h, 0], [0, 2.4], [h, 0]], 'brick', '#e2c8b0', { lift: 1.8, uv: 46 }); for (const s of [-1, 1]) { const run = (from: number, to: number): [number, number][] => (s < 0 ? [[-h - to, 0], [-h - from, 0]] : [[h + from, 0], [h + to, 0]]); ribbon(b, clip, run(-0.04, 0.34), 'plaster', '#9a917d', { lift: 2.2, uv: 60 }); ribbon(b, clip, run(0.065, 0.237), 'dirt', '#806852', { lift: 2.75, uv:50 }); } }
     else ribbon(b, clip, [[-h, 0], [0, 1.4], [h, 0]], 'dirt', '#b89468', { lift: 1.6, uv: 100 });
+    // Brick covers bridge the open run where people cross it. The gaps
+    // expose the silt. Stagger the edges lightly, following the survey.
+    const samples = along(clip,2.15);
+    for (let j=0;j<samples.length;j++) {
+      const [e,n]=samples[j];
+      if(Math.abs(e)>194 || Math.abs(n)>135) continue;
+      const [a,c]=toLine(e,n,clip).dir, yaw=Math.atan2(a,-c);
+      b.region=region(e,n);
+      for(const side of [-1,1]){
+        const o = side*(h+(now?.16:.05));
+        const x=e-o*c,z=n+o*a, p=world(x,z), y=ground(x,z);
+        if((j+3*side+29)%7===0 && Math.abs(y)<.2){
+          const dx=side*(now ? 19.8 : 15.1);
+          b.repeat('siltside',verge,p.x+Math.cos(yaw)*dx,y,p.z-Math.sin(yaw)*dx,
+            yaw+j%3*.22,.78+.077*(j%7),{near:true,far:890});
+        }
+        if(now && (j+side)%4===0) {
+          b.repeat('drain-cover', cover,p.x,y,p.z,yaw,1,{near:true,far:1300});
+        } else if ((j*3+side)%5!==0) {
+          const u=Math.sin(j*12.367+side),dx=side*(6.8+1.5*u);
+          b.repeat('drain-edge', now?edging:dirtEdge,p.x+Math.cos(yaw)*dx,y,p.z-Math.sin(yaw)*dx,
+            yaw+u*.09,1,{near:true,far:1150});
+        }
+      }
+    }
+    b.region='';
   }
   // The distributary: lined slopes, a trodden bank each side.
   ribbon(b, CANAL.filter(([e]) => e < BOUNDS.e + 40), [[-LIP - 0.3, 3], [-2.9, 4], [-2.2, -34], [-1.8, -52], [1.8, -52], [2.2, -34], [2.9, 4], [LIP + 0.3, 3]], 'brick', '#a7765a', { lift: 0, follow: false, solid: true, uv: 60 });
@@ -191,12 +267,40 @@ export function karwal(era: Era, hour: Hour, seed = 11): Karwal {
   for (const p of k.plots) if (!special.has(p.id)) house(k, p, r); family(k); gurdwara(k); if (era === 'now') school(k);
   // Keep the two documented gaps open whatever a turned rectangle rounds to.
   ways(k); poles(k); country(k); lived(b, nav, k.fronts, era === 'now', hour === 'lohri', [...KEEP, ...STORY]);
-  b.grass = { density: 1, mask: (x, z) => { const e = x / M, n = -z / M; if (inside(e, n, EDGE)) return lane(e, n, ['tertiary', 'lane', 'galli', 'path']).d < 0.5 ? 0 : 0.06; const bare = worn(e, n); if (bare > 0.5) return 0.02; const l = lane(e, n, ['tertiary', 'lane', 'galli', 'path']).d, c = crop(e, n, era), w = wet(e, n); if (l < 0.8 || w < 12.4) return 0; if (c === 'plough') return bund(e, n) < 1.2 ? 0.6 : 0.03; return (c === 'wheat' ? 1 : c === 'berseem' ? 0.9 : c === 'mustard' ? 0.55 : 0.8) * smooth(0.6, 2.4, l); }, bounds: [BOUNDS.w * M, -BOUNDS.n * M, BOUNDS.e * M, -BOUNDS.s * M], tint: hour === 'last' || hour === 'lohri' ? ['#4f6b3a', '#7d9a4e'] : ['#5f8f3a', '#a3c257'] };
+  windbreaks(b,ground,KEEP,KILLA);
+  b.grass = { density: 1, mask: (x, z) => { const e = x / M, n = -z / M;
+    if (hour==='last' && Math.hypot((e-FIELD_COT[0])*.82,n-FIELD_COT[1])<3.2) return 0;
+    if (inside(e, n, EDGE)) return lane(e, n, ['tertiary', 'lane', 'galli', 'path']).d < 0.5 ? 0 : 0.06; const bare = worn(e, n); if (bare > 0.5) return 0.02; const l = lane(e, n, ['tertiary', 'lane', 'galli', 'path']).d, c = crop(e, n, era), w = wet(e, n); if (l < 0.8 || w < 12.4) return 0; if (c === 'plough') return bund(e, n) < 1.2 ? 0.6 : 0.03; return (c === 'wheat' ? 1 : c === 'berseem' ? 0.9 : c === 'mustard' ? 0.55 : 0.8) * smooth(0.6, 2.4, l); }, bounds: [BOUNDS.w * M, -BOUNDS.n * M, BOUNDS.e * M, -BOUNDS.s * M], tint: hour === 'last' || hour === 'lohri' ? ['#4f6b3a', '#7d9a4e'] : ['#5f8f3a', '#a3c257'] };
   // Edge of the drawn country.
   const B = BOUNDS, m = 8, c = [world(B.w + m, B.n - m), world(B.e - m, B.n - m), world(B.e - m, B.s + m), world(B.w + m, B.s + m)]; for (let i = 0; i < 4; i++) { const a = c[i], d = c[(i + 1) % 4]; b.fence(a.x, a.z, d.x, d.z, -200, 700); }
   const banks = along(CANAL.filter(([e]) => e < B.e + 30), 14); for (let i = 0; i + 1 < banks.length; i++) for (const s of [-1, 1]) { const [p, q] = [banks[i], banks[i + 1]], L = Math.hypot(q[0] - p[0], q[1] - p[1]), ox = (-(q[1] - p[1]) / L) * 3.35 * s, oy = ((q[0] - p[0]) / L) * 3.35 * s, A = world(p[0] + ox, p[1] + oy), D = world(q[0] + ox, q[1] + oy); b.fence(A.x, A.z, D.x, D.z, -20, 150); }
   if (hour === 'lohri') festive(k); void SPARROW; void CUT; return k;
 }
+/** Cut cane from the harvest, bound with two scraps of red cloth. A few
+ * pieces of husk trail down the shoulder beyond the paving. */
+function canes(b:SceneBuilder) {
+  const skin=['#a67547','#835239','#af8750','#935547'];
+  const stalk={mat:'paint' as const,seg:7,solid:false as const};
+  // The bundle is stacked in the ground, level with the post's tether.
+  for(let i=0;i<7;i++) {
+    const a=i*2.41,l=12+i%3*3.85;
+    const d=3.1+i%2*1.64,x=d*Math.cos(a),z=d*Math.sin(a);
+    const tilt=.049*Math.cos(5.6*i),h=l+14.2*(i%2);
+    b.cyl(x,0,z,1.42,1.14,h,{...stalk,tint:skin[i%4],roll:tilt});
+    for(let j=5;j<h-.71;j+=8.7) b.cyl(x-(j-h*.5)*tilt,j,z,1.37,1.36,.57,{...stalk,tint:'#c3935b',roll:tilt});
+    b.cyl(x-h*.5*tilt,h-.16,z,1.06,1.04,.22,{...stalk,tint:'#efd097',roll:tilt});
+  }
+  for(const h of [5,7,9.32]) b.cyl(0,h,0,6.2,6.21,1.48,{...stalk,open:true,seg:12,tint:h===7?'#de7537':'#a53822'});
+  for(let j=0;j<25;j++) {
+    const a=j*2.38, k=j%5, r=8.8+.045*j*j;
+    const x=Math.sin(a)*r, z=Math.cos(a)*r, dx=Math.cos(a+.9),dz=Math.sin(a+.9);
+    const p=(l:number,w:number,y:number)=>({x:x+dx*l-dz*w,y,z:z+dz*l+dx*w});
+    const h=.28+(j%7)*.013;
+    b.poly('paint',[p(-3-k,0,h),p(0,.78,h+.12),p(0,-.72,h+.61),p(k*1.4+3,0,h)],
+      [[0,1,2],[2,1,3]],{solid:false,tint:['#c18e49','#b99a61','#a98648','#98713c'][j%4]});
+  }
+}
+
 /** Strings of bulbs across the lanes for Lohri. */
 function festive(k: Karwal) {
   const { b } = k;
@@ -207,8 +311,9 @@ function festive(k: Karwal) {
       const d = toLine(e, n, w.pts).dir, o = w.w / 2 + .4;
       const p = world(e - d[1] * o, n + d[0] * o), q = world(e + d[1] * o, n - d[0] * o);
       b.region = region(e, n);
-      garland(b, [p.x, 128, p.z], [q.x, 128, q.z], 'bulbs', 14);
+      garland(b, [p.x, 128, p.z], [q.x, 128, q.z], 'bulbs', 14, ['#ffc369','#f99848','#ffe7a0','#e85f37','#ffe3a0'], true);
       for (const c of [p, q]) {
+        for(const y of [0,124,128]) b.cyl(c.x,y,c.z,y ? 2.6 : 4.9,y ? 2.5 : 3.4,y ? 2 : 31,{mat:'paint',tint:y ? '#614533':'#a78967',seg:7,solid:false});
         b.cyl(c.x, -8, c.z, 2.2, 1.5, 142, { mat: 'timber', tint: '#c2a062', seg: 7 });
         k.nav.rect(c.x, c.z, 6, 6, 0, 8);
       }
@@ -224,13 +329,23 @@ function festive(k: Karwal) {
     const { at: [x, z], dir: [dx, dz] } = toLine(e, n, lane.pts);
     b.region = region(x, z);
     const cane = (side: number): [number, number, number] => {
-      const offset = side * (lane.w / 2 + .28);
+      // The first span crosses the little patch of open ground. Keeping
+      // its eastern post back clears the children from the trailing camera.
+      const first = side===1 && e===7;
+      const offset = side * (lane.w / 2 + (first ? 2.65 : .28));
       const p = world(x + dz * offset, z - dx * offset);
-      b.cyl(p.x, -6, p.z, 1.7, 1.2, 141, { mat: 'timber', tint: '#ae7444', seg: 6, solid: false });
+      if(first || side===-1 && e===15) {
+        b.at(p.x,0,p.z,Math.atan2(dx,-dz),()=>canes(b));
+      }
+      // The canes are wrapped from foot to tip. They are too thin to
+      // block a character, so keep them out of the wall cutaway pass.
+      b.cyl(p.x, -6, p.z, 1.7, 1.2, 141, { mat: 'cloth', tint: '#ae7444', seg: 6, solid: false });
+      b.cyl(p.x,.6,p.z,4,2.2,14,{mat:'cloth',seg:7,tint:'#9a6348',solid:false});
+      for (const y of [130,132]) b.cyl(p.x,y,p.z,1.9,1.95,1.6,{mat:'cloth',seg:7,tint:'#68432a',solid:false});
       for (const y of [77, 86, 95]) b.cyl(p.x, y, p.z, 2.2, 2.2, 5, { mat: 'cloth', tint: '#dc4c27', seg: 6, solid: false });
       return [p.x, 132, p.z];
     };
-    garland(b, cane(-1), cane(1), 'bulbs', 22, colours);
+    garland(b, cane(-1), cane(1), 'bulbs', e===7?28:22, colours, true);
     const mid = world(x, z);
     b.light(mid.x, 94, mid.z, '#ffb05c', 1.52, 315);
   }

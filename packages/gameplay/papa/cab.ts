@@ -41,7 +41,7 @@ export class Drive implements Mode {
     if (tea && Math.abs(c.speed) < 3 && i.pressed & Btn.Action) { this.tire(-0.34); s.add('cash', -1); s.add('teas', 1); this.clock += 0.25; p.sfx('coin'); s.note('Tea', 'Too much milk, not enough of anything else.'); }
     s.set('shiftHour', this.clock);
     this.wait = far < 210 && Math.abs(c.speed) < 2.6 ? this.wait + 1 : 0; if (this.wait > 7) { this.wait = 0; c.speed = 0; c.held = true; if (this.riding) this.drop(f); else this.pick(f); }
-    p.panel = { kind: 'cab', cash: s.num('cash'), tired: this.tired, mood: this.mood, clock: this.clock, fare: this.riding ? `${f.name} · ${f.place}` : 'Someone has a hand up', bearing: angleDelta(yawTo({ x: 0, y: 0, z: 0 }, fwd), yawTo(c.pos, to)), far: far / 36, bark: this.bark?.en ?? '', barkPa: this.bark?.pa ?? '', speed: Math.abs(c.speed) / 15 };
+    p.panel = { kind: 'cab', rider: f.id, cash: s.num('cash'), tired: this.tired, mood: this.mood, clock: this.clock, fare: this.riding ? `${f.name} · ${f.place}` : 'Someone has a hand up', bearing: angleDelta(yawTo({ x: 0, y: 0, z: 0 }, fwd), yawTo(c.pos, to)), far: far / 36, bark: this.bark?.en ?? '', barkPa: this.bark?.pa ?? '', speed: Math.abs(c.speed) / 15 };
   }
   hint = '';
   private pick(f: Fare) { this.s.p.sfx('door', this.cab.pos); this.bumps0 = this.cab.bumps; this.s.p.dialogue.start(f.board(this), null, () => { this.riding = true; this.n = 0; this.list = f.barks(this); this.d0 = Math.hypot(f.to.x - this.cab.pos.x, f.to.z - this.cab.pos.z); }); }

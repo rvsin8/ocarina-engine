@@ -1,3 +1,4 @@
+import { inAlbum } from '@engine/rendering/crossing';
 import { FOLLOW_KEYS } from '@engine/camera/camera';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -132,8 +133,8 @@ export class Session {
   /** The painterly layer goes on once a scene is really drawn, and comes off before the next one is built. */
   private paint(dt: number) {
     const w = this.world!, g = this.game, q = ui().quality, menu = ui().screen === 'title' || ui().screen === 'slots', key = `${g.sceneId}:${g.sceneVersion}:${q}:${menu}`; this.artTime += dt; if (this.artFor === key || !w.ready || this.artBusy) { this.art?.update(this.artTime); return; }
-    if (q === 'probe' || this.query.has('plain') || !(g.sceneId.startsWith('k-') || ['village', 'field'].includes(g.sceneId))) { this.artFor = key; return; } this.artBusy = true; const level = q === 'low' ? 'low' : 'high';
-    void (g.sceneId.startsWith('k-') ? import('../../../packages/papa-art/karwal.js').then((m) => m.mountKarwal) : import('../../../packages/papa-art/art.js').then((m) => m.mountArt)).then((mount) => { this.artBusy = false; if (this.world !== w || this.game !== g || !w.ready || key !== `${g.sceneId}:${g.sceneVersion}:${ui().quality}:${menu}`) return; this.art?.dispose(); this.art = null; this.artFor = key; this.art = mount(w, g, level, null, OFF(this.query)); }).catch((e: unknown) => { this.artBusy = false; this.artFor = key; console.warn('The scene keeps its plain finish', e); });
+    if (q === 'probe' || this.query.has('plain') || !(inAlbum(g) || ['village', 'field'].includes(g.sceneId))) { this.artFor = key; return; } this.artBusy = true; const level = q === 'low' ? 'low' : 'high';
+    void (inAlbum(g) ? import('../../../packages/papa-art/karwal.js').then((m) => m.mountKarwal) : import('../../../packages/papa-art/art.js').then((m) => m.mountArt)).then((mount) => { this.artBusy = false; if (this.world !== w || this.game !== g || !w.ready || key !== `${g.sceneId}:${g.sceneVersion}:${ui().quality}:${menu}`) return; this.art?.dispose(); this.art = null; this.artFor = key; this.art = mount(w, g, level, null, OFF(this.query)); }).catch((e: unknown) => { this.artBusy = false; this.artFor = key; console.warn('The scene keeps its plain finish', e); });
   }
   // ------------------------------------------------------------ frame
   frame(dt: number) {

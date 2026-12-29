@@ -26,6 +26,21 @@ function wrong(full: Float32Array[], now: Float32Array[]) {
 const flags = (g: BufferGeometry) => { const work = covered(g.index!.array, g.attributes.position!.array); for (;;) { const r = work.next(); if (r.done) return r.value; } }, sides = [0, 1, 2, 3];
 
 describe('people seen from a distance', () => {
+  it('keeps all expressive strips at the middle conversation distance',async()=>{
+    let actors=0;
+    for(const f of FILES){
+      const g=await shapeOf(DIR+f), ink=g.attributes.uv1;
+      if(!ink) continue;
+      const kit=shipped('cast',f,g)!, level=kit.levels[1]!;
+      const kept=new Set(kit.index.array.subarray(level.start,level.start+level.count));
+      const strips=new Set<number>();
+      for(const i of g.index!.array) if(ink.getY(i)>.01) strips.add(i);
+      expect(strips.size,f).toBeGreaterThan(500);
+      expect([...strips].filter(i=>!kept.has(i)),f).toEqual([]);
+      actors++;
+    }
+    expect(actors).toBeGreaterThanOrEqual(27);
+  },60000);
   // The first reducer threw away small pieces to save triangles, and a man ten steps off lost the back of his trousers.
   it('shows the same clothes in the same places at every level of detail', async () => {
     const torn: string[] = []; let sum = 0, tris = 0; expect(FILES.length).toBeGreaterThan(40);

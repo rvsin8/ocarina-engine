@@ -71,9 +71,9 @@ function build(high) {
 }
 
 /** Soft cotton: long creases, a lit nap at grazing angles, and a little sun coming through it. */
-export function clothMaterial(key, crease, { albedo, map = null, along = 3.4, across = 19, bump = .55, through: sheer = .16, fold = true, alphaTest = 0 }) {
+export function clothMaterial(key, crease, { campaign=false, albedo, map = null, along = 3.4, across = 19, bump = .55, through: sheer = .16, fold = true, alphaTest = 0 }) {
   return patch(new T.MeshStandardMaterial({ roughness: .97, metalness: 0, envMapIntensity: .5, side: T.DoubleSide, map, alphaTest }), {
-    key: 'papa-' + key, rim: .05, wrap: .34, extra: { uCrease: { value: crease } },
+    key: 'papa-' + key + (campaign?'-lit':''), rim: .05, wrap: .34, extra: { uCrease: { value: crease } },
     vpars: 'attribute float aFold; varying float vFold; varying vec2 vCloth;', vertex: `vFold = ${fold ? 'aFold' : '.5'}; vCloth = uv;`,
     pars: `uniform sampler2D uCrease; varying float vFold; varying vec2 vCloth; vec4 cr1, cr2; float lapped = 0., hem = 1.;
       mat3 clothFrame(vec3 P, vec3 N, vec2 w){ vec3 a = dFdx(P), b = dFdy(P), p = cross(b, N), q = cross(N, a); vec2 s = dFdx(w), t = dFdy(w); vec3 X = p * s.x + q * t.x, Y = p * s.y + q * t.y; float m = inversesqrt(max(max(dot(X, X), dot(Y, Y)), 1e-14)); return mat3(X * m, Y * m, N); }`,
@@ -85,13 +85,21 @@ export function clothMaterial(key, crease, { albedo, map = null, along = 3.4, ac
       float lap = vCloth.y * 25. + .42 * sin(vCloth.x * 8.) + .22 * sin(vCloth.x * 19. + 2.), turn = fract(lap), px_ = fwidth(lap); lapped = step(.9, vFold) * (1. - smoothstep(.25, .6, px_)); hem = smoothstep(.0, .07 + px_, turn) * (1. - .55 * smoothstep(.93 - px_, 1., turn));
       diffuseColor.rgb *= mix(1., mix(.60, 1., hem) * (.93 + .10 * turn), lapped);`,
     normal: `normal = normalize(clothFrame(-vViewPosition, normal, vCloth) * vec3(vec2(0., lapped * (.30 * (1. - turn) - .10 + .9 * (1. - hem))) + (cr1.rg * 2. - 1.) * vec2(.22, 1.) * ${bump.toFixed(2)} + (cr2.rg * 2. - 1.) * vec2(.22, 1.) * ${(bump * .55).toFixed(2)}, 1.));`,
-    emissive: `float nap = 1. - saturate(abs(dot(normal, normalize(vViewPosition)))); totalEmissiveRadiance += diffuseColor.rgb * uRim * (nap * nap * .20 + ${sheer.toFixed(2)} * pow(saturate(dot(normalize(vWPos - cameraPosition), uSunDir)), 3.) * nap);`
+    emissive: `${campaign?'totalEmissiveRadiance += diffuseColor.rgb*(vec3(.19,.21,.28)+vec3(.34,.26,.18)*saturate(dot(normal,vec3(-.52,.49,.70))));':''} float nap = 1. - saturate(abs(dot(normal, normalize(vViewPosition)))); totalEmissiveRadiance += diffuseColor.rgb * uRim * (nap * nap * .20 + ${sheer.toFixed(2)} * pow(saturate(dot(normalize(vWPos - cameraPosition), uSunDir)), 3.) * nap);`
   });
 }
 
 /** The wrapped cloth alone, for anyone else who ties one. */
 export const dastarGeometry = high => build(high);
-export function dastar(crease, high) {
-  const material = clothMaterial('dastar', crease, { albedo: `float cz = cr1.b * .45 + cr2.b * .55; diffuseColor.rgb = mix(${glsl('#d6641a')}, ${glsl('#e47c2b')}, smoothstep(.25, .75, cz)) * (.95 + .10 * cr1.a);` });
+export function dastar(crease, high, campaign=false) {
+  const material = clothMaterial('dastar', crease, { campaign, albedo: `float cz = cr1.b * .45 + cr2.b * .55; diffuseColor.rgb = mix(${glsl('#d6641a')}, ${glsl('#e47c2b')}, smoothstep(.25, .75, cz)) * (.95 + .10 * cr1.a);` });
   const mesh = new T.Mesh(build(high), material); mesh.name = 'Papa | dastar'; mesh.castShadow = mesh.receiveShadow = true; return mesh;
+}
+
+// Use the same wrap, weave, colour and head measurements in the game and portraits.
+export const CLOTH = { 'papa-young': '#9c2529', 'papa-cab': '#24386b', bapu: '#e9e0cb', farmer: '#c6b487', shopkeeper: '#cf9aa9', granthi: '#22336e', masterji: '#6b7986', pehlwan: '#d35f27', 'ivory-turban': '#ece2cd', 'fare-harpal': '#ece2cd', 'bittu-elder': '#ab6031' };
+export function colouredWrap(crease, colour) {
+  const m = clothMaterial('turban', crease, { campaign:true, albedo: 'float cz = cr1.b * .45 + cr2.b * .55; diffuseColor.rgb *= (.86 + .20 * smoothstep(.25, .75, cz)) * (.95 + .10 * cr1.a);' });
+  m.color.set(colour);
+  return m;
 }

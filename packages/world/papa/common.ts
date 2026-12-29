@@ -1,3 +1,4 @@
+import { groundEdges } from '../karwal/grounding';
 import type { Play } from '@gameplay/context';
 import type { SaveData } from '@gameplay/inventory/save';
 import type { SceneBuild } from '@gameplay/game';
@@ -34,7 +35,9 @@ export function village(id: string, name: string, era: Era, hour: Hour, look: (s
   return (save) => {
     const k = karwal(era, hour); landmarks(k); dress(k); entrances(k.b, id, (x, z) => ground(x / M, -z / M)); k.b.spawn('after', ...(() => { const q = at(-20, -106); return [q.x, q.y, q.z] as const; })(), -2.2);
     k.b.actor((p: Play) => new Stage(p, k.nav, id, look(save), (s) => extra(s, { k, person: (w, pos, yaw = 0, o = {}) => { const f = new Folk(w.face, w.name, pos, yaw, k.nav, o.scale ?? 1); if (o.clip) f.act(o.clip); return s.cast(f, o.key ?? w.face); } })));
-    return k.b.build(id, name, ENVS[hour], false, { nav: k.nav, streams: [canalStream()], beds: [{ kind: 'water', pts: canalStream().pts.map(([x, y, z]) => ({ x, y, z })), reach: 1250, gain: 0.55 }, ...(hour === 'lohri' || hour === 'last' ? [{ kind: 'fire' as const, pts: [AKHARA], reach: 900, gain: hour === 'last' ? 0.25 : 0.6 }] : [{ kind: 'motor' as const, pts: [at(226, 142)], reach: 2300, gain: 0.5 }]), ...(era === 'then' ? [{ kind: 'motor' as const, pts: [at(402, 324)], reach: 2600, gain: 0.5 }] : [])], preload: [...new Set(models)].map((m) => 'cast/' + m) });
+    const data = k.b.build(id, name, ENVS[hour], false, { nav: k.nav, streams: [canalStream()], beds: [{ kind: 'water', pts: canalStream().pts.map(([x, y, z]) => ({ x, y, z })), reach: 1250, gain: 0.55 }, ...(hour === 'lohri' || hour === 'last' ? [{ kind: 'fire' as const, pts: [AKHARA], reach: 900, gain: hour === 'last' ? 0.25 : 0.6 }] : [{ kind: 'motor' as const, pts: [at(226, 142)], reach: 2300, gain: 0.5 }]), ...(era === 'then' ? [{ kind: 'motor' as const, pts: [at(402, 324)], reach: 2600, gain: 0.5 }] : [])], preload: [...new Set(models)].map((m) => 'cast/' + m) });
+    data.groundEdges = groundEdges(data);
+    return data;
   };
 }
 /** The wrestling ground south of the lane. Half a century on, the Lohri fire burns on the same open earth. */

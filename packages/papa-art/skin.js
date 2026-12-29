@@ -8,9 +8,9 @@ const EYE = 'vec3(sign(vHead.x) * .0399, .11849, .09314)';
 const WEIGHT = 'float wt(float k){ return dot(skinWeight, 1. - step(.5, abs(skinIndex - k))); }';
 
 /** Everyone else: cotton, wool, hair and skin, none of it polished. */
-export function people(mesh) {
+export function people(mesh,campaign=false) {
   const at = n => mesh.skeleton.bones.findIndex(b => b.name === n), hair = ['head', 'hairB'].map(at).filter(i => i >= 0).map(i => `wt(${i}.)`).join(' + ') || '0.';
-  return extend(mesh.material, 'papa-people:' + hair, s => {
+  return extend(mesh.material, 'papa-people:' + hair + ':' + campaign, s => {
     s.vertexShader = after(after(s.vertexShader, 'common', 'varying float vCrown; ' + WEIGHT), 'begin_vertex', `vCrown = ${hair};`);
     // Dark hair has gold glints painted into its texture. Where all the hair around is dark, let them go.
     s.fragmentShader = after(after(s.fragmentShader, 'common', 'varying float vCrown;'), 'map_fragment', `#ifdef USE_MAP
@@ -21,7 +21,11 @@ export function people(mesh) {
       }
       #endif`);
     s.fragmentShader = after(s.fragmentShader, 'metalnessmap_fragment', 'metalnessFactor *= .08; roughnessFactor = max(roughnessFactor, .60);');
-    s.fragmentShader = after(s.fragmentShader, 'emissivemap_fragment', 'float nap = 1. - saturate(abs(dot(normal, normalize(vViewPosition)))); totalEmissiveRadiance += diffuseColor.rgb * uRim * nap * nap * .10;');
+    s.fragmentShader = after(s.fragmentShader,'emissivemap_fragment',`
+      float nap = 1. - saturate(abs(dot(normal, normalize(vViewPosition))));
+      totalEmissiveRadiance += diffuseColor.rgb * uRim * nap * nap * .10;
+      ${campaign ? 'totalEmissiveRadiance += diffuseColor.rgb * vec3(.39,.32,.28)*(.33+.57*vCrown)*(.5+.5*saturate(normal.z));' : ''}
+    `);
   });
 }
 

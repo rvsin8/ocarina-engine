@@ -1,3 +1,4 @@
+import { winter } from './winter';
 import * as THREE from 'three';
 import type { Env } from '@world/scenes/builder';
 import { GRADE, look } from './look';
@@ -62,6 +63,12 @@ void main(){ vec3 d = normalize(vD); if (cave > .5) { gl_FragColor = vec4(mix(fo
         mesh.material.dispose();
       }
     }
+  }
+  private hour=-1;
+  setWinterSun(h:number) {
+    if (this.hour===h) return;
+    this.hour=h;
+    winter(h,this.dir,this.sun,this.hemi,this.fog,this.dome.material as THREE.ShaderMaterial);
   }
   private radius: number;
   attach(scene: THREE.Scene) { scene.fog = this.fog; scene.background = null; scene.environment = this.probe?.texture ?? null; scene.environmentIntensity = this.def.sky === 'cave' ? 0.35 : 0.42; scene.add(this.group); }

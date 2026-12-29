@@ -16,7 +16,7 @@ const AWNING = ['#8c2f2f', '#2f5f52', '#33507c', '#a8702c', '#5b3a5e'];
 
 /** A wall seen from the street: its middle at the foot, the way it faces, how long it is. */
 export interface Wall { x: number; z: number; nx: number; nz: number; length: number }
-export function front(b: SceneBuilder, w: Wall, floors: number, style: 'shops' | 'house', stone: string, r: Rng) {
+export function front(b: SceneBuilder, w: Wall, floors: number, style: 'shops' | 'house', stone: string, r: Rng, occupied=false) {
   const rx = w.nz, rz = -w.nx, N = V(w.nx, 0, w.nz), at = (t: number, y: number, o: number) => V(w.x + rx * t + w.nx * o, y, w.z + rz * t + w.nz * o);
   /** One picture from the sheet on the wall, `t` along it, foot at `y`. */
   const lay = (c: Cell, t: number, y: number, wide: number, tall: number, out = 0.8, tint = '#ffffff', part = 1) => {
@@ -30,7 +30,13 @@ export function front(b: SceneBuilder, w: Wall, floors: number, style: 'shops' |
   };
   const cols = Math.max(2, Math.floor((w.length - 16) / 86)), gap = w.length / cols, col = (k: number) => (k + 0.5) * gap - w.length / 2;
   // Upstairs. Most people are out or asleep.
-  for (let y = 0; y < floors; y++) for (let k = 0; k < cols; k++) { const q = r.next(), i = q < 0.03 ? r.pick(TV) : q < 0.33 ? r.pick(LIT) : r.int(0, 8); lay(pane(i), col(k), GROUND + 16 + y * STOREY, 48, 74); }
+  for (let y = 0; y < floors; y++) for (let k = 0; k < cols; k++) {
+    const q = r.next(), i = q < 0.03 ? r.pick(TV) : q < 0.33 ? r.pick(LIT) : r.int(0,8);
+    // Hold one silhouette in the first block, keeping the same random
+    // sequence for every other window, shop and escape.
+    const cell = occupied && y===0 ? (k===Math.floor(cols/2) ? 20 : i%9) : i;
+    lay(pane(cell), col(k), GROUND + 16 + y * STOREY, 48, 74);
+  }
   if (style === 'shops') {
     const n = Math.max(1, Math.floor((w.length - 70) / (SHOP_W + 8))), rest = (w.length - 58 - n * SHOP_W) / (n + 2), side = r.next() < 0.5 ? -1 : 1; let t = -w.length / 2 + rest, last = -1;
     for (let k = 0; k <= n; k++) {

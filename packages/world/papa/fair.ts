@@ -1,5 +1,6 @@
 import type { Vec3 } from '@engine/core/math';
 import { Nav } from '@gameplay/papa/nav';
+import { MARQUEES, bazaar, pandal, ringside, shadeTrees } from './pandal';
 import { SceneBuilder } from '../scenes/builder';
 import { fbm2, garland, smooth } from '../scenes/kit';
 import { ENVS } from '../karwal/village';
@@ -26,6 +27,16 @@ export function fair(hour: 'day' | 'evening', seed = 5): Fair {
   const b = new SceneBuilder(seed), nav = new Nav(-58 * M, -58 * M, 58 * M, 58 * M, 24), k: Fair = { b, nav }, r = b.rng, evening = hour === 'evening';
   const inFair = (e: number, n: number) => Math.hypot(e / 1.15, n) < 47;
   b.ground(-150 * M, -150 * M, 150 * M, 150 * M, 200, (x, z) => (fbm2(x * 0.0011 + 4, z * 0.0011) - 0.5) * 60 * smooth(46 * M, 90 * M, Math.hypot(x / 1.15, z)), (x, z) => { const e = x / M, n = -z / M, f = Math.hypot(e / 1.15, n), w = fbm2(e * 0.12, n * 0.12); return [f < 46 ? 0.72 + w * 0.28 : f < 52 ? 1 - smooth(46, 52, f) : 0, 0, 0, f > 52 ? (Math.floor(e / 67) + Math.floor(n / 60)) % 2 ? 0.95 : 0.2 : 0.3]; }, (x, z) => (inFair(x / M, -z / M) ? 'dirt' : 'grass'));
+  ringside(b);
+  // Peaks of canvas across the fair. Leave the vendors and fight camera free.
+  MARQUEES.forEach(([e,n,s],i)=>{
+    const q=F(e,n), c=i%4, yaw=Math.atan2(-e,n)+.17*Math.sin(i*1.47);
+    b.repeat('pandal-'+c, v=>{
+      pandal(v,CLOTHS[c],CLOTHS[5],evening);
+      bazaar(v,CLOTHS[c],c);
+    },q.x,0,q.z,yaw,s,{near:true,far:3350,shadow:true});
+  });
+  shadeTrees(b);
   // The pit: turned earth, oiled and sieved, with a raised lip the crowd sits on.
   b.lathe(PIT.x, -3, PIT.z, [[212, 0], [208, 13], [190, 15], [176, 4]], { mat: 'dirt', tint: '#a9774b', seg: 40, solid: { noLedge: true } }); b.cyl(PIT.x, 0.4, PIT.z, 180, 180, 2, { mat: 'dirt', tint: '#c98f5c', seg: 40, solid: false }); nav.rect(PIT.x, PIT.z, 396, 396, 0, 8); nav.rect(PIT.x, PIT.z, 396, 396, Math.PI / 4, 0);
   for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832, q = { x: PIT.x + Math.sin(a) * 300, z: PIT.z + Math.cos(a) * 300 }; if (i % 3 === 0) { b.cyl(q.x, 0, q.z, 4, 3, 172, { mat: 'timber', tint: '#c9a366', seg: 8 }); nav.rect(q.x, q.z, 10, 10, 0, 8); } const c = ((i + 3) / 12) * 6.2832; if (i % 3 === 0) garland(b, [q.x, 168, q.z], [PIT.x + Math.sin(c) * 300, 168, PIT.z + Math.cos(c) * 300], evening ? 'bulbs' : 'flags', 24); }

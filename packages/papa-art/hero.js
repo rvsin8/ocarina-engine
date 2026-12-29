@@ -25,7 +25,7 @@ function phulkari(w) {
 }
 
 /** From the front hem over the left shoulder to the longer end on his back, in chest space. */
-function drape(crease, high) {
+function drape(crease, high,campaign) {
   const path = new T.CatmullRomCurve3([[.128, -.30, .172], [.116, -.10, .178], [.127, .067, .174], [.145, .195, .136], [.148, .264, .047], [.151, .27, -.032], [.142, .202, -.136], [.123, .086, -.166], [.102, -.072, -.164], [.115, -.228, -.17], [.13, -.407, -.182]].map(p => new T.Vector3(...p)));
   const cols = high ? 20 : 10, rows = high ? 40 : 22, p = [], uv = [], ix = [];
   for (let j = 0; j <= rows; j++) {
@@ -38,15 +38,15 @@ function drape(crease, high) {
     }
   }
   const geometry = new T.BufferGeometry(); geometry.setAttribute('position', new T.Float32BufferAttribute(p, 3)); geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geometry.setIndex(ix); geometry.computeVertexNormals();
-  const map = phulkari(high ? 256 : 128), mesh = new T.Mesh(geometry, clothMaterial('drape', crease, { map, along: 5, across: 3.2, bump: .14, through: .10, fold: false, alphaTest: .5, albedo: 'diffuseColor.rgb *= .84 + .30 * cr1.b;' }));
+  const map = phulkari(high ? 256 : 128), mesh = new T.Mesh(geometry, clothMaterial('drape', crease, { campaign,map, along: 5, across: 3.2, bump: .14, through: .10, fold: false, alphaTest: .5, albedo: 'diffuseColor.rgb *= .84 + .30 * cr1.b;' }));
   mesh.name = 'Papa | shoulder cloth'; mesh.castShadow = mesh.receiveShadow = true; return mesh;
 }
 
 /** Everything here is owned here. The shared model, its materials and its bones are never written to. */
-export function dressPapa(root, { quality = 'high', crease }) {
+export function dressPapa(root, { quality = 'high', crease, campaign=false }) {
   const head = root.getObjectByName('head'), chest = root.getObjectByName('chest'); if (!head || !chest) throw new Error('Expected the Papa humanoid rig');
-  const high = quality === 'high', wrap = dastar(crease, high), silver = beard(high, high), cloth = drape(crease, high), undo = [];
-  root.traverse(o => { if (o.isSkinnedMesh) undo.push(papaSkin(o, crease)); });
+  const high = quality === 'high', wrap = dastar(crease, high,campaign), silver = beard(high, high,campaign), cloth = drape(crease, high,campaign), undo = [];
+  root.traverse(o => { if (o.isSkinnedMesh && !o.material.userData.family) undo.push(papaSkin(o, crease)); });
   head.add(wrap, silver); chest.add(cloth);
   return {
     update(seconds) { const breeze = sin(seconds * 1.73) * .018 + sin(seconds * 2.92) * .009; silver.rotation.x = .30 * breeze; cloth.rotation.x = breeze; },

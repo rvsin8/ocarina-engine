@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { FACE_PARS, FACE_VERTEX, findFace, type Face } from './face';
+import { portrait } from './family';
 import { patch } from './look'; import { readCoarse } from './coarse';
 
 export interface Model { face?: Omit<Face, 'uFace'> | null; scene: THREE.Object3D; height: number; extras: Record<string, unknown> }
@@ -31,8 +32,20 @@ export class Assets {
   }
   ready(id: string) { return this.done.get(id) ?? null; }
   /** Independent copy with its own skeleton and its own effect uniforms. */
-  instance(m: Model, rim = 0.2, face?: THREE.Vector4): { root: THREE.Object3D; mats: THREE.MeshStandardMaterial[] } {
-    const root = SkeletonUtils.clone(m.scene), mats: THREE.MeshStandardMaterial[] = []; root.traverse((o) => { const x = o as THREE.Mesh; if (!x.isMesh) return; const s = x.material as THREE.MeshStandardMaterial, c = patch(s.clone(), { fx: true, rim, wrap: 0.3, key: 'actor', ...(face && m.face && (o as THREE.SkinnedMesh).isSkinnedMesh ? { vpars: FACE_PARS, vertex: FACE_VERTEX, extra: { ...m.face, uFace: { value: face } } } : {}) }); x.material = c; mats.push(c); });
+  instance(m: Model, rim = 0.2, face?: THREE.Vector4, gaze = new THREE.Vector3()): { root: THREE.Object3D; mats: THREE.MeshStandardMaterial[] } {
+    const root = SkeletonUtils.clone(m.scene), mats: THREE.MeshStandardMaterial[] = []; root.traverse((o) => { const x = o as THREE.Mesh; if (!x.isMesh) return; const s = x.material as THREE.MeshStandardMaterial;
+      const family = m.extras.family === true && !!x.geometry.attributes.uv1;
+      const features = face && m.face && (o as THREE.SkinnedMesh).isSkinnedMesh
+        ? family ? portrait(m.face, face, gaze) : { vpars: FACE_PARS, vertex: FACE_VERTEX, extra: { ...m.face, uFace: { value: face } } }
+        : {};
+      const c = patch(s.clone(), { fx: true, rim, wrap: 0.3, key: 'actor', ...features });
+      if (family) {
+        c.userData.family = true;
+        c.normalScale.setScalar(.52);
+        c.metalness *= .12;
+        c.roughness = .98;
+      }
+      x.material = c; mats.push(c); });
     return { root, mats };
   }
 }
