@@ -27,7 +27,7 @@ The optional painted layer can be removed for comparisons with `?plain`. Individ
 
 ## Opening a scene
 
-The title serves a different painting for tall screens. Typesetting stays live in both orientations. The cover is opaque, so after the title view is ready the production menu can rest the renderer. The introduction uses two image sheets and can open without allocating a WebGL canvas.
+The entire 4∶3 canal illustration sits beside the title and menu in landscape, and between them in portrait. The lettering stays live in both orientations. The cover is opaque, so after the title view is ready the production menu can rest the renderer. The introduction uses two image sheets and can open without allocating a WebGL canvas.
 
 The campaign creates its cast on its first simulation tick. During a scene change the renderer lets the stage run that tick behind the curtain, collects its model requests, then waits for the required assets and three drawn frames. This keeps the bicycle handoff and the entrance to the fair populated from the moment the player sees them. The title and save slots retain the lighter menu loading path.
 

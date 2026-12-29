@@ -1,4 +1,4 @@
-// Use the painted scene for the front door, then open the same address with WebGL disabled.
+// The entire canal scene stays in view on rotation. The reader also works without WebGL.
 export const view = { w: 1024, h: 640, touch: true };
 export default async (h) => {
   const { page, open, ready, ok } = h;
@@ -6,15 +6,22 @@ export default async (h) => {
   await ready(180000);
   await page.waitForFunction(() => window.game.art && window.game.veil < .02, null, { timeout: 90000 });
   await page.evaluate(() => document.fonts.ready.then(() => true));
-  for (const [width, height] of [[1024, 640], [390, 844], [667, 375]]) {
+  for (const [width, height] of [[1024, 640], [390, 844], [844, 390], [320, 568], [568, 320], [667, 375]]) {
     await page.setViewportSize({ width, height });
     await h.frames(3);
-    const cover = await page.locator('.front picture img').evaluate(async img => {
+    const cover = await page.locator('.front .karwal img').evaluate(async img => {
       await img.decode();
-      return { tall: img.naturalHeight > img.naturalWidth, pixels: Math.max(img.naturalHeight, img.naturalWidth) };
+      const r = img.getBoundingClientRect();
+      const clear = [...document.querySelectorAll('.front header, .front nav')].every(el => {
+        const b = el.getBoundingClientRect();
+        return b.right <= r.left + 1 || b.bottom <= r.top + 1 || b.top >= r.bottom - 1;
+      });
+      return img.currentSrc.endsWith('/paintings/canal.webp') && img.naturalWidth >= 1280 &&
+        img.naturalWidth * 3 === img.naturalHeight * 4 && getComputedStyle(img).objectFit === 'contain' &&
+        r.width >= 200 && r.height >= 128 && r.left >= -1 && r.right <= innerWidth + 1 &&
+        r.top >= -1 && r.bottom <= innerHeight + 1 && clear;
     });
-    ok('the title uses a complete painting for this orientation at ' + width,
-      cover.tall === (width / height <= .8) && cover.pixels >= 1280);
+    ok('the whole canal is clear of the title and controls at ' + width, cover);
     const clipped = await page.evaluate(() => {
       const check = [...document.querySelectorAll('.front h1, .front nav button')];
       return check.filter((el) => {

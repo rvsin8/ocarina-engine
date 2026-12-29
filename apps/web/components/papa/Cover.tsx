@@ -1,19 +1,8 @@
-import type { CSSProperties } from 'react';
-
-/** The two canvases are painted separately. The small lantern should be visible in either orientation. */
+/** The same four-by-three canal plate sits beside or between the live title and menu. */
 export function Karwal() {
-  return <div className="karwal" aria-hidden="true">
-    <picture>
-      <source media="(max-aspect-ratio: 4/5)" srcSet="paintings/karwal-tall.webp" />
-      <img src="paintings/karwal.webp" alt="" width="1672" height="941" fetchPriority="high" />
-    </picture>
-    <div className="embers">
-      {Array.from({ length: 18 }, (_, n) => <i key={n} style={{
-        left: (n * 37 % 100) + '%', bottom: (n * 19 % 47) + '%',
-        animationDelay: -(n * 3.7 % 11) + 's', animationDuration: (8 + n * 7 % 6) + 's',
-        '--drift': (n % 3 - 1) * 28 + 'px',
-      } as CSSProperties} />)}
-    </div>
+  return <div className="karwal">
+    <img src="paintings/canal.webp" width="1448" height="1086" fetchPriority="high"
+      alt="A boy in an orange turban faces a red bridge across the canal, between yellow fields." />
   </div>;
 }
 

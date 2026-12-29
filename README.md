@@ -14,7 +14,7 @@ Walk the lanes of a village in Punjab, ride a bicycle to the fair and drive a ye
 
 The 3D game needs WebGL 2. **Eight photographs** is a short illustrated introduction you can read without it. During the game, pause to enlarge the photographs you collect. The separate `/papa-preview` page shows an earlier art study.
 
-![Papa at dusk over the fields of Karwal](apps/web/public/paintings/papa.jpg)
+![A boy in an orange turban looks across the canal toward a red bridge in Karwal](apps/web/public/paintings/papa.jpg)
 
 Karwal is a real village, laid out from open survey data ([what is surveyed and what is not](docs/KARWAL_GEODATA.md)). The family and everything they say are fiction.
 Punjabi dialogue appears in Gurmukhi with English subtitles.

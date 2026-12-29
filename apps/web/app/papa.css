@@ -120,8 +120,7 @@ html[data-calm=true] .kept, html[data-calm=true] .notes p, html[data-calm=true] 
   background: #041326; place-content: start; align-items: center; isolation: isolate;
   text-shadow: 0 1px 5px #041326;
 }
-.papa-fail .karwal { position: fixed; opacity: .26; }
-.papa-fail .embers { display: none; }
+.papa-fail .karwal { position: fixed; inset: 0; z-index: -1; opacity: .18; }
 .papa-fail [role=alert] { margin: auto auto 0; max-width: 46ch; }
 .papa-fail button.go { text-shadow: none; }
 .papa-fail h1 { font-size: clamp(1.8rem,5vw,3rem); color: var(--sarson); }
