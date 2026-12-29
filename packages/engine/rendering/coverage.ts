@@ -15,7 +15,7 @@ export interface Room {
 }
 const rad = Math.PI / 180, hyp = Math.hypot;
 /** Angle off the line between them, distance from the speaker, lens. The first that sees the speaker clearly is used. */
-const OVER: [number, number, number][] = [[17, 0, 30], [23, 0, 32]], ALONE: [number, number, number][] = [[27, 104, 33], [40, 104, 33], [16, 98, 33], [56, 108, 34], [27, 74, 40], [-24, 104, 33], [-42, 104, 34], [72, 108, 34], [-60, 90, 36], [88, 96, 38], [-88, 96, 38], [60, 66, 42], [104, 92, 40]];
+const OVER: [number, number, number][] = [[17, 0, 30], [23, 0, 32]], ALONE: [number, number, number][] = [[27, 104, 33], [40, 104, 33], [16, 98, 33], [56, 108, 34], [27, 74, 40], [-24, 104, 33], [-42, 104, 34], [72, 108, 34], [-60, 90, 36], [88, 96, 38], [-88, 96, 38], [60, 66, 42], [104, 92, 40], /* and a wide of the two of them, when one stands over the other */ [48, 172, 42], [-48, 172, 42], [76, 172, 42], [-76, 172, 42]];
 
 export class Coverage {
   private line: unknown = null; private side: { x: number; z: number } | null = null; private take: { eye: Vec3; fov: number; dist: number; look: Vec3; id: number; age: number; shift: number } | null = null; private last = -1; private run = 0; private seen: Vec3 | null = null;
@@ -42,12 +42,20 @@ export class Coverage {
     if (!this.side) { const nx = -az, nz = ax, w = (r.from.x - (s.x + o.x) / 2) * nx + (r.from.z - (s.z + o.z) / 2) * nz; this.side = w >= 0 ? { x: nx, z: nz } : { x: -nx, z: -nz }; }
     const n = this.side, hand = Math.sign(-az * n.x + ax * n.z) || 1, near = r.mood === 'sad' || r.mood === 'awe' || r.mood === 'shy' ? 0.86 : 1, wide = r.aspect < 1 ? 1.22 : 1;
     const over = r.listener && !away && gap > 34 && gap < 118 && this.run === 0 && Math.abs(r.listener.eyes.y - s.y) < 15 ? OVER.map(([a, , f]) => [a, gap + 74, f] as [number, number, number]) : [];
-    // First a view with nobody else crowding the face; failing that, any clear one.
-    for (const strict of [true, false]) for (const [deg, far, fov] of [...over, ...ALONE]) {
+    // First a view with nobody else crowding the face and nobody cut off at the neck; then one that is only clear of the second; then any clear one.
+    for (const [strict, whole] of [[true, true], [false, true], [true, false], [false, false]]) for (const [deg, far, fov] of [...over, ...ALONE]) {
       const a = deg * rad * hand, c = Math.cos(a), q = Math.sin(a), dx = ax * c - az * q, dz = ax * q + az * c, back = over.length && far === gap + 74, d = far * wide * (back ? 1 : near * (this.run > 1 ? 0.88 : 1)), eye = { x: s.x + dx * d, y: s.y + (back ? 7 : 1.5) + (r.listener ? Math.max(-8, Math.min(10, (r.listener.eyes.y - s.y) * 0.35)) : 0), z: s.z + dz * d };
-      eye.y = Math.max(eye.y, r.ground(eye.x, eye.z) + 16); if (this.clear(r, eye, back ? 12 : 15, strict)) return { eye, fov, dist: d, look: { ...s }, id: r.speaker.id, age: 0, shift: hand };
+      eye.y = Math.max(eye.y, r.ground(eye.x, eye.z) + 16); if (this.clear(r, eye, back ? 12 : 15, strict!) && (!whole || !this.beheads(r, eye, d, fov, hand))) return { eye, fov, dist: d, look: { ...s }, id: r.speaker.id, age: 0, shift: hand };
     }
     return null;
+  }
+  /** Would somebody standing close by be in the picture from the shoulders down, with the head above its top edge? */
+  private beheads(r: Room, eye: Vec3, dist: number, fov: number, shift: number) {
+    const s = r.speaker.eyes, tall = 2 * dist * Math.tan((fov * rad) / 2), fx = s.x - eye.x, fz = s.z - eye.z, l = hyp(fx, fz) || 1, side = shift * tall * Math.min(1, r.aspect) * 0.16, ax = s.x - (fz / l) * side - eye.x, az = s.z + (fx / l) * side - eye.z, m = hyp(ax, az) || 1, half = Math.tan((fov * rad) / 2), rise = (s.y - tall * (r.aspect < 1 ? 0.21 : 0.17) - eye.y) / m;
+    for (const o of [...(r.listener ? [r.listener] : []), ...r.others]) {
+      const x = o.eyes.x - eye.x, z = o.eyes.z - eye.z, deep = (x * ax + z * az) / m, across = Math.abs((x * -az + z * ax) / m); if (deep < 8 || deep > dist * 1.6) continue;
+      if (across - 13 < deep * half * r.aspect && o.eyes.y + 3 > eye.y + deep * (rise + half)) return true;
+    } return false;
   }
   /** Nothing solid between lens and face, nor just beside the lens, and nobody's head across it. */
   private clear(r: Room, eye: Vec3, berth: number, strict: boolean) {

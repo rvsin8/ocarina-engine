@@ -25,6 +25,13 @@ describe('how a conversation is filmed', () => {
     const mid = { x: open.eye.x * 0.6, z: open.eye.z * 0.6 }; for (const o of [{ bulk: [{ ...mid, y: 62, r: 30 }] }, { others: [at(3, mid.x, mid.z, 0)] }]) { const v = new Coverage().frame(room(o), 0.05); expect(v && Math.hypot(v.eye.x - open.eye.x, v.eye.z - open.eye.z)).toBeGreaterThan(8); }
     expect(new Coverage().frame(room({ blocked: () => 4 }), 0.05)).toBeNull();
   });
+  it('does not cut the head off somebody standing over a seated speaker', () => {
+    let cut = 0, shots = 0; for (const gap of [40, 55, 70, 90]) for (const tall of [58, 63, 68]) for (const turn of [-0.5, 0, 0.5]) for (const z of [220, -220]) for (const aspect of [16 / 9, 9 / 19.5]) {
+      const sat = at(1, 0, 0, Math.PI / 2 + turn, 36), up = at(2, gap, 0, -Math.PI / 2, tall), t = new Coverage().frame(room({ speaker: sat, listener: up, from: { x: 30, y: 80, z }, aspect }), 0.05); if (!t) continue; shots++;
+      const head = seen(t, { ...up.eyes, y: tall + 3 }, aspect), chest = seen(t, { ...up.eyes, y: tall - 24 }, aspect); if (chest.z < 1 && Math.abs(chest.x) < 1 && Math.abs(chest.y) < 1 && head.y > 1) cut++;
+    }
+    expect(shots).toBeGreaterThan(130); expect(cut).toBe(0);
+  });
   it('holds still for anyone who asked for a calmer camera', () => {
     const c = new Coverage(), a = c.frame(room({ calm: true }), 0.05)!, b = c.frame(room({ calm: true }), 4)!; expect(b.eye).toEqual(a.eye); const d = new Coverage(), e = d.frame(room(), 0.05)!, f = d.frame(room(), 4)!; expect(Math.hypot(f.eye.x - e.eye.x, f.eye.z - e.eye.z)).toBeGreaterThan(1);
   });

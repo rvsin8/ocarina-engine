@@ -56,3 +56,63 @@ Does the camera frame faces and action with purpose? Is the subject clear? Are w
 7. **To pass**, at least three people who did not work on the game each score this footage, recorded on a real phone and a real graphics card, without being told the target. The median in each category must meet the target.
 
 Until rule 7 is met the status is **not achieved**, whatever any other number says.
+
+## Results, 29 December 2026
+
+**Status: not achieved.** A blind review scores this build 6.2 of the 9.7 asked for. The gate needs people, a phone and a graphics card (rule 7), and none has been used yet.
+
+### Blind screening
+
+One reviewer, an AI model that had not seen the work, was given both builds as unlabelled sets in random order: 32 stills, 8 conversations and 10 motion strips each. It was not told the target. Under rule 6 it can fail the gate and cannot pass it.
+
+| Category | Target | Before | After |
+|---|---|---|---|
+| Lighting | 9.8 | 6.4 | 6.8 |
+| Environments | 9.7 | 5.3 | 6.1 |
+| Characters | 9.7 | 4.9 | 6.0 |
+| Animation (low confidence, judged from strips) | 9.6 | 5.5 | 5.7 |
+| Cinematography | 9.7 | 4.8 | 6.3 |
+| **Average** | **9.7** | **5.4** | **6.2** |
+
+| Chapter | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Before | 5.6 | 5.0 | 5.6 | 5.6 | 4.9 | 5.7 | 4.7 | 5.5 |
+| After | 6.2 | 6.0 | **5.9** | 6.0 | 6.2 | 6.4 | 6.6 | 6.4 |
+
+Chapter 3 is now the lowest. Its gameplay frames are the same in both builds; only the carried lantern and its conversation changed.
+
+Two faults it found in the new build were corrected after it scored: parked cars whose bodies stopped too high, and a standing listener shown without a head. The scores above are from before those corrections. The Chapter 6 stills and all eight conversations below were filmed again afterwards.
+
+![Matched stills, all eight chapters](../evidence/papa/gate-stills.jpg)
+![Matched conversations](../evidence/papa/gate-conversations.jpg)
+
+### Performance
+
+Chromium's software renderer, 960 by 540, the two builds measured in turn for each place. It ranks costs. It is not a frame rate on any device.
+
+| Place | Low, ms | Medium, ms | High, ms | Draw calls, high | Triangles, high |
+|---|---|---|---|---|---|
+| Lohri lane | 411 → 298 | 434 → 405 | 454 → 430 | 221 → 221 | 147,126 → 145,576 |
+| Old Karwal | 308 → 212 | 404 → 343 | 439 → 387 | 107 → 107 | 97,330 → 97,456 |
+| The return | 367 → 267 | 398 → 372 | 427 → 397 | 258 → 258 | 168,421 → 164,535 |
+| The fair | 344 → 256 | 447 → 399 | 471 → 416 | 128 → 130 | 175,826 → 177,242 |
+| New York | 199 → 199 | 355 → 351 | 393 → 400 | 253 → 232 | 102,931 → 121,095 |
+| The last evening | 301 → 201 | 485 → 392 | 551 → 459 | 106 → 106 | 163,134 → 162,258 |
+
+New York draws 18% more triangles in 8% fewer calls, for the same time. The site grew from 41.9 to 43.0 MB.
+
+### What a senior reviewer would still send back
+
+1. Beards read as hard shells standing off the jaw.
+2. Young Deepo looks like a doll: moulded hair, thin lids, a long neck. She carries three chapters.
+3. The New York room is unfinished: no ceiling, blank window, plain blocks for a kitchen.
+4. Chapter 3's walkway ends in a straight cut in view, its canal has no water surface, and the lantern beam is a flat cone.
+5. Buildings are plain boxes with one brick pattern; gutters are black ribbons; the fair is mostly open ground.
+6. Trees and walls dissolve into dots in the middle of the picture, and in New York a shopfront can slide across the cab.
+7. The lantern lights the field but hardly the faces in Chapter 8's conversation.
+8. In Chapter 2 the boy goes from riding to standing with no dismount.
+9. Photographs in the album still show the old character models.
+
+### What is needed to pass
+
+Footage of these same moments from a real phone and a real graphics card, scored by at least three people who did not work on the game and are not told the target.
