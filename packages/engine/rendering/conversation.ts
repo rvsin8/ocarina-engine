@@ -22,7 +22,7 @@ const family = new Map([
 export const costume = (id:string, campaign?:boolean) => campaign ? family.get(id) ?? id : id;
 
 export interface Framing { eye: Vec3; at: Vec3; fov: number; roll: number }
-interface Mark { id: number; model: string; eyes: Vec3; yaw: number; seated: boolean }
+interface Mark { id: number; model: string; eyes: Vec3; yaw: number; seated: boolean; down: boolean }
 export interface Part {
   actor: number;
   partner: number;
@@ -83,6 +83,21 @@ export function cutsFace(f:Framing, head:Vec3, aspect:number) {
   return height>-.56*half && height<half+6 && Math.abs(side-half*aspect)<7;
 }
 
+/** Would somebody stand in the picture from the chest down, with the head
+ * above its top edge? Beside a seated or fallen speaker that is what a
+ * close lens does to everyone on their feet. */
+export function beheads(f:Framing, head:Vec3, aspect:number) {
+  const a=yawTo(f.eye,f.at), lean=Math.atan2(f.at.y-f.eye.y,distXZ(f.eye,f.at));
+  const dx=head.x-f.eye.x, dz=head.z-f.eye.z;
+  const along=dx*Math.sin(a)+dz*Math.cos(a), side=Math.abs(dx*Math.cos(a)-dz*Math.sin(a));
+  const up=(y:number)=>{
+    const dy=head.y+y-f.eye.y, depth=along*Math.cos(lean)+dy*Math.sin(lean);
+    return depth>6 ? (dy*Math.cos(lean)-along*Math.sin(lean))/(depth*Math.tan(f.fov*Math.PI/360)) : NaN;
+  };
+  const wide=Math.max(1,along)*Math.tan(f.fov*Math.PI/360)*aspect;
+  return along>6 && side-9<wide && up(2)>1 && up(-19)<1;
+}
+
 /** Compose the listener and speaker on the same side of the axis for
  * both lines. Keep the lower face clear of the bilingual subtitle band.
  * If a wall or another actor crosses an eyeline, keep the single shot. */
@@ -117,13 +132,15 @@ export class Conversation {
   private key = '';
   private listener = -1;
   private last = -1;
+  private subject = -1;
+  private checked = 0;
   constructor(private assets: Assets) {}
 
   clear() {
     this.parts.clear();
     this.held = null;
     this.key = '';
-    this.last = this.listener = -1;
+    this.last = this.listener = this.subject = -1;
   }
 
   private mark(a: Actor<never>): Mark {
@@ -131,8 +148,10 @@ export class Conversation {
     const clip = v.animator?.clip.name ?? '';
     const seated = /^sit/.test(clip);
     const drop = clip === 'sitWarm' || clip==='sitGround' ? 28 : seated ? 17 : 0;
-    const y = (h*36 - 4.3 - drop) * (v.scale ?? 1);
-    return { id:a.id, model, eyes:offset(a.pos,a.yaw,clip==='sitCot'?6:0,0,y), yaw:a.yaw, seated };
+    // Thrown in a bout, a man lies on his back with his feet towards his heading.
+    const down = clip === 'pinned';
+    const y = down ? 12 : (h*36 - 4.3 - drop) * (v.scale ?? 1);
+    return { id:a.id, model, eyes:offset(a.pos,a.yaw,down?-24:clip==='sitCot'?6:0,0,y), yaw:a.yaw, seated, down };
   }
 
   frame(g: Game, aspect: number, alpha: number, lift?: (p: Vec3) => number): Framing | null {
@@ -241,8 +260,17 @@ export class Conversation {
     // A shot of Deepo's palms cannot carry Bebe's next spoken line.
     // Return to the speaker even when the player advances the insert quickly.
     const leavingHands = !hands && (this.key === 'his-hand' || this.key.endsWith('-palms'));
-    if (!change && this.held && !leavingHands && (this.key === key || now-this.cut < (g.camera.calm ? 18 : 11))) return this.held;
+    // People go on walking to their places after a shot is chosen. Look again
+    // twice a second, and cut once more if it now has the speaker's back, or
+    // somebody without a head.
+    const settled = this.key === key && this.subject >= 0 && now-this.cut >= 18 && now-this.checked >= 10;
+    if (settled) this.checked = now;
+    const subject = settled ? cast.find(m => m.id === this.subject) : undefined;
+    const behind = !!subject && !!this.held && Math.abs(angleDelta(yawTo(subject.eyes,this.held.eye),this.parts.get(subject.id)?.yaw ?? subject.yaw))>1.66;
+    const stale = !!subject && !!this.held && (behind || cast.some(m => m!==subject && !m.down && beheads(this.held!,m.eyes,aspect)));
+    if (!change && this.held && !leavingHands && ((this.key === key && !stale) || now-this.cut < (g.camera.calm ? 18 : 11))) return this.held;
     this.width = aspect;
+    let clean = true, single = -1;
     let frame: Framing | null = question && owner ? courtyard(g,hero,owner,aspect) : wide;
     if (g.sceneId==='k-room' && actor?.model==='cast/fare-harpal') {
       // Harpal sits on the floor behind the corner of the counter.
@@ -281,34 +309,45 @@ export class Conversation {
       const group = !tall && greeting && target !== hero;
       const offering=gathering && hosts.includes(target.model);
       const span = offering ? (tall ? 74 : 57) : phone ? (tall ? 56 : 43) : hands ? (tall ? 76 : 62) : gift ? (tall ? 68 : 58) : tall ? clamp(32/aspect,46,63) :
-        group ? 47 : target.seated ? 40 : child(target) ? 35 : 39;
+        group ? 47 : target.down ? 54 : target.seated ? 40 : child(target) ? 35 : 39;
       const offsetY = offering ? -14.6 : hands ? -20 : ticket ? -12.9 : gift ? -16 : group ? -6 : tall ? -.19*span : -.174*span;
       const fov = phone ? 44 : gift ? 37 : tall ? 40 : hands ? 40 : 31;
       const dist = span*.5/Math.tan(fov*Math.PI/360);
       const width = span*aspect;
       const bias = group ? 12.5 : -side*Math.min(width*(tall?.056:.097),8);
-      for (const angle of [phone ? .13 : hands ? .82 : gift ? .28 : offering ? .36 : group ? .32 : .50,...(offering ? [.14,.51] : []),.73,.25,.94,...(phone ? [1.12,1.32,1.48] : []),-.50,-.78,0]) {
+      let spare: Framing | null = null, crowd = 99;
+      const ordinary = !phone && !hands && !gift;
+      if (ordinary) single = target.id;
+      for (const angle of [phone ? .13 : hands ? .82 : gift ? .28 : offering ? .36 : group ? .32 : .50,...(offering ? [.14,.51] : []),.73,.25,.94,...(phone ? [1.12,1.32,1.48] : []),-.50,-.78,0,...(ordinary ? [1.18,-1.02,1.42,-1.26,1.62,-1.5] : [])]) {
         const from = yaw + side*angle;
         const shift = angle < 0 ? -bias : bias;
         // Back off along the listener's side, leaving clear negative space
         // for the nameplate under the face and looking into the frame.
-        const eye = offset(target.eyes,from,dist,shift,clamp(-(part?.pitch??0)*dist*.35,-6,6)+(hands ? -16 : gift ? -8 : 0));
+        const eye = offset(target.eyes,from,dist,shift,clamp(-(part?.pitch??0)*dist*.35,-6,6)+(hands ? -16 : gift ? -8 : target.down ? 46 : 0));
         const at = offset(target.eyes,from,0,shift,offsetY);
-        if (g.col.ray(target.eyes,eye,undefined,true) || g.col.ray(at,eye,undefined,true)) continue;
+        // Beside a man on the ground the aim falls just under the earth.
+        const low = target.down ? {...at,y:target.eyes.y} : at;
+        if (g.col.ray(target.eyes,eye,undefined,true) || g.col.ray(low,eye,undefined,true)) continue;
         if (phone && obstructs(target.eyes,eye,{x:84,y:62,z:29})) continue;
         // The eyes of a leaning actor can move several units away from
         // their standing mark. Reserve that room on both sides of the line.
         if (cast.some(m => m !== target && obstructs(target.eyes,eye,m.eyes,5))) continue;
         const shot = { eye, at, fov, roll:0 };
-        if(offering && cast.some(m=>child(m) && cutsFace(shot,m.eyes,aspect))) {
-          frame ??= shot;
-          continue;
-        }
-        frame=shot;
-        break;
+        const poor = (offering ? cast.filter(m=>child(m) && cutsFace(shot,m.eyes,aspect)).length : 0)
+          + (ordinary ? cast.filter(m=>m!==target && !m.down && beheads(shot,m.eyes,aspect)).length : 0);
+        // The speaker's face comes first. A bystander cropped at the edge is
+        // better than a profile, so only a crowd is worth going far round for.
+        const cost = .5*poor + 4*Math.max(0,Math.abs(angle)-.8);
+        if(!poor && (!spare || cost===0)) { frame=shot; break; }
+        if(cost<crowd) { spare=shot; crowd=cost; clean=!poor; }
       }
+      if(frame) clean=true; else if(spare) frame=spare;
     }
     if (!frame && !actor && this.held && !change) return this.held;
+    // Looking again found nothing better, so leave the picture alone.
+    if (stale && !change && this.key === key && (!frame || (!clean && !behind))) return this.held;
+    this.subject = frame ? single : -1;
+    this.checked = now;
     this.held = frame;
     this.cut = now;
     this.key = key;

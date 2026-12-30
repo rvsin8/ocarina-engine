@@ -154,6 +154,8 @@ The quickest points are outside the code: an hour on a real phone, three people 
 npm ci && npm run typecheck && npm test && npm run build
 npm run test:browser
 npx tsx tools/papa/record.ts run.json 0 && node tools/papa/film.mjs check run.json
+# every spoken line: is the speaker's face in the picture? (about 20 minutes; add 270x584 for a phone)
+npx tsx tools/papa/record.ts talk.json 0 36 && node tools/papa/faces.mjs talk.json faces.json
 node tools/papa/measure.mjs frame-costs.json
 ```
 

@@ -4,7 +4,7 @@ import { Btn, makeInput, neutralInput } from '@engine/input/input';
 import { CollisionWorld } from '@engine/physics/collision-world';
 import { Assets } from '@engine/rendering/assets';
 import { cabWindow } from '@engine/rendering/cabin';
-import { Conversation, costume, cutsFace, enterPit, obstructs } from '@engine/rendering/conversation';
+import { Conversation, beheads, costume, cutsFace, enterPit, obstructs } from '@engine/rendering/conversation';
 import { LaneCamera } from '@engine/rendering/lane-camera';
 import { inAlbum, crossing } from '@engine/rendering/crossing';
 import { solarTime } from '@engine/rendering/winter';
@@ -368,6 +368,56 @@ describe('the canal, the gate and the lamp',()=>{
     expect(bot.until(g=>g.save.papa?.ch===8,1100),bot.report).toBe(true);
     cam.frame(g,1.78,1);
     expect(seats().filter(Boolean)).toHaveLength(0);
+  });
+  it.each([['train',/I yield/,'pehlwan'],['round',/Give me your hand/,'challenger'],['round',/fight him/,'pehlwan'],['round',/He is not fine/,'challenger']] as const)(
+    'looks down at a man thrown on his back when he speaks (%s, %s)',(beat,words,model)=>{
+    const bot=start(4,beat), g=bot.g;
+    expect(bot.until(g=>words.test(g.dialogue.line?.text ?? ''),6000),bot.report).toBe(true);
+    // The bout has its own camera. Wait for it to let go.
+    for(let i=0;i<40 && !new Conversation(new Assets()).frame(g,16/9,1);i++) g.step(neutralInput());
+    expect(g.dialogue.line?.text).toMatch(words);
+    const down=[...g.actors.all()].find(a=>a.view?.model==='cast/'+model && a.view.animator?.clip.name==='pinned')!;
+    expect(down).toBeTruthy();
+    for(const aspect of [390/844,16/9,844/390]) {
+      const frame=new Conversation(new Assets()).frame(g,aspect,1)!;
+      expect(frame).toBeTruthy();
+      const camera=new PerspectiveCamera(frame.fov,aspect,1,900);
+      camera.position.copy(frame.eye);
+      camera.lookAt(frame.at.x,frame.at.y,frame.at.z);
+      camera.updateMatrixWorld();
+      // His face is 24 units behind his feet and 12 above the pit.
+      const face=new Vector3(down.pos.x-24*Math.sin(down.yaw),down.pos.y+12,down.pos.z-24*Math.cos(down.yaw)).project(camera);
+      expect(face.z).toBeLessThan(1);
+      expect(Math.abs(face.x)).toBeLessThan(.6);
+      expect(face.y).toBeGreaterThan(.05);
+      expect(face.y).toBeLessThan(.8);
+      expect(frame.eye.y).toBeGreaterThan(g.scene.height(frame.eye.x,frame.eye.z)+20);
+    }
+  });
+  it('turns back to a speaker who has moved since the shot was chosen, and then holds still',()=>{
+    const bot=start(1,'fire'), g=bot.g;
+    expect(bot.until(g=>g.dialogue.line?.who==='Banto Bhabi',900),bot.report).toBe(true);
+    const cam=new Conversation(new Assets()), owner=g.dialogue.speaker!, seen:string[]=[];
+    for(let i=0;i<70;i++) {
+      const f=cam.frame(g,16/9,1)!, k=JSON.stringify(f);
+      if(seen.at(-1)!==k) seen.push(k);
+      if(i>40) {
+        const part=[...cam.parts.values()].find(p=>p.speaking)!;
+        const off=Math.atan2(f.eye.x-owner.pos.x,f.eye.z-owner.pos.z)-part.yaw;
+        expect(Math.cos(off)).toBeGreaterThan(0);
+      }
+      g.step(neutralInput());
+    }
+    // One cut to put it right, not a new angle for every step they take.
+    expect(seen.length).toBeLessThan(4);
+  });
+  it('counts a neighbour as headless only when the neck is cut by the top of the picture',()=>{
+    const f={eye:{x:0,y:30,z:0},at:{x:0,y:30,z:100},fov:31,roll:0}; // 28 units either way at 100
+    expect(beheads(f,{x:20,y:65,z:100},16/9)).toBe(true);
+    expect(beheads(f,{x:20,y:50,z:100},16/9)).toBe(false);
+    expect(beheads(f,{x:90,y:65,z:100},16/9)).toBe(false);
+    expect(beheads(f,{x:20,y:65,z:-60},16/9)).toBe(false);
+    expect(beheads(f,{x:20,y:65,z:220},16/9)).toBe(false);
   });
   it('returns to the scratched brick and seats a single lamp only after the cap is shown',()=>{
     const bot=start(8,'home'),g=bot.g;
