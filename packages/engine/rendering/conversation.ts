@@ -342,6 +342,28 @@ export class Conversation {
         if(cost<crowd) { spare=shot; crowd=cost; clean=!poor; }
       }
       if(frame) clean=true; else if(spare) frame=spare;
+      // At Lohri the usual reverse angles can all slice through another
+      // member of the group. Keep the chosen side of the conversation.
+      if (lohri && ordinary && !tall && frame && !clean) {
+        const clipped = cast.filter(m => m !== target && !m.down && beheads(frame!,m.eyes,aspect));
+        const tryView = (eye:Vec3, at:Vec3) => {
+          const view = {eye, at, fov, roll:0};
+          if (g.col.ray(target.eyes,eye,undefined,true) || g.col.ray(at,eye,undefined,true)) return;
+          if (cast.some(m => m !== target && (obstructs(target.eyes,eye,m.eyes,5)
+            || (!m.down && beheads(view,m.eyes,aspect))))) return;
+          frame = view;
+          clean = true;
+        };
+        if (child(target) && clipped.some(child)) {
+          // Lift the two-shot so the taller, nearer child fits above the captions.
+          const from = yawTo(frame.at,frame.eye);
+          tryView(offset(frame.eye,from,0,-3,14),offset(frame.at,from,0,-3,8));
+        } else if (target.seated && clipped.some(m => !m.seated)) {
+          // Look between the standing adults at the seated storyteller.
+          const from = yaw + .20;
+          tryView(offset(target.eyes,from,dist*.69,1.6,7),offset(target.eyes,from,0,1.6,-.65));
+        }
+      }
     }
     if (!frame && !actor && this.held && !change) return this.held;
     // Looking again found nothing better, so leave the picture alone.
